@@ -296,6 +296,7 @@ func _build_menu() -> void:
 	map_ctrl = Control.new()
 	map_ctrl.custom_minimum_size = Vector2(520, 520)
 	map_ctrl.visible = false
+	map_ctrl.clip_contents = true   # gli edifici fuori mappa non escono dal riquadro
 	map_ctrl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(map_ctrl)
 	var v := VBoxContainer.new()

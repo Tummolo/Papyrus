@@ -748,7 +748,7 @@ caffeinate -d -i /Applications/Godot.app/Contents/MacOS/Godot --path . --resolut
 | `scripts/splash.gd` | ~200 | Lo splash d'avvio stile trailer (shader dell'alba sul Circeo, didascalie `CARDS`) |
 | `scripts/suite.gd` | ~480 | Le prove automatiche con esito (una funzione `t_…` per prova) |
 | `tools/prova_tutto.sh` | | Lancia le prove e scrive il riepilogo |
-| `tools/blender/*.py` | | Modelli generati con Blender senza interfaccia: `chela.py`, `chela_extra.py`, `mano.py` e `mostri.py` (questi due con l'estensione MPFB). Risultati in `assets/`; `anteprima.py` fa un render di prova |
+| `tools/blender/*.py` | | Modelli generati con Blender senza interfaccia: `chela.py`, `chela_extra.py`, `mano.py` e `mostri.py` (questi due con l'estensione MPFB). Risultati in `assets/`; `anteprima.py` fa un render di prova. Licenze (MPFB e vestiti, tutto CC0) in `assets/ATTRIBUTION.txt` |
 | `scripts/bot.gd` | ~440 | Il bot di prova: gioca, fotografa, registra FPS ed eventi |
 | `scripts/gen.gd`, `shaders.gd`, `atmosphere.gd` | | Materiali e texture procedurali, shader (acqua, post-effetti), nebbia e luce |
 | `tools/osm_import.mjs` | ~230 | Scarica e converte i dati OSM in `data/<zona>.json` e nell'immagine del suolo |
@@ -938,6 +938,7 @@ Legenda: ✅ fatto e provato · 🟡 parziale o da adattare · ❌ da fare.
   - **Altezza:** i corpi MPFB vengono riportati ad altezza umana prima della scala del boss. Prima Mattew era alto 3,7 m e la testa usciva dall'inquadratura.
   - **Prove:** serie completa 22 su 22 OK; 57 / 45 / 43 FPS a Bassa / Media / Alta (finestra).
   - **Ancora da fare:** texture cotte per la mano (oggi ha colori nei vertici e rilievo procedurale).
+  - **Licenze, 23/11:** annotate in `godot/assets/ATTRIBUTION.txt`: MPFB 2.0.18 (codice GPL-3, solo in Blender, non nel gioco) produce corpi CC0; i sette capi usati (tuta, stivali, maglione, pantaloni di lana, maglietta, cargo, scarpe) sono CC0. Nei pacchetti c'è un solo capo CC-BY, non usato.
 - **23/11, supercarica e suoni:**
   - **Come si carica:** barra azzurra sotto le munizioni, +12% per ogni nemico abbattuto (non quelli uccisi dalla bomba stessa), +34% per ogni conchiglia (sui percorsi, con luce azzurra).
   - **R a barra piena:**
@@ -1003,6 +1004,8 @@ Legenda: ✅ fatto e provato · 🟡 parziale o da adattare · ❌ da fare.
 5. Titolo: «Dal fango del lago, tra i papiri, Aniele è diventato Papyrus.»
 
 La prima versione web (`chela-mutante.html`, poi `papyrus.html`, rimossa il 23/11) aveva nutrie e zanzaroni mutanti: non è più canone.
+
+**Fonti per i modelli:** MPFB / MakeHuman e vestiti della comunità MakeHuman, tutti CC0 (in `godot/assets/ATTRIBUTION.txt`).
 
 **Fonti per i luoghi:**
 - OpenStreetMap (© contributori OSM, in `godot/data/ATTRIBUTION.txt`);

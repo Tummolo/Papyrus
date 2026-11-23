@@ -1460,7 +1460,7 @@ func _update_player(dt: float) -> void:
 	var speed := 5.0 if run else 2.7
 	for sp in slime_pools:   # la melma di Mattew rallenta
 		if Vector2(player.global_position.x - sp["pos"].x, player.global_position.z - sp["pos"].z).length() < 2.6:
-			speed *= 0.5
+			speed *= 0.7
 			break
 	var dir := (Basis(Vector3.UP, yaw) * Vector3(inp.x, 0, inp.y)).normalized() * speed
 	var v := player.velocity
@@ -1869,6 +1869,7 @@ func _update_projs(dt: float) -> void:
 				_damage(z, 62.0 if head else 25.0, head)
 			else:
 				_burst(hit["position"] + hit["normal"] * 0.05, 14, Color(0.5, 1.4, 1.6), 3.0, 6.0, 0.4, 1)
+				_burst(hit["position"] + hit["normal"] * 0.05, 18, Color(0.75, 0.85, 0.9), 4.5, 12.0, 0.6, 1)   # spruzzo d'acqua
 		else:
 			n.global_position = to
 	for pr in projs:
@@ -2596,7 +2597,7 @@ func _slime_pool(pos: Vector3) -> void:
 	var crawl := 0
 	for q in zombies:
 		crawl += 1 if q["kind"] == "strisciante" and not q["dead"] and q.get("slime", false) else 0
-	if crawl < 2:   # dalla melma esce uno strisciante
+	if crawl < 1:   # dalla melma esce uno strisciante (uno alla volta)
 		var q := _make_zombie("strisciante", n.global_position + Vector3(0.8, 0, 0.5), 700 + zombies.size())
 		q["state"] = "chase"
 		q["slime"] = true
@@ -2724,6 +2725,10 @@ func _fire_shotgun() -> void:
 	kick = true
 	shake = maxf(shake, 0.35)
 	sfx.play("shotgun", 0.0, randf_range(0.92, 1.05))
+	var mz := cam.global_position - cam.global_transform.basis.z * 1.0 + cam.global_transform.basis.x * 0.2 - cam.global_transform.basis.y * 0.12
+	_burst(mz, 26, Color(1.6, 0.9, 0.35), 6.0, 2.0, 0.18, 1)    # vampata
+	_burst(mz, 14, Color(1.4, 0.6, 0.15), 10.0, 9.0, 0.5, 1)    # scintille
+	_burst(mz, 10, Color(0.35, 0.33, 0.32), 1.2, -0.6, 1.2, 1)  # fumo
 	var b := cam.global_transform.basis
 	var from := cam.global_position
 	var hits := {}
@@ -3217,6 +3222,23 @@ func _super_blast() -> void:
 	create_tween().tween_property(l, "light_energy", 0.0, 0.9).finished.connect(l.queue_free)
 	for k in 4:
 		_burst(c + Vector3(0, 1.0, 0), 50, Color(0.6, 1.3, 1.5), 14.0, 2.0, 1.0, 1)
+	var ring := MeshInstance3D.new()   # terreno segnato dall'onda, svanisce in 20 s
+	var tm := TorusMesh.new()
+	tm.inner_radius = 6.0
+	tm.outer_radius = 8.5
+	tm.rings = 32
+	ring.mesh = tm
+	var rm := StandardMaterial3D.new()
+	rm.albedo_color = Color(0.05, 0.08, 0.09, 0.75)
+	rm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	ring.material_override = rm
+	ring.scale = Vector3(1, 0.01, 1)
+	add_child(ring)
+	ring.global_position = Vector3(c.x, 0.02, c.z)
+	var rt := create_tween()
+	rt.tween_interval(14.0)
+	rt.tween_property(rm, "albedo_color:a", 0.0, 6.0)
+	rt.tween_callback(ring.queue_free)
 	# danni: i comuni a terra, ai boss un terzo della vita
 	for z in zombies:
 		if z["dead"]:

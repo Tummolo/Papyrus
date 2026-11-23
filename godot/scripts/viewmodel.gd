@@ -349,6 +349,12 @@ static func _use_mpfb_hand(h: Dictionary, skin: Material, nail: Material) -> voi
 	pelle.normal_enabled = true
 	pelle.normal_texture = Gen.noise_tex(0.25, 128, true, null, 3, 52, 1.5)
 	pelle.normal_scale = 0.25
+	if ResourceLoader.exists("res://assets/mano/mano_albedo.png") and ResourceLoader.exists("res://assets/mano/mano_normal.png"):
+		# texture cotte in Blender: pieghe delle nocche, pori, unghie, sporco
+		pelle.vertex_color_use_as_albedo = false
+		pelle.albedo_texture = load("res://assets/mano/mano_albedo.png")
+		pelle.normal_texture = load("res://assets/mano/mano_normal.png")
+		pelle.normal_scale = 1.0
 	for n in inst.find_children("*", "MeshInstance3D", true, false):
 		(n as MeshInstance3D).material_override = pelle
 	var sk := inst.find_children("*", "Skeleton3D", true, false)

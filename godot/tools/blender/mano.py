@@ -118,6 +118,77 @@ bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
 bpy.context.view_layer.objects.active = body
 bpy.ops.object.shade_smooth()
 
+# texture: copia dettagliata (pieghe delle nocche, pori, unghie) cotta sulla mano leggera, con le UV di MPFB
+hi = body.copy()
+hi.data = body.data.copy()
+bpy.context.collection.objects.link(hi)
+for g in list(hi.vertex_groups):
+    hi.vertex_groups.remove(g)
+hi.modifiers.clear()
+bpy.context.view_layer.objects.active = hi
+sub = hi.modifiers.new("sub", "SUBSURF")
+sub.levels = 2
+bpy.ops.object.modifier_apply(modifier="sub")
+tx = bpy.data.textures.new("pori", "CLOUDS")
+tx.noise_scale = 0.002
+dd = hi.modifiers.new("pori", "DISPLACE")
+dd.texture = tx
+dd.strength = 0.0006
+bpy.ops.object.modifier_apply(modifier="pori")
+sc = bpy.context.scene
+sc.render.engine = "CYCLES"
+sc.cycles.device = "CPU"
+sc.cycles.samples = 16
+mh = bpy.data.materials.new("mano_hi")
+mh.use_nodes = True
+nt = mh.node_tree
+nt.nodes.clear()
+o_ = nt.nodes.new("ShaderNodeOutputMaterial")
+em = nt.nodes.new("ShaderNodeEmission")
+vc_ = nt.nodes.new("ShaderNodeVertexColor")
+vc_.layer_name = "Col"
+ao = nt.nodes.new("ShaderNodeAmbientOcclusion")
+ao.inputs["Distance"].default_value = 0.01
+mx = nt.nodes.new("ShaderNodeMix")
+mx.data_type = "RGBA"
+mx.blend_type = "MULTIPLY"
+mx.inputs["Factor"].default_value = 0.9
+nt.links.new(vc_.outputs["Color"], mx.inputs["A"])
+nt.links.new(ao.outputs["AO"], mx.inputs["B"])
+nt.links.new(mx.outputs["Result"], em.inputs["Color"])
+nt.links.new(em.outputs["Emission"], o_.inputs["Surface"])
+hi.data.materials.clear()
+hi.data.materials.append(mh)
+ml = bpy.data.materials.new("mano_low")
+ml.use_nodes = True
+imgs = {}
+for kind in ("albedo", "normal"):
+    img = bpy.data.images.new("mano_" + kind, 1024, 1024, alpha=False)
+    if kind == "normal":
+        img.colorspace_settings.name = "Non-Color"
+    nd = ml.node_tree.nodes.new("ShaderNodeTexImage")
+    nd.image = img
+    imgs[kind] = (img, nd)
+body.data.materials.clear()
+body.data.materials.append(ml)
+bpy.ops.object.select_all(action="DESELECT")
+hi.select_set(True)
+body.select_set(True)
+bpy.context.view_layer.objects.active = body
+for kind, btype in (("normal", "NORMAL"), ("albedo", "EMIT")):
+    img, nd = imgs[kind]
+    ml.node_tree.nodes.active = nd
+    bpy.ops.object.bake(type=btype, use_selected_to_active=True, cage_extrusion=0.003, max_ray_distance=0.01, margin=8)
+    img.filepath_raw = os.path.join(OUT, "mano_" + kind + ".png")
+    img.file_format = "PNG"
+    img.save()
+body.data.materials.clear()
+bpy.data.objects.remove(hi)
+bpy.ops.object.select_all(action="DESELECT")
+body.select_set(True)
+rig.select_set(True)
+bpy.context.view_layer.objects.active = rig
+print("texture mano")
 bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, "mano.glb"), export_format="GLB", use_selection=True,
                           export_vertex_color="ACTIVE", export_normals=True, export_materials="NONE",
                           export_skins=True, export_animations=False, export_yup=True)

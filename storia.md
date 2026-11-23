@@ -948,6 +948,11 @@ Legenda: ✅ fatto e provato · 🟡 parziale o da adattare · ❌ da fare.
   - **Suoni propri per forma:** bolle (schiocco liquido), doppietta (boato con coda ed eco, pompa alla ricarica), lanciafiamme (accensione e ruggito continuo finché spari), cambio di forma (scricchiolio di guscio), siringa.
   - **Comandi:** in pausa c'è il pulsante «Comandi», con una spiegazione e l'elenco completo dei tasti. Il cambio trucco passa alla rotella (con le carte in mano).
   - **Prove:** `supercarica` e `comandi` aggiunte, OK.
+- **23/11, texture della mano ed effetti:**
+  - **Mano:** texture cotte (pieghe delle nocche, pori, unghie, sporco) sulle UV di MPFB.
+  - **Effetti nuovi:** vampata, scintille e fumo dalle canne della doppietta; spruzzo d'acqua dove la bolla colpisce; anello di terreno segnato dopo la bomba di cavitazione (svanisce in 20 s).
+  - **Mattew reso costante:** la melma rallenta al 70% invece che al 50% e esce un solo strisciante alla volta. Prima il bot moriva una volta su due, ora 4 su 4 a 52 di salute.
+  - **Serie completa:** 24 prove, tutte OK dopo la correzione. FPS in finestra 43 / 41 / 35 a Bassa / Media / Alta, misurati mentre sul Mac giravano altri programmi.
 - **Non ancora provato dal bot:** una partita intera dall'inizio alla fine; la strada con la chiave fino al boss di Colle Piuccio.
 
 ## 26. Archivio del primo prototipo [PROTOTIPO]

@@ -1,0 +1,539 @@
+extends Node
+## Prove automatiche con esito (--auto=suite --test=NOME --dir=CARTELLA).
+## Ogni prova usa gli input del giocatore (tasti, clic) dove conta, controlla lo stato del gioco
+## e stampa "PROVA nome: ok/NO ..." per ogni controllo e alla fine "ESITO nome: OK" o "FALLITO".
+## Le lancia tutte godot/tools/prova_tutto.sh, una per processo.
+
+const Bot = preload("res://scripts/bot.gd")
+const World = preload("res://scripts/world.gd")
+const Creatures = preload("res://scripts/creatures.gd")
+
+var m: Node
+var test := ""
+var shot_dir := ""
+var fails := []
+var t0 := 0
+var held := {}
+
+
+func _ready() -> void:
+	m = get_parent()
+	_run.call_deferred()
+
+
+func _run() -> void:
+	await _wait(1.0)
+	t0 = Time.get_ticks_msec()
+	print("PROVA %s: inizio" % test)
+	if test.begins_with("zona_"):
+		await t_zona(test.substr(5))
+	elif test.begins_with("boss_"):
+		await t_boss(test.substr(5))
+	elif test.begins_with("libero_"):
+		await t_libero(test.substr(7))
+	elif has_method("t_" + test):
+		await call("t_" + test)
+	else:
+		_check(false, "prova sconosciuta")
+	_finish()
+
+
+# ------------------------------------------------------------------ strumenti
+
+func _check(ok: bool, what: String) -> bool:
+	print("PROVA %s: %s %s" % [test, "ok" if ok else "NO", what])
+	if not ok:
+		fails.append(what)
+	return ok
+
+
+func _info(what: String) -> void:
+	print("PROVA %s: -- %s" % [test, what])
+
+
+func _finish() -> void:
+	_release_all()
+	var secs := (Time.get_ticks_msec() - t0) / 1000.0
+	if fails.is_empty():
+		print("ESITO %s: OK (%.0f s)" % [test, secs])
+	else:
+		print("ESITO %s: FALLITO (%.0f s) — %s" % [test, secs, "; ".join(fails)])
+	await _wait(0.3)
+	m.get_tree().quit(0 if fails.is_empty() else 1)
+
+
+func _wait(s: float) -> void:
+	await get_tree().create_timer(s, true, true).timeout
+
+
+func _frames(n: int) -> void:
+	for i in n:
+		await get_tree().physics_frame
+
+
+## Aspetta finché cond è vera o scade il tempo. Ritorna cond.
+func _until(cond: Callable, timeout: float, each_frame: Callable = Callable()) -> bool:
+	var t := 0.0
+	while t < timeout:
+		if cond.call():
+			return true
+		if each_frame.is_valid():
+			each_frame.call()
+		await get_tree().physics_frame
+		t += get_physics_process_delta_time()
+	return cond.call()
+
+
+func _shot(tag: String) -> void:
+	if shot_dir == "":
+		return
+	await RenderingServer.frame_post_draw
+	var path := "%s/%s_%s.png" % [shot_dir, test, tag]
+	m.get_viewport().get_texture().get_image().save_png(path)
+	print("PROVA %s: foto %s" % [test, path])
+
+
+func _key(k: int, down: bool) -> void:
+	held[k] = down
+	var e := InputEventKey.new()
+	e.physical_keycode = k
+	e.keycode = k
+	e.pressed = down
+	Input.parse_input_event(e)
+
+
+func _press(k: int) -> void:
+	_key(k, true)
+	await _frames(2)
+	_key(k, false)
+	await _frames(2)
+
+
+func _click(b: int) -> void:
+	var e := InputEventMouseButton.new()
+	e.button_index = b
+	e.pressed = true
+	Input.parse_input_event(e)
+	await _frames(1)
+	var u := InputEventMouseButton.new()
+	u.button_index = b
+	u.pressed = false
+	Input.parse_input_event(u)
+	await _frames(1)
+
+
+func _release_all() -> void:
+	for k in held.keys():
+		if held[k]:
+			_key(k, false)
+
+
+func _look_at(p: Vector3) -> void:
+	var d: Vector3 = p - m.cam.global_position
+	m.yaw = atan2(-d.x, -d.z)
+	m.pitch = clampf(atan2(d.y, Vector2(d.x, d.z).length()), -1.3, 1.3)
+
+
+func _teleport(p: Vector3) -> void:
+	m.player.global_position = Vector3(p.x, 0.05, p.z)
+	m.player.velocity = Vector3.ZERO
+
+
+func _god() -> void:
+	m.hp = 100.0
+
+
+## Mette il giocatore davanti a un oggetto interattivo finché il mirino lo inquadra davvero.
+func _face(it: Dictionary) -> bool:
+	var body: Node3D = it["body"]
+	var c := body.global_position
+	for ch in body.get_children():
+		if ch is CollisionShape3D:
+			c = (ch as CollisionShape3D).global_position
+			break
+	for dist in [1.2, 1.7, 0.9]:
+		for k in 8:
+			var a := TAU * k / 8.0
+			_teleport(c + Vector3(cos(a), 0, sin(a)) * dist)
+			await _frames(2)
+			_look_at(c)
+			await _frames(3)
+			_god()
+			if not m.looking.is_empty() and m.looking.get("id", "") == it["id"]:
+				return true
+	return false
+
+
+func _find(kind: String, pred: Callable = Callable()) -> Dictionary:
+	for it in m.world.inter.get("inter", []):
+		if it["kind"] == kind and (not pred.is_valid() or pred.call(it)):
+			return it
+	return {}
+
+
+func _boss() -> Dictionary:
+	for z in m.zombies:
+		if z["boss"] and not z["dead"]:
+			return z
+	return {}
+
+
+func _avg_fps(secs: float) -> Vector2:
+	var s := 0.0
+	var n := 0
+	var lo := 999.0
+	var t := 0.0
+	while t < secs:
+		await get_tree().process_frame
+		var f := Engine.get_frames_per_second()
+		s += f
+		n += 1
+		lo = minf(lo, f)
+		t += get_process_delta_time()
+	return Vector2(s / maxf(1, n), lo)
+
+
+# ------------------------------------------------------------------ prove
+
+## Splash all'avvio, un tasto lo salta, si arriva al menu con la voce di Mauro.
+func t_avvio() -> void:
+	m._splash()
+	await _wait(2.0)
+	_check(m.splash_node != null and is_instance_valid(m.splash_node), "lo splash compare")
+	_check(m.sfx.mauro.stream != null and m.sfx.mauro.stream.get_length() > 0.5, "la voce di Mauro è caricata (%.1f s)" % m.sfx.mauro.stream.get_length())
+	await _wait(9.0)
+	await _shot("splash")
+	await _press(KEY_SPACE)
+	await _wait(0.6)
+	_check(m.splash_node == null or not is_instance_valid(m.splash_node), "un tasto salta lo splash")
+	_check(m.phase == "menu" and m.ui.menu.visible, "si arriva al menu")
+	await _shot("menu")
+
+
+## Prologo intero: si cammina verso il lago, scattano i tre spaventi, filmato, si salta, si gioca.
+func t_prologo() -> void:
+	m.new_game()
+	await _wait(1.0)
+	_check(m.phase == "intro", "parte il prologo")
+	var st := {"scare": 0}   # le lambda non modificano le variabili locali: si usa un dizionario
+	var walk := func() -> void:
+		_god()
+		var lc: Vector2 = m.world.lake_c
+		_look_at(Vector3(lc.x, m.cam.global_position.y, lc.y))
+		if not held.get(KEY_W, false):
+			_key(KEY_W, true)
+			_key(KEY_SHIFT, true)
+		st["scare"] = maxi(st["scare"], m.scare)
+	var reached := await _until(func(): return m.phase == "cut", 240.0, walk)
+	_release_all()
+	_check(reached, "si arriva al lago e parte il filmato")
+	_check(st["scare"] >= 3, "scattano gli spaventi del prologo (fase %d)" % st["scare"])
+	await _wait(3.0)
+	await _shot("filmato")
+	await _press(KEY_SPACE)
+	var played := await _until(func(): return m.phase == "play", 15.0)
+	_check(played and m.zone == "bella_farnia", "Spazio salta il filmato e si gioca a Bella Farnia")
+	_check(m.has_claw, "Aniele ha la chela")
+	await _wait(2.0)
+	await _shot("dopo")
+
+
+## Una zona: contenuti presenti, freccia sulle strade, porte, mobili, appunti, chiave della villa.
+func t_zona(id: String) -> void:
+	m.start_zone(id, false)
+	await _wait(2.5)
+	_god()
+	var alive := 0
+	for z in m.zombies:
+		alive += 0 if z["dead"] else 1
+	_check(alive > 5, "ci sono zombie (%d)" % alive)
+	_check(m.pickups.size() > 0, "ci sono oggetti da raccogliere (%d)" % m.pickups.size())
+	var inter: Array = m.world.inter.get("inter", [])
+	_check(inter.size() > 3, "ci sono interni visitabili (%d oggetti interattivi)" % inter.size())
+	_check(m.ui.obj_l.text != "", "c'è un obiettivo: %s" % m.ui.obj_l.text)
+	var far: bool = m.player.global_position.distance_to(m.obj_target) > 40.0
+	if far:
+		var pp: Vector3 = m.player.global_position
+		var r: PackedVector2Array = m.world.route(Vector2(pp.x, pp.z), Vector2(m.obj_target.x, m.obj_target.z))
+		var rl := 0.0
+		for i in r.size() - 1:
+			rl += r[i].distance_to(r[i + 1])
+		_info("giocatore (%d,%d) obiettivo (%d,%d) linea d'aria %d m, strada %d m (%d nodi), primo nodo a %d m" % [pp.x, pp.z, m.obj_target.x, m.obj_target.z, pp.distance_to(m.obj_target), rl, r.size(), Vector2(pp.x, pp.z).distance_to(r[0]) if r.size() > 0 else -1])
+		_check(m.obj_way.distance_to(m.obj_target) > 1.0, "la freccia segue le strade (punto intermedio)")
+	await _shot("arrivo")
+	# porta
+	var door := _find("door", func(it): return it["key"] == "" and not it["open"])
+	if _check(not door.is_empty(), "c'è una porta d'ingresso"):
+		if _check(await _face(door), "si inquadra la porta"):
+			await _press(KEY_E)
+			await _wait(0.8)
+			_check(door["open"], "E apre la porta")
+			await _shot("porta")
+	# mobile
+	var cont := _find("container", func(it): return not it["done"] and not str(it["loot"]).contains("chiave"))
+	if _check(not cont.is_empty(), "c'è un mobile da perquisire"):
+		if _check(await _face(cont), "si inquadra il mobile"):
+			var before: float = m.energy + m.hp + m.bottles + m.fuel
+			m.hp = 50.0
+			before = m.energy + m.hp + m.bottles + m.fuel
+			await _press(KEY_E)
+			await _wait(0.5)
+			_check(cont["done"], "E perquisisce il mobile")
+			_check(m.energy + m.hp + m.bottles + m.fuel > before, "il mobile dà qualcosa (%s)" % str(cont["loot"]))
+			await _shot("mobile")
+			_god()
+	# appunto
+	var note := _find("note")
+	if _check(not note.is_empty(), "c'è un appunto"):
+		if _check(await _face(note), "si inquadra l'appunto"):
+			await _press(KEY_E)
+			await _wait(0.6)
+			_check(m.phase == "read", "E apre l'appunto: %s" % str(note.get("title", "")))
+			await _shot("appunto")
+			await _press(KEY_E)
+			await _wait(0.4)
+			_check(m.phase == "play", "E chiude l'appunto")
+	# chiave della villa e porta chiusa
+	var keyc := _find("container", func(it): return str(it["loot"]).contains("chiave_villa"))
+	var locked := _find("door", func(it): return it["key"] != "")
+	if not locked.is_empty():
+		if _check(await _face(locked), "si inquadra la porta chiusa a chiave"):
+			await _press(KEY_E)
+			await _wait(0.5)
+			_check(not locked["open"], "senza chiave la porta resta chiusa")
+		if _check(not keyc.is_empty(), "la chiave della villa è in un mobile"):
+			if _check(await _face(keyc), "si inquadra il mobile con la chiave"):
+				await _press(KEY_E)
+				await _wait(0.4)
+				_check(String(locked["key"]) in m.keys_held, "si prende la chiave")
+		if await _face(locked):
+			await _press(KEY_E)
+			await _wait(0.8)
+			_check(locked["open"], "con la chiave la porta si apre")
+			await _shot("villa")
+	else:
+		_info("nessuna porta chiusa a chiave in questa zona")
+
+
+## Un boss intero giocato dal bot (senza tasti a caso): deve vincere, poi l'uscita si apre o arriva la fine.
+func t_boss(id: String) -> void:
+	m.zone = id
+	m.start_zone(id, false)
+	m._test_boss()
+	await _wait(1.0)
+	var b := _boss()
+	if not _check(not b.is_empty(), "il boss c'è"):
+		return
+	var kind: String = b["kind"]
+	var bot: Node = Bot.new()
+	bot.monkey = false
+	bot.quit_on_end = false
+	bot.time_limit = 170.0
+	bot.shot_dir = shot_dir
+	m.add_child(bot)
+	var st := {"bar": false, "name": false}
+	await _until(func(): return b["dead"] or m.phase == "dead" or m.phase == "won", 170.0, func():
+		if m.ui.boss_box.visible:
+			st["bar"] = true
+			st["name"] = m.ui.boss_name.text == String(Creatures.TYPES[kind]["name"]).to_upper()
+	)
+	_check(st["bar"], "compare la barra del boss")
+	_check(st["name"], "la barra mostra il nome del boss")
+	_check(b["dead"], "il boss viene abbattuto (tempo %.0f s, salute rimasta %d, bolle %d)" % [(Time.get_ticks_msec() - t0) / 1000.0, m.hp, m.energy])
+	_check(m.phase != "dead", "il giocatore sopravvive")
+	if b["dead"]:
+		await _shot("vinto")
+		if id == "sabaudia":
+			_check(await _until(func(): return m.phase == "won", 8.0), "dopo l'ultimo boss arriva la fine")
+			await _shot("fine")
+		else:
+			bot.set_physics_process(false)
+			await _wait(1.0)
+			_teleport(m.world.exit_pos)
+			await _wait(1.0)
+			_check(m.zone == String(World.ZONES[id]["next"]), "con il boss a terra l'uscita porta alla zona dopo")
+	bot.set_physics_process(false)
+	bot._release_all()
+
+
+## Raccolta di bottiglia e benzina, C crea la molotov, G la lancia, lo zombie brucia.
+func t_molotov() -> void:
+	m.start_zone("colle_piuccio", false)
+	await _wait(2.0)
+	_god()
+	var pp: Vector3 = m.player.global_position
+	m._make_pickup("bottiglia", pp + Vector3(0.3, 0, 0), 990)
+	m._make_pickup("benzina", pp + Vector3(-0.3, 0, 0), 991)
+	await _wait(0.6)
+	_check(m.bottles == 1 and m.fuel == 1, "si raccolgono bottiglia e benzina passandoci sopra")
+	await _press(KEY_C)
+	_check(m.molotovs == 1 and m.bottles == 0 and m.fuel == 0, "C crea la molotov")
+	var fwd: Vector3 = -m.player.global_transform.basis.z
+	fwd.y = 0
+	var zp: Vector3 = m.player.global_position + fwd.normalized() * 9.0
+	var z: Dictionary = m._make_zombie("contadino", zp, 980)
+	await _wait(0.3)
+	var hp0: float = z["hp"]
+	_look_at(z["body"].global_position + Vector3(0, -0.5, 0))
+	await _frames(3)
+	await _press(KEY_G)
+	_check(m.molotovs == 0, "G lancia la molotov")
+	var lit := await _until(func(): return m.fires.size() > 0, 3.0, func(): _god())
+	_check(lit, "la molotov si rompe e accende una pozza di fuoco")
+	await _wait(0.6)
+	await _shot("fuoco")
+	var burned := await _until(func(): return z["dead"] or z["hp"] < hp0, 6.0, func(): _god())
+	_check(burned, "lo zombie prende fuoco e perde salute (%d -> %d)" % [hp0, z["hp"]])
+	_info("fuoco attivi: %d" % m.fires.size())
+
+
+## Salvataggio e caricamento: zona, salute, bolle, molotov, porte aperte, posizione.
+func t_salvataggio() -> void:
+	m.start_zone("sabaudia", false)
+	await _wait(2.0)
+	m.hp = 57.0
+	m.energy = 33
+	m.bottles = 2
+	m.fuel = 1
+	m.molotovs = 1
+	var door := _find("door", func(it): return it["key"] == "")
+	if not door.is_empty():
+		m._set_door(door, true, false)
+	_teleport(m.player.global_position + Vector3(3, 0, 2))
+	await _frames(5)
+	var pos: Vector3 = m.player.global_position
+	m.save_game(true)
+	_check(FileAccess.file_exists(m.TEST_SAVE_PATH), "il salvataggio viene scritto (file di prova)")
+	_check(not FileAccess.file_exists(m.SAVE_PATH) or m.save_path != m.SAVE_PATH, "il salvataggio vero non viene toccato")
+	m.main_menu()
+	await _wait(1.0)
+	m.save_cache = m._read_save()
+	_check(not m.save_cache.is_empty(), "il menu vede la partita salvata")
+	m.continue_game()
+	await _wait(2.0)
+	_check(m.zone == "sabaudia" and m.phase == "play", "Continua riporta a Sabaudia")
+	_check(int(m.hp) == 57 and m.energy == 33, "salute e bolle tornano uguali (%d, %d)" % [m.hp, m.energy])
+	_check(m.bottles == 2 and m.fuel == 1 and m.molotovs == 1, "molotov e materiali tornano uguali")
+	_check(m.player.global_position.distance_to(pos) < 1.5, "la posizione torna uguale")
+	if not door.is_empty():
+		var d2 := _find("door", func(it): return it["id"] == door["id"])
+		_check(not d2.is_empty() and d2["open"], "la porta aperta resta aperta")
+	await _shot("caricata")
+
+
+## Morte: SEI MORTO, voce di Mauro, Ricomincia la zona.
+func t_morte() -> void:
+	m.start_zone("bella_farnia", false)
+	await _wait(2.0)
+	m._hurt(999.0)
+	await _wait(0.8)
+	_check(m.phase == "dead", "a salute zero si muore")
+	_check(m.ui.menu.visible, "compare la schermata SEI MORTO")
+	_check(m.sfx.mauro.playing, "parte la voce di Mauro")
+	await _shot("morto")
+	m._restart_zone()
+	await _wait(1.5)
+	_check(m.phase == "play" and int(m.hp) == 100, "Ricomincia la zona riporta in gioco con salute piena")
+
+
+## Pausa con Esc: mappa visibile, Esc riprende.
+func t_pausa() -> void:
+	m.start_zone("colle_piuccio", false)
+	await _wait(2.0)
+	await _press(KEY_ESCAPE)
+	await _wait(0.5)
+	_check(m.phase == "paused", "Esc mette in pausa")
+	_check(m.ui.map_ctrl.visible, "la pausa mostra la mappa")
+	await _shot("mappa")
+	await _press(KEY_ESCAPE)
+	await _wait(0.4)
+	_check(m.phase == "play", "Esc riprende")
+	await _press(KEY_T)
+	_check(not m.flashlight.visible, "T spegne la torcia")
+	await _wait(0.3)
+	await _press(KEY_T)
+	_check(m.flashlight.visible, "T riaccende la torcia")
+	var e0: int = m.energy
+	await _click(MOUSE_BUTTON_LEFT)
+	await _wait(0.4)
+	_check(m.energy == e0 - 1, "clic sinistro spara una bolla")
+	await _click(MOUSE_BUTTON_RIGHT)
+	_check(m.punch_t < 0.5, "clic destro dà un pugno")
+
+
+## Uscite: chiuse con il boss vivo, aperte dopo; Bella Farnia -> Colle Piuccio -> Sabaudia.
+func t_uscita() -> void:
+	for id in ["bella_farnia", "colle_piuccio"]:
+		m.start_zone(id, false)
+		await _wait(2.0)
+		_teleport(m.world.exit_pos)
+		await _wait(1.5)
+		_check(m.zone == id, "%s: con il boss vivo non si esce" % id)
+		var b := _boss()
+		if _check(not b.is_empty(), "%s: il boss c'è" % id):
+			m._damage(b, 99999.0, true)
+		await _wait(1.0)
+		_teleport(m.world.exit_pos + Vector3(0.5, 0, 0))
+		var moved := await _until(func(): return m.zone != id, 4.0)
+		_check(moved and m.zone == String(World.ZONES[id]["next"]), "%s: con il boss a terra si passa alla zona dopo" % id)
+		await _shot(id)
+
+
+## Finale: alla Torre parte l'orda, a orda finita arriva il boss, abbattuto arriva la fine.
+func t_finale() -> void:
+	m.start_zone("sabaudia", false)
+	await _wait(2.0)
+	_teleport(m.world.landmark_pos + Vector3(12, 0, 12))
+	var horde := await _until(func(): return m.finale == 1, 4.0, func(): _god())
+	_check(horde, "vicino alla Torre parte l'orda")
+	var n := 0
+	for z in m.zombies:
+		n += 1 if z.get("horde", false) else 0
+	_check(n >= 8, "l'orda ha %d zombie" % n)
+	await _wait(2.0)
+	await _shot("orda")
+	for z in m.zombies:
+		if z.get("horde", false) and not z["dead"]:
+			m._damage(z, 99999.0, true)
+	var boss := await _until(func(): return m.finale == 2 and not _boss().is_empty(), 4.0, func(): _god())
+	_check(boss, "a orda finita arriva il boss della Torre")
+	await _wait(3.0)
+	await _shot("boss")
+	var b := _boss()
+	if not b.is_empty():
+		m._damage(b, 99999.0, true)
+	_check(await _until(func(): return m.phase == "won", 8.0, func(): _god()), "abbattuto il boss arriva la schermata finale")
+	await _shot("fine")
+
+
+## Le tre qualità: FPS medi e minimi a Sabaudia (la zona più pesante).
+func t_qualita() -> void:
+	m.start_zone("sabaudia", false)
+	await _wait(3.0)
+	var q0: int = m.quality
+	for q in [0, 1, 2]:
+		m.quality = q
+		m.apply_quality()
+		_god()
+		await _wait(3.0)
+		var f := await _avg_fps(5.0)
+		_info("qualità %s: %.0f FPS medi, minimo %.0f" % [m.Q_NAMES[q], f.x, f.y])
+		_check(f.x >= (20.0 if q == 0 else 8.0), "qualità %s giocabile (%.0f FPS)" % [m.Q_NAMES[q], f.x])
+		await _shot(m.Q_NAMES[q].to_lower())
+	m.quality = q0
+	m.apply_quality()
+
+
+## Gioco libero col bot per 90 s in una zona: nessun errore, FPS registrati.
+func t_libero(id: String) -> void:
+	m.start_zone(id, false)
+	await _wait(1.0)
+	var bot: Node = Bot.new()
+	bot.monkey = true
+	bot.quit_on_end = false
+	bot.time_limit = 90.0
+	bot.shot_dir = shot_dir
+	m.add_child(bot)
+	await _wait(92.0)
+	_check(m.phase != "menu", "il gioco non è finito nel menu")
+	_info("kills %d, salute %d, bolle %d, morti del bot %d" % [m.kills, m.hp, m.energy, bot.deaths])

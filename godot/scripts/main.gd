@@ -11,8 +11,10 @@ const UI = preload("res://scripts/ui.gd")
 const Gen = preload("res://scripts/gen.gd")
 const Bot = preload("res://scripts/bot.gd")
 const Splash = preload("res://scripts/splash.gd")
+const Suite = preload("res://scripts/suite.gd")
 
 const SAVE_PATH := "user://papyrus_salvataggio.json"
+const TEST_SAVE_PATH := "user://prova_salvataggio.json"   # le prove (--auto) usano questo, mai quello vero
 const SETTINGS_PATH := "user://papyrus_impostazioni.json"
 const EYE := 1.62
 const ZOMBIES := {"bella_farnia": 12, "colle_piuccio": 14, "sabaudia": 16}
@@ -87,7 +89,9 @@ var save_cache := {}
 var mouse_l := false
 var shot_path := ""
 var bot: Node = null
-var testing := false        # avviato con --auto: niente salvataggi
+var testing := false
+var save_path := SAVE_PATH
+var splash_node: Control = null        # avviato con --auto: niente salvataggi
 var obj_target := Vector3.ZERO
 var bottles := 0           # molotov: bottiglie vuote, benzina, molotov pronte
 var fuel := 0
@@ -159,6 +163,10 @@ func _handle_args() -> void:
 			quality = int(a.substr(4))
 			apply_quality()
 	testing = auto != ""
+	if testing:
+		# prove automatiche: salvataggio separato, partono sempre da zero
+		save_path = TEST_SAVE_PATH
+		_delete_save()
 	match auto:
 		"inside", "map", "boss":
 			start_zone(zone, false)
@@ -207,6 +215,14 @@ func _handle_args() -> void:
 				start_zone(zone, false)
 			else:
 				main_menu()
+		"suite":
+			var su: Node = Suite.new()
+			for a in OS.get_cmdline_user_args():
+				if a.begins_with("--test="):
+					su.test = a.substr(7)
+				elif a.begins_with("--dir="):
+					su.shot_dir = a.substr(6)
+			add_child(su)
 		"splash", "":
 			_splash()
 		_:
@@ -839,6 +855,7 @@ func _splash() -> void:
 	var sp: Control = Splash.new()
 	sp.setup(ui.f_title, ui.f_mono, sfx)
 	layer.add_child(sp)
+	splash_node = sp
 	sp.finished.connect(layer.queue_free)
 
 
@@ -911,13 +928,11 @@ func _snapshot() -> Dictionary:
 
 
 func save_game(manual: bool) -> void:
-	if testing:
-		return   # le prove automatiche (--auto) non toccano il salvataggio vero
 	var ph := resume_to if phase == "paused" else phase
 	if ph != "play" and ph != "intro":
 		return
 	var s := _snapshot()
-	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	var f := FileAccess.open(save_path, FileAccess.WRITE)
 	if f == null:
 		ui.toast("Non riesco a salvare la partita")
 		return
@@ -929,9 +944,9 @@ func save_game(manual: bool) -> void:
 
 
 func _read_save() -> Dictionary:
-	if not FileAccess.file_exists(SAVE_PATH):
+	if not FileAccess.file_exists(save_path):
 		return {}
-	var f := FileAccess.open(SAVE_PATH, FileAccess.READ)
+	var f := FileAccess.open(save_path, FileAccess.READ)
 	var d = JSON.parse_string(f.get_as_text())
 	if typeof(d) != TYPE_DICTIONARY or int(d.get("v", 0)) != 2:
 		return {}
@@ -939,8 +954,8 @@ func _read_save() -> Dictionary:
 
 
 func _delete_save() -> void:
-	if FileAccess.file_exists(SAVE_PATH):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))
+	if FileAccess.file_exists(save_path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path))
 	save_cache = {}
 
 
@@ -1415,7 +1430,9 @@ func _objective(text: String, target: Vector3) -> void:
 					break
 				if _ray(eye, Vector3(r[i].x, 1.2, r[i].y), 1).is_empty():
 					best = i
-			if p2.distance_to(t2) > r[best].distance_to(t2):
+			# dritti solo se l'obiettivo è vicino e si vede; altrimenti strada (anche se il primo tratto torna indietro)
+			var direct_ok := dist < 60.0 and _ray(eye, Vector3(t2.x, 1.2, t2.y), 1).is_empty()
+			if not direct_ok:
 				obj_way = Vector3(r[best].x, 0, r[best].y)
 				obj_dist = p2.distance_to(r[best])
 				for i in range(best, r.size() - 1):

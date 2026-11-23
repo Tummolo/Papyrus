@@ -11,6 +11,8 @@ var t := 0.0
 var log_t := 0.0
 var shot_t := 20.0
 var monkey_t := 6.0
+var monkey := true       # false: niente tasti a caso (prove con esito)
+var quit_on_end := true  # false: a fine tempo non chiude il gioco (lo fa la suite)
 var molo_given := false
 var molo_cd := 0.0
 var phase_t := 0.0
@@ -245,7 +247,7 @@ func _play(dt: float) -> void:
 		_shot("giro")
 	# scimmia: tasti a caso
 	monkey_t -= dt
-	if monkey_t <= 0.0:
+	if monkey and monkey_t <= 0.0:
 		monkey_t = randf_range(5.0, 14.0)
 		var r := randi() % 7
 		match r:
@@ -435,4 +437,7 @@ func _finish() -> void:
 	print("BOT morti=%d appunti=%d kills=%d chiavi=%s fatti=%d tempo=%ds" % [deaths, reads, m.kills, str(m.keys_held), m.done.size(), int(t)])
 	for e in events:
 		print("BOT ev ", e)
-	m.get_tree().quit()
+	if quit_on_end:
+		m.get_tree().quit()
+	else:
+		set_physics_process(false)

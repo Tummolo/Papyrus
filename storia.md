@@ -648,6 +648,38 @@ Recinzioni e siepi vanno disegnate come le erbe e gli alberi, con una sola mesh 
 - **Non provato:** lo script Windows, perché su questo Mac non c'è PowerShell. Va provato su un PC Windows copiando tutta la cartella `papyrus`.
 - **Più avanti:** per chi non deve vedere il codice servono gli eseguibili esportati (TASK-EXPORT).
 
+### Repository e due PC [FATTO 23/11]
+- **Repository:** `github.com/Tummolo/Papyrus`, branch `main`. Le istruzioni passo passo per lavorare su due PC sono nel `README.md` principale.
+- **Ciclo di lavoro:**
+  1. prima di lavorare, `Sincronizza (Mac).command` / `Sincronizza (Windows).bat` (pull);
+  2. per provare, `Avvia Papyrus …`;
+  3. alla fine, `Invia modifiche …` (commit + push, chiede una descrizione).
+- **Non viaggiano tra i PC:** `.godot/` (cache di Godot), `.godot-motore/` (Godot scaricato), `prove_risultati/`, salvataggi e impostazioni (nella cartella utente di Godot).
+- **Provato:** clone pulito, avvio con lo script (import automatico delle risorse, senza il quale il gioco non parte su un PC nuovo), modifica inviata da una copia e scaricata nell'altra.
+- **Regola per gli agenti:** fare commit e push solo quando l'autore lo chiede. Messaggi di commit in italiano.
+
+### Prove automatiche con esito [FATTO 23/11]
+- **Come si lanciano:** `godot/tools/prova_tutto.sh` le lancia tutte, una per processo, con caffeinate, una pausa tra una prova e l'altra e un tempo massimo; `godot/tools/prova_tutto.sh morte pausa` lancia solo quelle indicate.
+- **Risultati:** in `prove_risultati/<data-ora>/`, con un log per prova, le foto e `riepilogo.txt`. Una prova con errori di script nel log è FALLITA anche se i controlli passano.
+- **Il codice:** le prove sono in `godot/scripts/suite.gd` (`--auto=suite --test=NOME`). Usano gli input veri del giocatore (tasti, clic) e controllano lo stato del gioco.
+
+| Prova | Cosa controlla |
+|---|---|
+| `avvio` | Splash, voce di Mauro caricata, un tasto salta lo splash, si arriva al menu |
+| `prologo` | Camminata fino al lago, gli spaventi, il filmato, Spazio lo salta, si gioca con la chela |
+| `zona_<zona>` (3) | Zombie, oggetti, interni, obiettivo, freccia sulle strade; E su porta, mobile e appunto; porta della villa chiusa, chiave nel mobile, porta aperta |
+| `boss_<zona>` (3) | Il bot (senza tasti a caso) combatte il boss: barra e nome, vittoria, sopravvivenza, uscita verso la zona dopo o fine del gioco |
+| `molotov` | Raccolta di bottiglia e benzina, C crea, G lancia, fuoco, lo zombie brucia |
+| `salvataggio` | Salva, menu, Continua: zona, salute, bolle, molotov, posizione, porta aperta; il salvataggio vero non viene toccato |
+| `morte` | SEI MORTO, voce di Mauro, Ricomincia la zona |
+| `pausa` | Esc con mappa, riprendi, T torcia, sparo, pugno |
+| `uscita` | Uscita chiusa con il boss vivo, aperta dopo: Bella Farnia → Colle Piuccio → Sabaudia |
+| `finale` | Orda alla Torre, boss della Torre, schermata finale |
+| `qualita` | FPS medi e minimi a Sabaudia in Bassa, Media e Alta |
+| `libero_<zona>` (3) | 90 s di gioco libero col bot "scimmia" (tasti a caso compresi): nessun errore |
+
+- **Salvataggio nelle prove:** con `--auto` il gioco usa `user://prova_salvataggio.json`, che viene cancellato all'inizio di ogni prova. Il salvataggio vero non si tocca mai.
+
 ### Comandi utili
 ```bash
 cd ~/Desktop/papyrus/godot
@@ -677,6 +709,8 @@ caffeinate -d -i /Applications/Godot.app/Contents/MacOS/Godot --path . --resolut
 | `scripts/ui.gd` | ~415 | HUD (barra della vita, bolle, molotov, obiettivo, boss), menu, appunti, mappa, comandi |
 | `scripts/sfx.gd` | ~310 | Tutti i suoni sintetizzati (spari, colpi, zombie, fuoco, musica di suspense, vento) |
 | `scripts/splash.gd` | ~200 | Lo splash d'avvio stile trailer (shader dell'alba sul Circeo, didascalie `CARDS`) |
+| `scripts/suite.gd` | ~480 | Le prove automatiche con esito (una funzione `t_…` per prova) |
+| `tools/prova_tutto.sh` | | Lancia le prove e scrive il riepilogo |
 | `scripts/bot.gd` | ~440 | Il bot di prova: gioca, fotografa, registra FPS ed eventi |
 | `scripts/gen.gd`, `shaders.gd`, `atmosphere.gd` | | Materiali e texture procedurali, shader (acqua, post-effetti), nebbia e luce |
 | `tools/osm_import.mjs` | ~230 | Scarica e converte i dati OSM in `data/<zona>.json` e nell'immagine del suolo |
@@ -704,7 +738,7 @@ Legenda: ✅ fatto e provato · 🟡 parziale o da adattare · ❌ da fare.
 | Interazione E, porte, mobili, appunti, chiavi, case e ville | ✅ | |
 | Audio di Mauro all'avvio e alla morte, SEI MORTO | ✅ | |
 | Mappa nella pausa | ✅ | |
-| Freccia dell'obiettivo lungo le strade | ✅ | 23/11; dentro le case la distanza può saltare |
+| Freccia dell'obiettivo lungo le strade | ✅ | 23/11; va dritta solo se l'obiettivo è entro 60 m e in vista; dentro le case la distanza può saltare |
 | Incontri sul percorso, scorta prima del boss | ✅ | |
 | Molotov (C crea, G lancia), fuoco, zombie che bruciano | ✅ | 23/11; l'erba non prende fuoco |
 | HUD: solo la barra della vita | ✅ | 23/11 |
@@ -712,7 +746,9 @@ Legenda: ✅ fatto e provato · 🟡 parziale o da adattare · ❌ da fare.
 | Script di avvio Mac e Windows (scaricano Godot se manca) | 🟡 | 23/11: Mac provato, Windows da provare su un PC |
 | Bagliore più forte a qualità Alta | ✅ | 23/11: intensità 0,45 / 0,55 / 0,85 per Bassa / Media / Alta |
 | Salvataggi, qualità grafica, tetto FPS | ✅ | |
-| Bot di prova | ✅ | |
+| Bot di prova | ✅ | Senza tasti a caso (`monkey = false`) nelle prove dei boss |
+| Prove automatiche con esito (18 prove) | ✅ | 23/11, `tools/prova_tutto.sh` |
+| Repository GitHub e script per due PC | ✅ | 23/11; script Windows da provare |
 | Tre modalità della chela (rotella, 1/2/3) | ❌ | SYS-CLAW-03 |
 | Élite e frammenti di sigillo | ❌ | ENM-ELITE |
 | Magia delle carte | ❌ | SYS-MAGIC-01 |
@@ -756,9 +792,9 @@ Legenda: ✅ fatto e provato · 🟡 parziale o da adattare · ❌ da fare.
 - **Salvataggi:** un solo slot.
 
 ### Strumenti per lo sviluppo
-- **Controllo di versione:** la cartella **non è un repository git**. Una modifica sbagliata non si può annullare con sicurezza. È la prima cosa da sistemare (TASK-GIT).
+- **Controllo di versione:** ~~non c'era~~ fatto il 23/11 (repository GitHub e script per due PC).
 - **Menu di debug in gioco** (oggi ci sono solo le opzioni da riga di comando): teletrasporto tra zone, dare oggetti, invulnerabilità, far comparire i boss, mostrare gli FPS per zona.
-- **Prove automatiche con esito sì/no:** il bot gioca e fotografa, ma non dice "passato" o "fallito". Servono scenari brevi (entrare in casa, battere un boss, salvare e caricare) da lanciare a ogni modifica.
+- **Prove automatiche con esito:** ~~mancavano~~ fatte il 23/11 (18 prove, `tools/prova_tutto.sh`). Vanno estese man mano che arrivano sistemi nuovi (chela, magia, sfide).
 - **Piazzamento dei contenuti:** oggi tutto (oggetti, eventi, élite) è nel codice. Un file di dati per zona permetterebbe allo sceneggiatore di spostare appunti e oggetti senza programmare.
 - **Import OSM:** lo script va reso parametrico per le zone nuove (Superstore, spiaggia del Circeo).
 - **Esportazione:** mancano gli eseguibili per Mac e Windows (modelli di esportazione, icona, firma per macOS).
@@ -767,7 +803,7 @@ Legenda: ✅ fatto e provato · 🟡 parziale o da adattare · ❌ da fare.
 
 | Priorità | ID | Lavoro | Fatto quando… |
 |---|---|---|---|
-| P0 | TASK-GIT | Mettere il progetto sotto git, con un primo commit e un `.gitignore` che escluda `.godot/` e `.godot-motore/` | `git log` mostra il primo commit; i file generati non sono tracciati |
+| ✅ | TASK-GIT | Fatto il 23/11: repository, `.gitignore`, `.gitattributes`, script Sincronizza e Invia | Clone, avvio, invio e scaricamento provati |
 | P0 | TASK-WIN | Provare `Avvia Papyrus (Windows).bat` su un PC Windows | Su un PC senza Godot scarica, avvia e mostra lo splash |
 | P0 | TASK-BOSS | Rinominare i boss: Maze il Soverchiatore, Mattew l'Immondo, Lino il Divoratore di Mondi (nomi in `creatures.gd`, testi in `main.gd`); rifare il modello di Mattew; aggiungere le fasi 2 | La barra e il titolo d'ingresso mostrano i nomi nuovi; nessun testo cita più i vecchi nomi, salvo scelta contraria dello sceneggiatore |
 | P0 | TASK-CLAW | Tre modalità della chela: rotella e 1/2/3, sblocco dopo Maze e Mattew, munizioni (cartucce, benzina), aspetto diverso in `viewmodel.gd`, suoni | Il bot cambia modalità e uccide con tutte e tre; le modalità sbloccate restano dopo il caricamento |
@@ -806,6 +842,17 @@ Legenda: ✅ fatto e provato · 🟡 parziale o da adattare · ❌ da fare.
 - **23/11, HUD:** resta solo la barra della vita.
 - **23/11, splash e script di avvio:** splash fotografato a 10, 23 e 28 s (didascalia, geroglifici accesi, titolo), 60 FPS. Lo script Mac funziona con Godot installato e con il download forzato; quello Windows non è provato.
 - **23/11, repository GitHub:** clone pulito, avvio con lo script (import automatico delle risorse), modifica, invio e scaricamento sull'altra copia provati con gli script Mac.
+- **23/11, prove con esito (18 prove), tutte OK dopo le correzioni:**
+  - **Avvio, zone, salvataggio, morte, pausa, uscite, finale, molotov:** tutto funziona con gli input veri. Le chiavi delle ville aprono le porte chiuse in tutte e tre le zone.
+  - **Boss giocati dal bot** (60 bolle, partenza a 9 m):
+    - Bufalaro/Maze in 43–45 s; il giocatore finisce a 40 in un giro e a 100 nell'altro, quindi la difficoltà varia troppo;
+    - Signora/Mattew in circa 34 s, giocatore a 52;
+    - Campanaro/Lino in 44–48 s, giocatore a 44.
+  - **Qualità a Sabaudia** (Mac in uso, finestrella in primo piano): Bassa 60 FPS, Media 55, Alta 43.
+  - **Gioco libero:** 90 s per zona senza errori.
+  - **Prologo:** il bot correndo arriva al lago in circa 39 s e gli spaventi scattano tutti.
+  - **Corretti nel gioco:** la freccia andava in linea d'aria quando la strada più vicina era "dietro"; ora va dritta solo con l'obiettivo entro 60 m e in vista.
+  - **Corretti nelle prove:** la seconda pressione di T troppo ravvicinata; le lambda di GDScript che non aggiornano le variabili locali.
 - **Non ancora provato dal bot:** una partita intera dall'inizio alla fine; la strada con la chiave fino al boss di Colle Piuccio.
 
 ## 26. Archivio del primo prototipo [PROTOTIPO]

@@ -32,21 +32,32 @@ func _ready() -> void:
 	flame = _loop_player("flame", -80.0)
 	forest = AudioStreamPlayer.new()
 	add_child(forest)
-	for n in ["forest1", "forest2"]:
-		var path := "res://audio/ambiente/%s.wav" % n
-		if ResourceLoader.exists(path):
-			forest_clips[n] = load(path)
+	# tutti i suoni d'ambiente dell'autore: ogni .wav in audio/ambiente (forest*, animal*, ...)
+	var dir := DirAccess.open("res://audio/ambiente")
+	if dir:
+		for f in dir.get_files():
+			var f2 := f.trim_suffix(".import").trim_suffix(".remap")
+			if f2.ends_with(".wav") and not forest_clips.has(f2.get_basename()):
+				forest_clips[f2.get_basename()] = load("res://audio/ambiente/" + f2)
 
 
 var forest: AudioStreamPlayer     # suoni registrati del Bosco del Circeo (audio/ambiente)
 var forest_clips := {}
 
 
-func play_forest(n: String) -> void:
+func play_forest(n: String, db: float = -2.0) -> void:
 	if forest_clips.has(n) and not forest.playing:
 		forest.stream = forest_clips[n]
-		forest.volume_db = -2.0
+		forest.volume_db = db
+		forest.pitch_scale = randf_range(0.92, 1.05)
 		forest.play()
+
+
+## Un suono d'ambiente a caso tra tutti quelli dell'autore.
+func play_ambient(db: float) -> void:
+	if forest_clips.is_empty():
+		return
+	play_forest(forest_clips.keys()[randi() % forest_clips.size()], db)
 
 
 var scharger: AudioStreamPlayer   # la supercarica (file dell'autore)

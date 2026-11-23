@@ -976,6 +976,8 @@ Legenda: ✅ fatto e provato · 🟡 parziale o da adattare · ❌ da fare.
     - Scene: Sabaudia dall'alto intorno alla Torre, volo su Bella Farnia verso il lago, tetti di Colle Piuccio, sentiero nel Bosco del Circeo, Conad di notte.
     - Ogni scena ha titolo, didascalia, musica di suspense, gemiti, urla, ululati, radio e campana; dissolvenze in nero tra una scena e l'altra.
     - Poi la spiaggia col papiro e il titolo; un tasto salta tutto e porta al menu.
+- **23/11, suoni d'ambiente dell'autore:** i 5 audio WhatsApp sono diventati `animal1`–`animal5` (in `media/originali/` e `godot/audio/ambiente/`). Il gioco carica da solo ogni `.wav` della cartella `audio/ambiente`, quindi basta aggiungerne. Partono a caso in tutti i livelli: ogni 25–55 s e più lontani fuori dal bosco, ogni 12–28 s al Circeo, dove `forest1` resta il primo dopo 5 s.
+- **Fonti dei luoghi:** la geometria (piante degli edifici, strade, Torre Civica di 46 m, Municipio, Palazzo delle Poste, piazze pedonali) viene da OpenStreetMap. Google Maps (vista satellitare) è servito solo come riferimento visivo (cap. 17), perché i suoi termini non permettono di estrarne i dati. La torre oggi ha la pianta e l'altezza giuste ma la forma è semplice, e la piazza è ancora a prato: vedi i lavori in coda.
 - **Non ancora provato dal bot:** una partita intera dall'inizio alla fine; la strada con la chiave fino al boss di Colle Piuccio.
 
 ## 26. Archivio del primo prototipo [PROTOTIPO]

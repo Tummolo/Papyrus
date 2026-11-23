@@ -892,7 +892,7 @@ func start_zone(id: String, from_cut: bool, data = null) -> void:
 	cam.current = true
 	var sub := {"bella_farnia": "La campagna è piena di morti che camminano", "conad": "Interludio I · La spesa", "colle_piuccio": "Le vie dello zodiaco, deserte", "conad_notte": "Interludio II · Il mazzo", "circeo": "Dentro il Parco. Qualcosa ulula tra i lecci", "sabaudia": "La città di fondazione, sommersa dalla nebbia"}
 	_zone_light(id)
-	forest_t = 5.0
+	forest_t = 5.0 if id == "circeo" else randf_range(15.0, 30.0)
 	forest_first = false
 	store.setup(id)
 	ui.area(String(World.ZONES[id]["name"]), String(sub[id]))
@@ -1701,12 +1701,15 @@ func _update_play(dt: float) -> void:
 		if amb_t <= 0.0:
 			amb_t = randf_range(7.0, 18.0)
 			sfx.play(["howl", "crack", "growl", "crack"][randi() % 4], randf_range(-14.0, -6.0), randf_range(0.85, 1.15))
-		# registrazioni dell'autore: forest1 5 s dopo l'arrivo, poi forest1/forest2 a caso
-		forest_t -= dt
-		if forest_t <= 0.0:
-			sfx.play_forest("forest1" if not forest_first else ["forest1", "forest2"][randi() % 2])
-			forest_first = true
-			forest_t = randf_range(12.0, 28.0)
+	# registrazioni dell'autore (audio/ambiente) a caso in tutti i livelli; al Circeo forest1 5 s dopo l'arrivo
+	forest_t -= dt
+	if forest_t <= 0.0:
+		if zone == "circeo" and not forest_first:
+			sfx.play_forest("forest1")
+		else:
+			sfx.play_ambient(-2.0 if zone == "circeo" else -7.0)   # fuori dal bosco più lontani
+		forest_first = true
+		forest_t = randf_range(12.0, 28.0) if zone == "circeo" else randf_range(25.0, 55.0)
 	autosave_t -= dt
 	if autosave_t <= 0.0:
 		autosave_t = 60.0

@@ -219,6 +219,7 @@ func t_avvio() -> void:
 	await _wait(2.0)
 	_check(m.splash_node != null and is_instance_valid(m.splash_node), "lo splash compare")
 	_check(m.sfx.mauro.stream != null and m.sfx.mauro.stream.get_length() > 0.5, "la voce di Mauro è caricata (%.1f s)" % m.sfx.mauro.stream.get_length())
+	_check(m.sfx.forest_clips.size() >= 7, "suoni d'ambiente dell'autore caricati (%d): %s" % [m.sfx.forest_clips.size(), ", ".join(m.sfx.forest_clips.keys())])
 	await _wait(9.0)
 	await _shot("splash")
 	await _press(KEY_SPACE)

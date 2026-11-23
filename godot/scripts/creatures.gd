@@ -501,6 +501,22 @@ static var _mpfb := {}   # tipo -> {"parts": {nome: Mesh}, "joints": {nome: Vect
 static var _mpfb_mat: StandardMaterial3D = null
 
 
+## Materiale con le texture cotte in Blender per un tipo (colore + normali), o null.
+static func _mpfb_baked(src: String) -> StandardMaterial3D:
+	var a := "res://assets/mostri/%s_albedo.png" % src
+	var n := "res://assets/mostri/%s_normal.png" % src
+	if not ResourceLoader.exists(a) or not ResourceLoader.exists(n):
+		return null
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = load(a)
+	m.normal_enabled = true
+	m.normal_texture = load(n)
+	m.roughness = 0.78
+	m.rim_enabled = true
+	m.rim = 0.12
+	return m
+
+
 static func _mpfb_data(kind: String) -> Dictionary:
 	if _mpfb.has(kind):
 		return _mpfb[kind]
@@ -523,7 +539,7 @@ static func _mpfb_data(kind: String) -> Dictionary:
 		var joints := {}
 		for k in j:
 			joints[k] = Vector3(j[k][0], j[k][1], j[k][2])
-		d = {"parts": parts, "joints": joints}
+		d = {"parts": parts, "joints": joints, "mat": _mpfb_baked(src)}
 	_mpfb[kind] = d
 	return d
 
@@ -564,6 +580,6 @@ static func _use_mpfb_body(kind: String, root: Node3D, hips: Node3D, spine: Node
 			continue
 		var mi := MeshInstance3D.new()
 		mi.mesh = d["parts"][nm]
-		mi.material_override = _mpfb_mat
+		mi.material_override = d["mat"] if d.get("mat") != null else _mpfb_mat
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if TYPES[kind].has("name") else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		(where[nm] as Node3D).add_child(mi)

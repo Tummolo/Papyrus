@@ -913,7 +913,12 @@ Legenda: ✅ fatto e provato · 🟡 parziale o da adattare · ❌ da fare.
   - **Mano sinistra** (`tools/blender/mano.py`, MPFB): mano umana vera con le ossa delle dita; pugno, gesti e tic piegano lo scheletro.
   - **Zombie e boss** (`tools/blender/mostri.py`, MPFB): corpi umani veri divisi in pezzi per giuntura, così l'animazione da codice resta. Pelle livida, vestiti strappati, sangue e sporco dipinti. Maze massiccio, Mattew alto e scarno, Lino con la campana sopra un corpo vero. Gli accessori di prima (forcone, tonaca, campana, melma) restano.
   - **Prove:** qualità, i tre boss, zona e gioco libero tutte OK. Boss battuti dal bot a 64, 52 e 52 di salute.
-  - **Da fare:** texture con più dettaglio (placche, sporco nelle pieghe); vestiti veri (MPFB ha pacchetti CC0 di abiti); volti più mostruosi; inquadratura delle forme 2 e 3 della chela, che oggi mostra poco cartucce e bombola.
+  - **Texture cotte in Blender (baking), 23/11:**
+    - **Chela:** colore con crepe tra le placche e ombre nelle pieghe, più una mappa delle normali, 1024 px per pezzo.
+    - **Zombie e boss:** un atlante da 1024 per tipo, con rughe e pori nelle normali e ombre nelle pieghe di corpo e vestiti.
+    - **Prestazioni (finestra):** 54 / 52 / 42 FPS a Bassa / Media / Alta, prove OK.
+    - **Mano:** non ha ancora texture cotte (è piccola sullo schermo).
+  - **Da fare:** vestiti veri (MPFB ha pacchetti CC0 di abiti); volti più mostruosi; inquadratura delle forme 2 e 3 della chela, che oggi mostra poco cartucce e bombola.
 - **Non ancora provato dal bot:** una partita intera dall'inizio alla fine; la strada con la chiave fino al boss di Colle Piuccio.
 
 ## 26. Archivio del primo prototipo [PROTOTIPO]

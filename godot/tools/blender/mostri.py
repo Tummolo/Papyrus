@@ -47,6 +47,79 @@ def lin(c):
     return Vector(tuple(max(0.0, x) ** 2.2 for x in c))
 
 
+def bake_body(low, hi, tipo, size=1024):
+    """Texture (normali + colore con ombre nelle pieghe) dal corpo dettagliato a quello leggero."""
+    sc = bpy.context.scene
+    sc.render.engine = "CYCLES"
+    sc.cycles.device = "CPU"
+    sc.cycles.samples = 16
+    bpy.ops.object.select_all(action="DESELECT")
+    low.select_set(True)
+    bpy.context.view_layer.objects.active = low
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=0.006)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    mh = bpy.data.materials.new(tipo + "_hi")
+    mh.use_nodes = True
+    nt = mh.node_tree
+    nt.nodes.clear()
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    em = nt.nodes.new("ShaderNodeEmission")
+    vc = nt.nodes.new("ShaderNodeVertexColor")
+    vc.layer_name = "Col"
+    ao = nt.nodes.new("ShaderNodeAmbientOcclusion")
+    ao.inputs["Distance"].default_value = 0.06
+    nz = nt.nodes.new("ShaderNodeTexNoise")
+    nz.inputs["Scale"].default_value = 300.0
+    nzr = nt.nodes.new("ShaderNodeMapRange")
+    nzr.inputs["To Min"].default_value = 0.8
+    nzr.inputs["To Max"].default_value = 1.1
+    m1 = nt.nodes.new("ShaderNodeMix")
+    m1.data_type = "RGBA"
+    m1.blend_type = "MULTIPLY"
+    m1.inputs["Factor"].default_value = 0.9
+    m2 = nt.nodes.new("ShaderNodeMix")
+    m2.data_type = "RGBA"
+    m2.blend_type = "MULTIPLY"
+    m2.inputs["Factor"].default_value = 1.0
+    nt.links.new(vc.outputs["Color"], m1.inputs["A"])
+    nt.links.new(ao.outputs["AO"], m1.inputs["B"])
+    nt.links.new(nz.outputs["Fac"], nzr.inputs["Value"])
+    nt.links.new(m1.outputs["Result"], m2.inputs["A"])
+    nt.links.new(nzr.outputs["Result"], m2.inputs["B"])
+    nt.links.new(m2.outputs["Result"], em.inputs["Color"])
+    nt.links.new(em.outputs["Emission"], out.inputs["Surface"])
+    hi.data.materials.clear()
+    hi.data.materials.append(mh)
+    ml = bpy.data.materials.new(tipo + "_low")
+    ml.use_nodes = True
+    imgs = {}
+    for kind in ("albedo", "normal"):
+        img = bpy.data.images.new(f"{tipo}_{kind}", size, size, alpha=False)
+        if kind == "normal":
+            img.colorspace_settings.name = "Non-Color"
+        n = ml.node_tree.nodes.new("ShaderNodeTexImage")
+        n.image = img
+        imgs[kind] = (img, n)
+    low.data.materials.clear()
+    low.data.materials.append(ml)
+    bpy.ops.object.select_all(action="DESELECT")
+    hi.select_set(True)
+    low.select_set(True)
+    bpy.context.view_layer.objects.active = low
+    for kind, btype in (("normal", "NORMAL"), ("albedo", "EMIT")):
+        img, node = imgs[kind]
+        ml.node_tree.nodes.active = node
+        bpy.ops.object.bake(type=btype, use_selected_to_active=True, cage_extrusion=0.01, max_ray_distance=0.03, margin=6)
+        img.filepath_raw = os.path.join(OUT, f"{tipo}_{kind}.png")
+        img.file_format = "PNG"
+        img.save()
+    low.data.materials.clear()
+    bpy.data.objects.remove(hi)
+    print("texture", tipo)
+
+
 def build(tipo):
     macro_extra, tris, skin, shirt, pants = TIPI[tipo]
     bpy.ops.object.select_all(action="SELECT")
@@ -124,15 +197,35 @@ def build(tipo):
         if part in ("spine", "fore_l", "fore_r", "head"):
             c = c.lerp(Vector((0.25, 0.02, 0.02)), min(0.85, blood))
         dirt = max(0.0, noise.noise(p * 18.0 + Vector((4, 4, 4)))) * 0.5
-        c = c * (1.0 - dirt * 0.35) * 1.35   # più chiaro: nel gioco le luci sono deboli e c'è nebbia
-        if part == "head" and p.y < joints["head"].y - 0.05 and abs(p.x) < 0.03 and p.z < joints["head"].z + 0.06:
-            c = c * 0.4   # bocca scura
+        c = c * (1.0 - dirt * 0.35)
+        hj = joints["head"]
+        # bocca: piccola zona scura davanti, sotto il naso (MPFB guarda verso -Y in Blender)
+        if part == "head" and abs(p.x) < 0.022 and hj.z + 0.035 < p.z < hj.z + 0.06 and p.y < hj.y - 0.08:
+            c = c * 0.45
         cl = lin(c)
         col.data[v.index].color = (cl.x, cl.y, cl.z, 1.0)
+    # copia ad alta definizione con rughe e pori, per le texture
+    hi = body.copy()
+    hi.data = body.data.copy()
+    bpy.context.collection.objects.link(hi)
+    for g in list(hi.vertex_groups):
+        hi.vertex_groups.remove(g)
+    bpy.context.view_layer.objects.active = hi
+    sub = hi.modifiers.new("sub", "SUBSURF")
+    sub.levels = 1
+    bpy.ops.object.modifier_apply(modifier="sub")
+    wr = bpy.data.textures.new(tipo + "_rughe", "CLOUDS")
+    wr.noise_scale = 0.008
+    dd = hi.modifiers.new("rughe", "DISPLACE")
+    dd.texture = wr
+    dd.strength = 0.0025
+    bpy.ops.object.modifier_apply(modifier="rughe")
+    bpy.context.view_layer.objects.active = body
     # alleggerisci tutto il corpo
     dec = body.modifiers.new("dec", "DECIMATE")
     dec.ratio = min(1.0, tris / max(1, len(me.polygons) * 2))
     bpy.ops.object.modifier_apply(modifier="dec")
+    bake_body(body, hi, tipo)
     # dividi in pezzi per giuntura (rigidi: li muove il codice del gioco)
     owner2 = {}
     bm = bmesh.new()

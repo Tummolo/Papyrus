@@ -21,6 +21,10 @@ TIPI = {
     "bufalaro":   ({"gender": 1.0, "age": 0.55, "muscle": 1.0, "weight": 1.0, "height": 1.0}, 9000, (0.45, 0.52, 0.38), (0.3, 0.33, 0.25), (0.2, 0.18, 0.14)),
     "signora":    ({"gender": 1.0, "age": 0.8, "muscle": 0.15, "weight": 0.0, "height": 1.0}, 9000, (0.42, 0.47, 0.36), (0.28, 0.1, 0.08), (0.14, 0.12, 0.09)),
     "campanaro":  ({"gender": 1.0, "age": 0.6, "muscle": 0.8, "weight": 0.6, "height": 1.0}, 9000, (0.4, 0.42, 0.42), (0.07, 0.065, 0.06), (0.12, 0.1, 0.1)),
+    # bestie del Bosco del Circeo: corpo coperto di pelo (pelle = maglia = pantaloni), la testa è un accessorio del gioco
+    "lupo":       ({"gender": 1.0, "age": 0.4, "muscle": 0.9, "weight": 0.35}, 4500, (0.2, 0.19, 0.18), (0.2, 0.19, 0.18), (0.16, 0.15, 0.14)),
+    "daino":      ({"gender": 1.0, "age": 0.5, "muscle": 0.3, "weight": 0.0, "height": 1.0}, 4500, (0.36, 0.25, 0.16), (0.36, 0.25, 0.16), (0.3, 0.2, 0.12)),
+    "sasquatch":  ({"gender": 1.0, "age": 0.5, "muscle": 1.0, "weight": 0.9, "height": 1.0}, 6500, (0.26, 0.18, 0.11), (0.26, 0.18, 0.11), (0.22, 0.15, 0.09)),
 }
 
 # vestiti veri dai pacchetti CC0 di MakeHuman (in ~/Library/.../mpfb/data/clothes), con una tinta (moltiplicatore)
@@ -375,7 +379,7 @@ def build(tipo):
         part = max(votes, key=votes.get)
         pieces.setdefault(part, []).append(f.index)
     bm.free()
-    if tipo == "campanaro":
+    if tipo in ("campanaro", "lupo", "daino", "sasquatch"):
         pieces.pop("head", None)   # la testa è la sua campana (accessorio del gioco)
     objs = []
     for part, faces in pieces.items():

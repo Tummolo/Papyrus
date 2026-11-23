@@ -10,6 +10,10 @@ const TYPES := {
 	"corridore": {"hp": 45.0, "speed": 3.4, "dmg": 11.0, "reach": 1.25},
 	"strisciante": {"hp": 40.0, "speed": 0.6, "dmg": 10.0, "reach": 1.15},
 	"gonfio": {"hp": 90.0, "speed": 0.6, "dmg": 14.0, "reach": 1.3},
+	# bestie del Bosco del Circeo (non boss): veloce, a cariche, enorme
+	"lupo": {"hp": 95.0, "speed": 3.9, "dmg": 18.0, "reach": 1.5, "scale": 1.15, "beast": true},
+	"daino": {"hp": 120.0, "speed": 2.8, "dmg": 22.0, "reach": 1.7, "scale": 1.25, "beast": true},
+	"sasquatch": {"hp": 280.0, "speed": 1.9, "dmg": 34.0, "reach": 2.2, "scale": 1.65, "beast": true},
 	# boss (storia.md cap. 5): scale = dimensione, name = nome e titolo a schermo, short = nome nei testi.
 	# Le chiavi interne restano quelle del prototipo per non rompere i salvataggi.
 	"bufalaro": {"hp": 650.0, "speed": 2.2, "dmg": 28.0, "reach": 2.6, "scale": 1.9, "name": "Maze, il Soverchiatore", "short": "Maze"},
@@ -110,6 +114,11 @@ static func build_zombie(kind: String, seed_: int) -> Dictionary:
 			skin = _skin(Color(0.4, 0.42, 0.42), 0.5)
 			shirt = _cloth(Color(0.07, 0.065, 0.06))
 			pants = _cloth(Color(0.12, 0.1, 0.1))
+		"lupo", "daino", "sasquatch":
+			var fur: Color = {"lupo": Color(0.2, 0.19, 0.18), "daino": Color(0.36, 0.25, 0.16), "sasquatch": Color(0.26, 0.18, 0.11)}[kind]
+			skin = _skin(fur, 0.9)
+			shirt = _cloth(fur)
+			pants = _cloth(fur.darkened(0.2))
 		"corridore":
 			skin = _skin(Color(0.5, 0.47, 0.42), 0.55)
 			shirt = _cloth(Color(1, 1, 1), _plaid(Color(0.1, 0.12, 0.18), Color(0.8, 0.8, 0.8), Color(0.12, 0.14, 0.22)))
@@ -252,6 +261,85 @@ static func build_zombie(kind: String, seed_: int) -> Dictionary:
 			flies.mesh = fm
 			flies.position = Vector3(0, 0.1, 0)
 			head.add_child(flies)
+		"lupo":
+			# lupo mannaro: curvo, muso lungo con zanne, orecchie a punta, occhi gialli, artigli
+			spine.rotation.x = 0.45
+			neck.rotation.x = -0.35
+			var furm := Gen.mat(Color(0.16, 0.15, 0.14), 0.95)
+			var fang := Gen.mat(Color(0.88, 0.84, 0.72), 0.3)
+			_part(head, sm, furm, Vector3(0, 0.02, 0.02), Vector3(1.05, 1.0, 1.1))
+			var snout := CapsuleMesh.new()
+			snout.radius = 0.055
+			snout.height = 0.26
+			_part(head, snout, furm, Vector3(0, -0.02, -0.14), Vector3(1.0, 0.85, 1.0), Vector3(PI / 2 - 0.15, 0, 0))
+			_part(head, sm, Gen.mat(Color(0.03, 0.02, 0.02), 0.3), Vector3(0, 0.0, -0.265), Vector3(0.22, 0.18, 0.15))
+			for sx in [-1, 1]:
+				var ear := CylinderMesh.new()
+				ear.top_radius = 0.0
+				ear.bottom_radius = 0.035
+				ear.height = 0.12
+				_part(head, ear, furm, Vector3(sx * 0.06, 0.13, 0.03), Vector3.ONE, Vector3(-0.2, 0, sx * -0.3))
+				_part(head, sm, Gen.glow(Color(1.0, 0.75, 0.1), 3.0), Vector3(sx * 0.045, 0.04, -0.09), Vector3.ONE * 0.12)
+				for k in 2:
+					var t := CylinderMesh.new()
+					t.top_radius = 0.0
+					t.bottom_radius = 0.008
+					t.height = 0.045
+					_part(head, t, fang, Vector3(sx * (0.025 + k * 0.012), -0.07, -0.2 - k * 0.03), Vector3.ONE, Vector3(PI, 0, 0))
+			for f in forearms:
+				for k in 4:
+					var cl := CylinderMesh.new()
+					cl.top_radius = 0.0
+					cl.bottom_radius = 0.01
+					cl.height = 0.12
+					_part(f, cl, fang, Vector3((k - 1.5) * 0.022, -0.36, -0.04), Vector3.ONE, Vector3(-0.4, 0, 0))
+		"daino":
+			# daino demoniaco: in piedi sulle zampe, cranio scarnificato con palchi enormi, occhi rossi
+			var bone := Gen.mat(Color(0.82, 0.78, 0.66), 0.55)
+			var dark2 := Gen.mat(Color(0.05, 0.03, 0.02), 0.4)
+			_part(head, sm, bone, Vector3(0, 0.02, -0.02), Vector3(0.75, 0.9, 1.0))
+			var muz := CapsuleMesh.new()
+			muz.radius = 0.045
+			muz.height = 0.24
+			_part(head, muz, bone, Vector3(0, -0.05, -0.13), Vector3.ONE, Vector3(PI / 2 - 0.4, 0, 0))
+			for sx in [-1, 1]:
+				_part(head, sm, dark2, Vector3(sx * 0.045, 0.03, -0.08), Vector3.ONE * 0.22)
+				_part(head, sm, Gen.glow(Color(1.0, 0.1, 0.05), 4.0), Vector3(sx * 0.045, 0.03, -0.1), Vector3.ONE * 0.07)
+				# palco: tronco principale e quattro punte
+				var beam := CylinderMesh.new()
+				beam.top_radius = 0.008
+				beam.bottom_radius = 0.016
+				beam.height = 0.42
+				var ant := Node3D.new()
+				ant.position = Vector3(sx * 0.05, 0.1, 0.0)
+				ant.rotation = Vector3(0.3, 0, sx * -0.55)
+				head.add_child(ant)
+				_part(ant, beam, bone, Vector3(0, 0.21, 0))
+				for k in 4:
+					var tine := CylinderMesh.new()
+					tine.top_radius = 0.003
+					tine.bottom_radius = 0.009
+					tine.height = 0.16 - k * 0.02
+					_part(ant, tine, bone, Vector3(0, 0.1 + k * 0.09, -0.05), Vector3.ONE, Vector3(-0.9, 0, sx * 0.2 * k))
+			for l in shins:
+				_part(l, sm, dark2, Vector3(0, -0.47, -0.02), Vector3(0.45, 0.3, 0.6))   # zoccoli
+			for a in arms:
+				(a as Node3D).scale = Vector3(0.8, 1.25, 0.8)
+		"sasquatch":
+			# sasquatch: testa da primate con arcata sopracciliare, braccia lunghissime
+			var furs := Gen.mat(Color(0.2, 0.14, 0.09), 0.95)
+			var face := Gen.mat(Color(0.12, 0.09, 0.07), 0.7)
+			_part(head, sm, furs, Vector3(0, 0.04, 0.02), Vector3(1.25, 1.3, 1.2))
+			_part(head, sm, face, Vector3(0, -0.01, -0.07), Vector3(0.85, 0.85, 0.5))
+			var brow := CapsuleMesh.new()
+			brow.radius = 0.025
+			brow.height = 0.2
+			_part(head, brow, furs, Vector3(0, 0.06, -0.1), Vector3.ONE, Vector3(0, 0, PI / 2))
+			for sx in [-1, 1]:
+				_part(head, sm, Gen.glow(Color(0.9, 0.6, 0.2), 1.5), Vector3(sx * 0.04, 0.02, -0.12), Vector3.ONE * 0.07)
+			for a in arms:
+				(a as Node3D).scale = Vector3(1.2, 1.5, 1.2)
+			spine.rotation.x = 0.25
 		"campanaro":
 			# il campanaro della Torre Civica: tonaca a brandelli, una campana di bronzo al posto della testa,
 			# il cuore acceso dentro uno squarcio nel petto, il battacchio di ferro come mazza

@@ -12,12 +12,13 @@ const Gen = preload("res://scripts/gen.gd")
 const Bot = preload("res://scripts/bot.gd")
 const Splash = preload("res://scripts/splash.gd")
 const Suite = preload("res://scripts/suite.gd")
+const Store = preload("res://scripts/superstore.gd")
 
 const SAVE_PATH := "user://papyrus_salvataggio.json"
 const TEST_SAVE_PATH := "user://prova_salvataggio.json"   # le prove (--auto) usano questo, mai quello vero
 const SETTINGS_PATH := "user://papyrus_impostazioni.json"
 const EYE := 1.62
-const ZOMBIES := {"bella_farnia": 12, "colle_piuccio": 14, "sabaudia": 16}
+const ZOMBIES := {"bella_farnia": 12, "conad": 5, "colle_piuccio": 14, "conad_notte": 9, "circeo": 18, "sabaudia": 16}
 const ITEM_KINDS := ["cella", "finocchietto", "bottiglia", "kit", "benzina", "cella", "cartucce", "finocchietto", "cella", "kit", "bottiglia", "cartucce", "benzina", "cella"]
 const L_WORLD := 1
 const L_ZOMBIE := 2
@@ -133,6 +134,9 @@ var super_t := -1.0        # >= 0: siringa e bomba in corso
 var super_boom := false
 const SUPER_KILL := 12.0
 const SUPER_SHELL := 34.0
+var store: Node            # interludi al Conad: Ricordi e sfide a tempo
+var urlo_cd := 0.0         # urlo del diavolo (U)
+var amb_t := 6.0           # suoni sinistri del bosco
 var jump_req := false      # Spazio premuto: salta al prossimo passo fisico se a terra
 var was_air := false
 var obj_way := Vector3.ZERO      # prossimo punto sulle strade verso l'obiettivo
@@ -168,6 +172,8 @@ func _ready() -> void:
 	ui = UI.new()
 	add_child(ui)
 	ui.build(post_layer)
+	store = Store.new()
+	add_child(store)
 	_build_under()
 	save_cache = _read_save()
 	load_zone("bella_farnia", null)
@@ -544,6 +550,8 @@ func _clear_actors() -> void:
 	zombies = []
 	pickups = []
 	projs = []
+	if store:
+		store.clear()
 
 
 func _spawn_actors(data) -> void:
@@ -566,7 +574,9 @@ func _spawn_actors(data) -> void:
 			var pos: Vector3 = world.spawns[i]
 			var r := rng.randf()
 			var kind := "contadino"
-			if zone == "bella_farnia" and Vector2(pos.x, pos.z).distance_to(world.lake_c) < 90.0:
+			if zone == "circeo":
+				kind = "lupo" if r < 0.45 else ("daino" if r < 0.8 else "sasquatch")
+			elif zone == "bella_farnia" and Vector2(pos.x, pos.z).distance_to(world.lake_c) < 90.0:
 				kind = "annegato" if r < 0.7 else "gonfio"
 			elif r < 0.25:
 				kind = "corridore"
@@ -597,7 +607,7 @@ func _spawn_actors(data) -> void:
 		if data == null and not ("--nopath" in OS.get_cmdline_user_args()):
 			var rng := RandomNumberGenerator.new()
 			rng.seed = hash(zone + "path") + k
-			var kinds := ["contadino", "contadino", "corridore", "strisciante", "gonfio", "annegato"]
+			var kinds := ["lupo", "lupo", "daino", "daino", "sasquatch", "lupo"] if zone == "circeo" else ["contadino", "contadino", "corridore", "strisciante", "gonfio", "annegato"]
 			for j in 2 + (1 if k % 3 == 2 else 0):
 				var off := Vector3(rng.randf_range(-6, 6), 0, rng.randf_range(-6, 6))
 				var z := _make_zombie(kinds[rng.randi() % kinds.size()], g + off, 400 + k * 4 + j)
@@ -790,6 +800,8 @@ func new_game(data = null) -> void:
 	sfx.play("click")
 	load_zone("bella_farnia", data)
 	world.set_lake_solid(false)
+	if data == null:
+		store.from_save({})
 	has_claw = true    # storia 1.2: la chela c'è già al falso risveglio, prima del lago
 	claw_in = 1.0
 	right_on = false
@@ -841,6 +853,7 @@ func start_zone(id: String, from_cut: bool, data = null) -> void:
 		play_time = float(data["time"])
 		finale = int(data.get("finale", 0))
 		supercharge = float(data.get("super", 0.0))
+		store.from_save(data.get("store", {}))
 		var mg: Dictionary = data.get("magic", {})
 		magic_on = bool(mg.get("on", false))
 		trick = int(mg.get("trick", 0))
@@ -858,7 +871,7 @@ func start_zone(id: String, from_cut: bool, data = null) -> void:
 		fuel = int(mo[1])
 		molotovs = int(mo[2])
 	elif not from_cut and id == "bella_farnia" and phase != "play":
-		hp = 100.0
+		hp = hp_max()
 		energy = 15
 		kills = 0
 		play_time = 0.0
@@ -874,12 +887,24 @@ func start_zone(id: String, from_cut: bool, data = null) -> void:
 	ui.show_title(false)
 	ui.cinema(false)
 	cam.current = true
-	var sub := {"bella_farnia": "La campagna è piena di morti che camminano", "colle_piuccio": "Le vie dello zodiaco, deserte", "sabaudia": "La città di fondazione, sommersa dalla nebbia"}
+	var sub := {"bella_farnia": "La campagna è piena di morti che camminano", "conad": "Interludio I · La spesa", "colle_piuccio": "Le vie dello zodiaco, deserte", "conad_notte": "Interludio II · Il mazzo", "circeo": "Dentro il Parco. Qualcosa ulula tra i lecci", "sabaudia": "La città di fondazione, sommersa dalla nebbia"}
+	_zone_light(id)
+	store.setup(id)
 	ui.area(String(World.ZONES[id]["name"]), String(sub[id]))
 	if from_cut:
 		ui.toast("Ora sei Papyrus. I morti si sono alzati.")
 	_capture(true)
 	save_game(false)
+
+
+## Luce di zona: notte al Conad, sottobosco scuro e nebbia verdastra al Circeo, alba grigia altrove.
+func _zone_light(id: String) -> void:
+	var night := id == "conad_notte"
+	var wood := id == "circeo"
+	sun.light_energy = 0.06 if night else (0.35 if wood else 0.55)
+	env.ambient_light_energy = 0.12 if night else (0.38 if wood else 0.55)
+	env.fog_density = 0.03 if night else (0.034 if wood else 0.028)
+	env.fog_light_color = Color(0.1, 0.11, 0.14) if night else (Color(0.42, 0.48, 0.4) if wood else Color(0.56, 0.58, 0.56))
 
 
 func _reset_timers() -> void:
@@ -937,7 +962,7 @@ func lose() -> void:
 
 
 func _restart_zone() -> void:
-	hp = 100.0
+	hp = hp_max()
 	energy = maxi(energy, 10)
 	start_zone(zone, false)
 
@@ -1039,7 +1064,7 @@ func _snapshot() -> Dictionary:
 		var p: Vector3 = z["body"].global_position
 		zs.append({"k": z["kind"], "hp": z["hp"], "x": snappedf(p.x, 0.01), "z": snappedf(p.z, 0.01), "dead": z["dead"], "h": z.get("horde", false)})
 	var pp := player.global_position
-	return {"v": 2, "zone": zone, "phase": resume_to if phase == "paused" else phase, "pos": [pp.x, pp.y, pp.z], "yaw": yaw, "pitch": pitch, "hp": hp, "energy": energy, "kills": kills, "time": play_time, "zombies": zs, "taken": taken, "finale": finale, "done": done, "keys": keys_held, "molo": [bottles, fuel, molotovs], "claw": {"mode": claw_mode, "unlocked": claw_unlocked, "shells": shells}, "magic": {"on": magic_on, "trick": trick, "ace": has_ace}, "super": supercharge, "saved_at": Time.get_unix_time_from_system()}
+	return {"v": 2, "zone": zone, "phase": resume_to if phase == "paused" else phase, "pos": [pp.x, pp.y, pp.z], "yaw": yaw, "pitch": pitch, "hp": hp, "energy": energy, "kills": kills, "time": play_time, "zombies": zs, "taken": taken, "finale": finale, "done": done, "keys": keys_held, "molo": [bottles, fuel, molotovs], "claw": {"mode": claw_mode, "unlocked": claw_unlocked, "shells": shells}, "magic": {"on": magic_on, "trick": trick, "ace": has_ace}, "super": supercharge, "store": store.to_save(), "saved_at": Time.get_unix_time_from_system()}
 
 
 func save_game(manual: bool) -> void:
@@ -1192,6 +1217,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			mouse_l = false
 		elif k == KEY_V and phase == "play" and not cards_out:
 			bottle_attack()
+		elif k == KEY_U and phase == "play":
+			devil_scream()
 		elif k == KEY_R and phase == "play":
 			start_super()
 		elif k == KEY_C and phase == "play":
@@ -1234,7 +1261,7 @@ func fire() -> void:
 		ui.toast("Bolle finite: usa il pugno o cerca le celle")
 		return
 	energy -= 1
-	fire_cd = 0.32
+	fire_cd = 0.32 * (0.7 if store.quick else 1.0)   # premio di Rocco
 	flash_f = 1.0
 	kick = true
 	sfx.play("shot", -6.0, randf_range(0.95, 1.05))
@@ -1652,6 +1679,12 @@ func _update_play(dt: float) -> void:
 	_update_claw(dt)
 	_update_magic(dt)
 	_update_super(dt)
+	urlo_cd -= dt
+	if zone == "circeo":
+		amb_t -= dt
+		if amb_t <= 0.0:
+			amb_t = randf_range(7.0, 18.0)
+			sfx.play(["howl", "crack", "growl", "crack"][randi() % 4], randf_range(-14.0, -6.0), randf_range(0.85, 1.15))
 	autosave_t -= dt
 	if autosave_t <= 0.0:
 		autosave_t = 60.0
@@ -1760,16 +1793,16 @@ func _update_play(dt: float) -> void:
 			var used := true
 			match pk["kind"]:
 				"kit":
-					if hp >= 100.0:
+					if hp >= hp_max():
 						used = false
 					else:
-						hp = minf(100.0, hp + 40.0)
+						hp = minf(hp_max(), hp + 40.0)
 						ui.toast("Kit di pronto soccorso: +40 salute")
 				"finocchietto":
-					if hp >= 100.0:
+					if hp >= hp_max():
 						used = false
 					else:
-						hp = minf(100.0, hp + 20.0)
+						hp = minf(hp_max(), hp + 20.0)
 						ui.toast("Finocchietto selvatico: +20 salute")
 				"conchiglia":
 					_add_super(SUPER_SHELL)
@@ -1815,7 +1848,9 @@ func _update_play(dt: float) -> void:
 			inside = true
 	sfx.set_music(1.0 if inside else 0.0, 1.0 if ui.boss_box.visible else 0.0, dt)
 	# obiettivi
-	if world.has_exit:
+	if store.update(dt):
+		pass
+	elif world.has_exit:
 		var exit2 := Vector2(world.exit_pos.x, world.exit_pos.z)
 		var near_exit := Vector2(pp.x, pp.z).distance_to(exit2) < 90.0
 		if not boss.is_empty() and near_exit:
@@ -2030,6 +2065,7 @@ func _update_visuals(dt: float) -> void:
 	kick = false
 	if vm.twitching():
 		sfx.play("click", -14.0)
+	ui.hp_bar.max_value = hp_max()
 	ui.set_status(hp)
 	ui.magic_l.visible = magic_on and phase == "play"
 	ui.magic_bar.visible = magic_on and phase == "play"
@@ -2270,6 +2306,8 @@ func _update_interact(dt: float) -> void:
 			ui.prompt_l.text = "%s — vuoto" % looking["name"] if looking["done"] else "E — Cerca: %s" % looking["name"]
 		"note":
 			ui.prompt_l.text = "E — Leggi: " + String(looking["title"])
+		"npc", "pick":
+			ui.prompt_l.text = store.prompt(looking)
 
 
 func _interact() -> void:
@@ -2277,6 +2315,8 @@ func _interact() -> void:
 		return
 	var it := looking
 	match it["kind"]:
+		"npc", "pick":
+			store.interact(it)
 		"door":
 			if not it["open"] and it["key"] != "" and not (it["key"] in keys_held):
 				sfx.play("locked")
@@ -2302,10 +2342,10 @@ func _interact() -> void:
 					pick_glow = 1.0
 					found.append("una cella (+5 bolle)")
 				elif s == "kit":
-					hp = minf(100.0, hp + 40.0)
+					hp = minf(hp_max(), hp + 40.0)
 					found.append("un kit di pronto soccorso (+40)")
 				elif s == "finocchietto":
-					hp = minf(100.0, hp + 20.0)
+					hp = minf(hp_max(), hp + 20.0)
 					found.append("del finocchietto selvatico (+20)")
 				elif s == "bottiglia":
 					bottles += 1
@@ -3258,3 +3298,38 @@ func _super_blast() -> void:
 			var push := zp - c
 			push.y = 0
 			z["body"].velocity = push.normalized() * 9.0
+
+
+func hp_max() -> float:
+	return 100.0 + (store.hp_bonus if store else 0.0)
+
+
+## U: l'urlo del diavolo. Stordisce bestie e morti entro 14 m per 4 s (i boss solo un istante).
+func devil_scream() -> void:
+	if urlo_cd > 0.0:
+		ui.toast("La gola brucia ancora (%d s)" % ceili(urlo_cd))
+		return
+	urlo_cd = 12.0
+	sfx.play("urlo", 2.0, randf_range(0.92, 1.0))
+	shake = maxf(shake, 0.9)
+	hurt_f = maxf(hurt_f, 0.5)
+	var c := player.global_position
+	for k in 3:
+		_burst(c + Vector3(0, 1.4, 0), 40, Color(0.35, 0.02, 0.02), 9.0, 0.0, 0.7, 1)
+	var n := 0
+	for z in zombies:
+		if z["dead"]:
+			continue
+		var d: Vector3 = (z["body"] as Node3D).global_position - c
+		if d.length() > 14.0:
+			continue
+		n += 1
+		if z["boss"]:
+			z["boss_t"] = maxf(z["boss_t"], 1.5)   # il boss esita
+			continue
+		z["hurt_t"] = 4.0
+		z["state"] = "chase"
+		d.y = 0
+		z["body"].velocity = d.normalized() * 5.0
+	if n > 0:
+		ui.toast("L'urlo del diavolo: %d storditi" % n)

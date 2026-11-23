@@ -10,6 +10,8 @@ const ZONES = [
   { id: 'bella_farnia', name: 'Bella Farnia', lat: 41.36879, lon: 12.97607, half: 380 },
   { id: 'colle_piuccio', name: 'Colle Piuccio', lat: 41.33126, lon: 13.01618, half: 340 },
   { id: 'sabaudia', name: 'Sabaudia, Piazza del Comune', lat: 41.30010, lon: 13.02520, half: 420 },
+  { id: 'conad', name: 'Conad Superstore, Sabaudia', lat: 41.30005, lon: 13.04022, half: 160 },
+  { id: 'circeo', name: 'Bosco del Circeo', lat: 41.2900, lon: 13.1000, half: 340 },
 ];
 const RES = 1024; // pixel della mappa del terreno per lato
 const OUT = path.join(path.dirname(new URL(import.meta.url).pathname), '..', 'data');

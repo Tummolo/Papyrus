@@ -6,9 +6,13 @@ const Gen = preload("res://scripts/gen.gd")
 const Shaders = preload("res://scripts/shaders.gd")
 
 const ZONES := {
-	"bella_farnia": {"name": "Bella Farnia", "next": "colle_piuccio", "prev": "", "lat": 41.36879, "lon": 12.97607},
-	"colle_piuccio": {"name": "Colle Piuccio", "next": "sabaudia", "prev": "bella_farnia", "lat": 41.33126, "lon": 13.01618},
-	"sabaudia": {"name": "Sabaudia", "next": "", "prev": "colle_piuccio", "lat": 41.30010, "lon": 13.02520},
+	# ordine del viaggio (storia.md cap. 4): data = file in res://data se diverso dall'id
+	"bella_farnia": {"name": "Bella Farnia", "next": "conad", "prev": "", "lat": 41.36879, "lon": 12.97607},
+	"conad": {"name": "Conad Superstore", "next": "colle_piuccio", "prev": "bella_farnia", "lat": 41.30005, "lon": 13.04022},
+	"colle_piuccio": {"name": "Colle Piuccio", "next": "conad_notte", "prev": "conad", "lat": 41.33126, "lon": 13.01618},
+	"conad_notte": {"name": "Conad Superstore, di notte", "data": "conad", "next": "circeo", "prev": "colle_piuccio", "lat": 41.30005, "lon": 13.04022},
+	"circeo": {"name": "Bosco del Circeo", "next": "sabaudia", "prev": "conad_notte", "lat": 41.2900, "lon": 13.1000},
+	"sabaudia": {"name": "Sabaudia", "next": "", "prev": "circeo", "lat": 41.30010, "lon": 13.02520},
 }
 const LAYER_WORLD := 1
 
@@ -40,15 +44,19 @@ var rng := RandomNumberGenerator.new()
 var enter := []            # edifici visitabili scelti da Interiors.choose
 var inter := {}            # risultato di Interiors.build: inter, rooms, spawns, boss_spot, lights
 const Interiors = preload("res://scripts/interiors.gd")
+const Market = preload("res://scripts/market.gd")
+var market_i := -1
+var market := {}           # il supermercato (zone conad): punti utili, vedi market.gd
 
 
 func build(id: String) -> void:
 	zone_id = id
 	rng.seed = hash(id)
-	var f := FileAccess.open("res://data/%s.json" % id, FileAccess.READ)
+	var src := String(ZONES[id].get("data", id))
+	var f := FileAccess.open("res://data/%s.json" % src, FileAccess.READ)
 	data = JSON.parse_string(f.get_as_text())
 	half = float(data["half"])
-	var tex: Texture2D = load("res://data/%s_ground.png" % id)
+	var tex: Texture2D = load("res://data/%s_ground.png" % src)
 	ground_img = tex.get_image()
 	if ground_img.is_compressed():
 		ground_img.decompress()
@@ -63,13 +71,19 @@ func build(id: String) -> void:
 	_choose_points()
 	if id == "bella_farnia":
 		_make_field_and_lake()
-	enter = Interiors.choose(self)
+	enter = Interiors.choose(self) if Interiors.NOTES.has(id) else []
+	market_i = Market.pick(self) if src == "conad" else -1
 	for e in enter:
 		_paint_poly(PackedVector2Array(e["pts"]))
 	map_tex = ImageTexture.create_from_image(ground_img)
 	_build_ground()
 	_build_buildings()
 	inter = Interiors.build(self, enter)
+	if market_i >= 0:
+		market = Market.build(self, market_i, id == "conad_notte")
+		inter["lights"].append_array(market["lights"])
+		inter["rooms"].append(market["room"])
+		inter["spawns"].append_array(market["spawns"])
 	_build_water()
 	_build_trees()
 	_build_grass()
@@ -338,6 +352,8 @@ func _build_buildings() -> void:
 	var skip := {}
 	for e in enter:
 		skip[e["i"]] = true
+	if market_i >= 0:
+		skip[market_i] = true
 	for bi in data["buildings"].size():
 		if skip.has(bi):
 			continue
@@ -737,6 +753,31 @@ func _build_trees() -> void:
 			_along(ww["p"], 7.0, float(ww["w"]) * 0.5 + 2.5, true, func(p): add_tree.call(p, false))
 		for row in data["treeRows"]:
 			_along(row, 6.0, 0.0, true, func(p): add_tree.call(p, false))
+	# Bosco del Circeo: lecci e pini ovunque tranne sui sentieri, e boscaglia bassa
+	if zone_id == "circeo":
+		for k in 1100:
+			var p := Vector2(rng.randf_range(-half, half), rng.randf_range(-half, half))
+			if road_dist(p) > 2.5 and p.distance_to(start2) > 6.0:
+				add_tree.call(p, rng.randf() < 0.35)
+		var bush := SphereMesh.new()
+		bush.radius = 1.0
+		bush.height = 1.4
+		bush.radial_segments = 7
+		bush.rings = 4
+		var bxf := []
+		var bcol := []
+		for k in 1600:
+			var p := Vector2(rng.randf_range(-half, half), rng.randf_range(-half, half))
+			if road_dist(p) < 1.2:
+				continue
+			var sc := rng.randf_range(0.5, 1.3)
+			bxf.append(Transform3D(Basis.from_euler(Vector3(0, rng.randf() * TAU, 0)).scaled(Vector3(sc * 1.3, sc * 0.8, sc)), Vector3(p.x, sc * 0.35, p.y)))
+			bcol.append(Color(0.75, 0.85, 0.7).darkened(rng.randf() * 0.4))
+		var bm := StandardMaterial3D.new()
+		bm.albedo_color = Color(0.16, 0.24, 0.12)
+		bm.vertex_color_use_as_albedo = true
+		bm.roughness = 0.95
+		_multimesh(bush, bm, bxf, false, bcol)
 	# file di eucalipti ai bordi, per chiudere l'orizzonte nella nebbia
 	if not town:
 		for k in 220:

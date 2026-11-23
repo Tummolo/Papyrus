@@ -953,6 +953,19 @@ Legenda: ✅ fatto e provato · 🟡 parziale o da adattare · ❌ da fare.
   - **Effetti nuovi:** vampata, scintille e fumo dalle canne della doppietta; spruzzo d'acqua dove la bolla colpisce; anello di terreno segnato dopo la bomba di cavitazione (svanisce in 20 s).
   - **Mattew reso costante:** la melma rallenta al 70% invece che al 50% e esce un solo strisciante alla volta. Prima il bot moriva una volta su due, ora 4 su 4 a 52 di salute.
   - **Serie completa:** 24 prove, tutte OK dopo la correzione. FPS in finestra 43 / 41 / 35 a Bassa / Media / Alta, misurati mentre sul Mac giravano altri programmi.
+- **23/11, Conad Superstore e Bosco del Circeo (prima versione, da rifinire):**
+  - **Ordine del viaggio [APERTO, da confermare con lo sceneggiatore]:** Bella Farnia → Conad (Interludio I) → Colle Piuccio → Conad di notte (Interludio II) → **Bosco del Circeo** (livello nuovo) → Sabaudia.
+  - **Conad** (`scripts/market.gd`, `scripts/superstore.gd`, dati OSM `conad`):
+    - l'edificio più grande della mappa diventa il supermercato: corsie, gastronomia, casse, pesce, magazzino con frigo, neon (di notte metà spenti);
+    - i Ricordi sono figure pallide e luminose: Sora Ida (tiella, +10 salute massima), Rocco (birre, la chela spara più in fretta), il Prestigiatore di notte (carrello dal parcheggio, insegna la magia; con l'oro dà l'Asso);
+    - cronometro grande a schermo; i risultati si salvano.
+  - **Bosco del Circeo** (dati OSM `circeo`, sentieri veri, bosco generato):
+    - 1100 tra lecci e pini e 1600 cespugli, luce scura e nebbia verdastra;
+    - ululati, rami spezzati e ringhi casuali;
+    - bestie con corpi MPFB coperti di pelo: lupo mannaro (veloce, muso e zanne, occhi gialli), daino demoniaco (eretto, cranio con palchi, occhi rossi), sasquatch (enorme, braccia lunghe).
+  - **U, urlo del diavolo:** stordisce per 4 s bestie e morti entro 14 m; i boss esitano. Ricarica di 12 s.
+  - **Provato:** le tre zone si caricano e il passaggio tra le zone funziona. **Non provato:** le sfide giocate dal bot, il bilanciamento delle bestie, la serie completa.
+- **Da fare (richiesta del 23/11):** zombie intermedi e frammenti di sigillo; piazza lastricata e lotti con siepi; diario e diadema; inventario e salvataggi su più slot.
 - **Non ancora provato dal bot:** una partita intera dall'inizio alla fine; la strada con la chiave fino al boss di Colle Piuccio.
 
 ## 26. Archivio del primo prototipo [PROTOTIPO]

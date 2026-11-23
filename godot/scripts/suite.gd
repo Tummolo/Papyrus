@@ -285,7 +285,17 @@ func t_prologo() -> void:
 
 
 ## Una zona: contenuti presenti, freccia sulle strade, porte, mobili, appunti, chiave della villa.
+func t_zona_nuova(id: String) -> void:
+	m.start_zone(id, false)
+	await _wait(3.0)
+	_check(m.phase == "play" and m.zone == id, "la zona %s si carica" % id)
+	await _shot("arrivo")
+
+
 func t_zona(id: String) -> void:
+	if id in ["conad", "conad_notte", "circeo"]:
+		await t_zona_nuova(id)
+		return
 	m.start_zone(id, false)
 	await _wait(2.5)
 	_god()

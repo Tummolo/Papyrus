@@ -1,5 +1,1 @@
 Dati cartografici © OpenStreetMap contributors, disponibili con licenza ODbL: https://www.openstreetmap.org/copyright
-
-Mano sinistra (godot/assets/mano/) e corpi dei mostri (godot/assets/mostri/): generati con MPFB
-(MakeHuman per Blender, https://static.makehumancommunity.org/mpfb.html). I modelli prodotti da
-MakeHuman/MPFB sono rilasciati CC0 (pubblico dominio); il plugin è GPL e non è incluso nel progetto.

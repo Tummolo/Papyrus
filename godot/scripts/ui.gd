@@ -23,8 +23,9 @@ const KEYS := [["W A S D", "Muoviti"], ["Mouse", "Guarda intorno"], ["Shift", "C
 	["R", "Supercarica: bomba di cavitazione (quando la barra azzurra è piena)"], ["Clic destro", "Pugno con la mano sinistra"],
 	["V", "Bottiglia di birra rotta (corpo a corpo)"], ["Z", "Prendi / metti via le carte (rotella = cambia trucco)"],
 	["C", "Crea una molotov (bottiglia + benzina)"], ["G", "Lancia la molotov"], ["E", "Apri porte, cerca nei mobili, leggi"],
-	["F", "Guarda la chela da vicino"], ["T", "Torcia"], ["Esc", "Pausa: mappa, comandi, salvataggio"]]
+	["F", "Guarda la chela da vicino"], ["T", "Torcia"], ["U", "Urlo del diavolo: stordisce bestie e morti vicini"], ["Esc", "Pausa: mappa, comandi, salvataggio"]]
 var ammo_l: Label
+var timer_l: Label
 var super_bar: ProgressBar
 var super_l: Label
 var ammo_title: Label
@@ -192,6 +193,13 @@ func _build_hud() -> void:
 	br.add_child(super_bar)
 	molo_l = _label(br, "", 13, Color(1.0, 0.62, 0.3))
 	molo_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	timer_l = _label(hud, "", 44, C_INK, f_title)   # cronometro delle sfide al Conad
+	timer_l.anchor_left = 0.5
+	timer_l.anchor_right = 0.5
+	timer_l.offset_left = -120
+	timer_l.offset_right = 120
+	timer_l.offset_top = 70
+	timer_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	obj_l = _label(hud, "", 17, C_INK)
 	obj_l.anchor_left = 0.5
 	obj_l.anchor_right = 0.5

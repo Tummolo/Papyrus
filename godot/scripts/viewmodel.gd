@@ -54,6 +54,25 @@ static func _glb(name: String) -> Mesh:
 	return found
 
 
+## Materiale con le texture cotte in Blender (colore + normali), o null se mancano.
+static func _baked(name: String) -> StandardMaterial3D:
+	var a := "res://assets/chela/%s_albedo.png" % name
+	var n := "res://assets/chela/%s_normal.png" % name
+	if not ResourceLoader.exists(a) or not ResourceLoader.exists(n):
+		return null
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = load(a)
+	m.normal_enabled = true
+	m.normal_texture = load(n)
+	m.normal_scale = 1.0
+	m.roughness = 0.36   # guscio bagnato
+	m.metallic_specular = 0.6
+	m.rim_enabled = true
+	m.rim = 0.2
+	m.rim_tint = 0.6
+	return m
+
+
 static func build_claw(arm: bool) -> Dictionary:
 	var g := Node3D.new()
 	var shell := shell_mat()
@@ -61,13 +80,19 @@ static func build_claw(arm: bool) -> Dictionary:
 	var glb_p := _glb("propodo")
 	var glb_d := _glb("dattilo")
 	var use_glb := glb_c != null and glb_p != null and glb_d != null
+	var mats := [shell, shell, shell]   # carpo, propodo, dattilo
 	if use_glb:
 		shell.vertex_color_is_srgb = false   # i colori dei modelli glTF sono lineari
+		var bc := _baked("carpo")
+		var bp := _baked("propodo")
+		var bd := _baked("dattilo")
+		if bc and bp and bd:
+			mats = [bc, bp, bd]
 	var carpus := Node3D.new()
 	carpus.position = Vector3(0, 0, -0.03)
 	g.add_child(carpus)
 	var cmesh := Gen.tube(func(t): return Vector3(0, 0, -0.126 * t), func(t): return Gen.profile([0.05, 0.062, 0.068, 0.063, 0.052], t), 10, 28, 0.9, 1.0, {"amp": 0.003, "freq": 45.0, "bumps": 16, "bump_h": 0.005, "bump_r": 0.01, "length": 0.126, "seed": 4})
-	_mi(carpus, glb_c if use_glb else cmesh, shell)
+	_mi(carpus, glb_c if use_glb else cmesh, mats[0])
 	var membrane := Gen.mat(Color(0.9, 0.75, 0.55), 0.35)
 	var sm := SphereMesh.new()
 	sm.radius = 1.0
@@ -80,7 +105,7 @@ static func build_claw(arm: bool) -> Dictionary:
 	prop.position = Vector3(0, 0, -0.128)
 	carpus.add_child(prop)
 	var pmesh := Gen.tube(func(t): return Vector3(0, 0, -0.26 * t), func(t): return Gen.profile([0.044, 0.07, 0.094, 0.104, 0.101, 0.087, 0.064, 0.04, 0.012], t), 22, 36, 0.8, 1.0, {"amp": 0.004, "freq": 36.0, "bumps": 48, "bump_h": 0.007, "bump_r": 0.012, "length": 0.26, "seed": 5})
-	_mi(prop, glb_p if use_glb else pmesh, shell)
+	_mi(prop, glb_p if use_glb else pmesh, mats[1])
 	var pore := Gen.glow(Color(0.35, 0.8, 0.2), 0.8)
 	for i in (0 if use_glb else 6):
 		var a := randf_range(0.3, 2.8)
@@ -114,7 +139,7 @@ static func build_claw(arm: bool) -> Dictionary:
 	dactyl.position = Vector3(0, 0.05, -0.19)
 	prop.add_child(dactyl)
 	var dfmesh := Gen.tube(func(t): return Gen.bent(dfL, dfA, t), func(t): return lerpf(0.056, 0.006, t) * (1.0 + 0.1 * sin(t * PI)), 24, 24, 0.8, 1.0, {"amp": 0.002, "freq": 60.0, "bumps": 12, "bump_h": 0.003, "bump_r": 0.008, "tip_from": 0.22, "tip_len": 0.14, "length": dfL, "seed": 7})
-	_mi(dactyl, glb_d if use_glb else dfmesh, shell)
+	_mi(dactyl, glb_d if use_glb else dfmesh, mats[2])
 	var plain := Gen.mat(Color(0.55, 0.14, 0.07), 0.4)
 	if not use_glb:
 		_mi(dactyl, sm, plain, Vector3(0, 0.02, 0.008), Vector3(0.026, 0.026, 0.034))
@@ -145,7 +170,7 @@ static func build_claw(arm: bool) -> Dictionary:
 	halo_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	halo_mat.albedo_color = Color(0.25, 0.8, 1.0, 0.25)
 	var halo := _mi(prop, sm, halo_mat, Vector3(0, 0.015, -0.4), Vector3.ONE * 0.04)
-	var out := {"g": g, "carpus": carpus, "prop": prop, "dactyl": dactyl, "core": core, "halo": halo, "halo_mat": halo_mat, "shell": shell}
+	var out := {"g": g, "carpus": carpus, "prop": prop, "dactyl": dactyl, "core": core, "halo": halo, "halo_mat": halo_mat, "shell": shell, "shells": mats}
 	if arm:
 		var fabric := _fabric()
 		var sl := CylinderMesh.new()
@@ -510,11 +535,11 @@ func set_mode(m: int) -> void:
 	mode = m
 	if extras.is_empty():
 		_build_extras()
-	var shell: StandardMaterial3D = claw["shell"]
-	shell.albedo_color = [Color(1, 1, 1), Color(0.42, 0.32, 0.3), Color(0.3, 0.26, 0.24)][m - 1]
-	shell.emission_enabled = m == 3
-	shell.emission = Color(0.5, 0.12, 0.02)
-	shell.emission_energy_multiplier = 0.35
+	for shell in claw.get("shells", [claw["shell"]]):
+		shell.albedo_color = [Color(1, 1, 1), Color(0.42, 0.32, 0.3), Color(0.3, 0.26, 0.24)][m - 1]
+		shell.emission_enabled = m == 3
+		shell.emission = Color(0.5, 0.12, 0.02)
+		shell.emission_energy_multiplier = 0.35
 	var glow: Color = [Color(0.6, 1.0, 1.0), Color(1.0, 0.35, 0.3), Color(1.0, 0.55, 0.15)][m - 1]
 	var core_mat: StandardMaterial3D = (claw["core"] as MeshInstance3D).material_override
 	core_mat.albedo_color = glow

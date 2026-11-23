@@ -114,11 +114,128 @@ def fuse(name, objs, voxel=0.0022, target=6000, bumps=0.0012, seed=1):
     s.factor = 0.5
     s.iterations = 2
     bpy.ops.object.modifier_apply(modifier="smooth")
+    # copia ad alta definizione per le texture (baking): rilievi fini che il modello leggero non ha
+    hi = ob.copy()
+    hi.data = ob.data.copy()
+    hi.name = name + "_hi"
+    bpy.context.collection.objects.link(hi)
+    tex2 = bpy.data.textures.new(name + "_fine", "VORONOI")
+    tex2.noise_scale = 0.006
+    d2 = hi.modifiers.new("fine", "DISPLACE")
+    d2.texture = tex2
+    d2.strength = 0.0009
+    d2.mid_level = 0.5
+    bpy.context.view_layer.objects.active = hi
+    bpy.ops.object.modifier_apply(modifier="fine")
+    bpy.context.view_layer.objects.active = ob
+    HIGH[name] = hi
     dec = ob.modifiers.new("dec", "DECIMATE")
     dec.ratio = min(1.0, target / max(1, len(ob.data.polygons)))
     bpy.ops.object.modifier_apply(modifier="dec")
     bpy.ops.object.shade_smooth()
     return ob
+
+
+HIGH = {}
+
+
+def bake(low, name):
+    """Texture dal modello ad alta definizione a quello leggero: normali + colore con crepe e sporco nelle pieghe."""
+    hi = HIGH[name]
+    paint_copy(low, hi)
+    sc = bpy.context.scene
+    sc.render.engine = "CYCLES"
+    sc.cycles.device = "CPU"
+    sc.cycles.samples = 16
+    # coordinate per le texture del modello leggero
+    bpy.ops.object.select_all(action="DESELECT")
+    low.select_set(True)
+    bpy.context.view_layer.objects.active = low
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=0.01)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    # materiale dell'alta definizione: colore dei vertici x crepe tra le placche x ombra nelle pieghe
+    mh = bpy.data.materials.new(name + "_hi")
+    mh.use_nodes = True
+    nt = mh.node_tree
+    nt.nodes.clear()
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    em = nt.nodes.new("ShaderNodeEmission")
+    vc = nt.nodes.new("ShaderNodeVertexColor")
+    vc.layer_name = "Col"
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    vor = nt.nodes.new("ShaderNodeTexVoronoi")
+    vor.feature = "DISTANCE_TO_EDGE"
+    vor.inputs["Scale"].default_value = 140.0
+    crack = nt.nodes.new("ShaderNodeMapRange")
+    crack.inputs["From Min"].default_value = 0.0
+    crack.inputs["From Max"].default_value = 0.06
+    crack.inputs["To Min"].default_value = 0.45
+    crack.inputs["To Max"].default_value = 1.0
+    ao = nt.nodes.new("ShaderNodeAmbientOcclusion")
+    ao.inputs["Distance"].default_value = 0.02
+    m1 = nt.nodes.new("ShaderNodeMix")
+    m1.data_type = "RGBA"
+    m1.blend_type = "MULTIPLY"
+    m1.inputs["Factor"].default_value = 1.0
+    m2 = nt.nodes.new("ShaderNodeMix")
+    m2.data_type = "RGBA"
+    m2.blend_type = "MULTIPLY"
+    m2.inputs["Factor"].default_value = 0.85
+    nt.links.new(tc.outputs["Object"], vor.inputs["Vector"])
+    nt.links.new(vor.outputs["Distance"], crack.inputs["Value"])
+    nt.links.new(vc.outputs["Color"], m1.inputs["A"])
+    nt.links.new(crack.outputs["Result"], m1.inputs["B"])
+    nt.links.new(m1.outputs["Result"], m2.inputs["A"])
+    nt.links.new(ao.outputs["AO"], m2.inputs["B"])
+    nt.links.new(m2.outputs["Result"], em.inputs["Color"])
+    nt.links.new(em.outputs["Emission"], out.inputs["Surface"])
+    hi.data.materials.clear()
+    hi.data.materials.append(mh)
+    # materiale del modello leggero con le immagini da riempire
+    ml = bpy.data.materials.new(name + "_low")
+    ml.use_nodes = True
+    imgs = {}
+    for kind in ("albedo", "normal"):
+        img = bpy.data.images.new(f"{name}_{kind}", 1024, 1024, alpha=False)
+        if kind == "normal":
+            img.colorspace_settings.name = "Non-Color"
+        n = ml.node_tree.nodes.new("ShaderNodeTexImage")
+        n.image = img
+        imgs[kind] = (img, n)
+    low.data.materials.clear()
+    low.data.materials.append(ml)
+    bpy.ops.object.select_all(action="DESELECT")
+    hi.select_set(True)
+    low.select_set(True)
+    bpy.context.view_layer.objects.active = low
+    for kind, btype in (("normal", "NORMAL"), ("albedo", "EMIT")):
+        img, node = imgs[kind]
+        ml.node_tree.nodes.active = node
+        bpy.ops.object.bake(type=btype, use_selected_to_active=True, cage_extrusion=0.006, max_ray_distance=0.02, margin=8)
+        img.filepath_raw = os.path.join(OUT, f"{name}_{kind}.png")
+        img.file_format = "PNG"
+        img.save()
+    low.data.materials.clear()
+    bpy.data.objects.remove(hi)
+    print("texture", name)
+
+
+def paint_copy(low, hi):
+    """Il modello ad alta definizione prende i colori dai vertici più vicini del modello leggero dipinto."""
+    from mathutils.kdtree import KDTree
+    lc = low.data.color_attributes["Col"]
+    kd = KDTree(len(low.data.vertices))
+    for v in low.data.vertices:
+        kd.insert(v.co, v.index)
+    kd.balance()
+    if "Col" not in hi.data.color_attributes:
+        hi.data.color_attributes.new("Col", "FLOAT_COLOR", "POINT")
+    hc = hi.data.color_attributes["Col"]
+    for v in hi.data.vertices:
+        _, i, _ = kd.find(v.co)
+        hc.data[v.index].color = lc.data[i].color
 
 
 def lin(c):
@@ -189,6 +306,7 @@ for sxs in (-1, 1):
     parts.append(cone("sp", (sxs * 0.055, 0.03, -0.07), (sxs, 0.6, 0.4), 0.022, 0.008, bend=0.3))
 ob = fuse("carpo", parts, target=2500, seed=1)
 paint(ob, [Vector(cp(i / 60)) for i in range(61)], cr, tip_from=2.0)
+bake(ob, "carpo")
 export(ob, "carpo.glb")
 
 # ---------------------------------------------------------------- propodo: corpo + dito fisso + spine + denti
@@ -229,6 +347,7 @@ def prop_r(t):
     return 0.05
 ob = fuse("propodo", parts, target=7000, seed=2)
 paint(ob, axis, lambda t: (pr(t * 2) if t < 0.5 else ffr((t - 0.5) * 2)), tip_from=0.85, teeth_side=1, teeth_from=0.5)
+bake(ob, "propodo")
 export(ob, "propodo.glb")
 
 # ---------------------------------------------------------------- dattilo: dito mobile
@@ -246,5 +365,6 @@ for i in range(9):
     parts.append(cone("dente", (p.x, p.y - dr(t) * 0.55, p.z), (0, -1, -0.35), 0.022 * (1.0 - t * 0.55), 0.009, bend=-0.3))
 ob = fuse("dattilo", parts, target=4000, seed=3)
 paint(ob, [Vector(dp(i / 60)) for i in range(61)], dr, tip_from=0.8, teeth_side=-1)
+bake(ob, "dattilo")
 export(ob, "dattilo.glb")
 print("CHELA FATTA")

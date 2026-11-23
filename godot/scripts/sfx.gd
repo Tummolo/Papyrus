@@ -26,6 +26,18 @@ func _ready() -> void:
 	mauro = AudioStreamPlayer.new()
 	mauro.stream = load("res://audio/mauro.wav")
 	add_child(mauro)
+	scharger = AudioStreamPlayer.new()
+	scharger.stream = load("res://audio/scharger.wav")
+	add_child(scharger)
+	flame = _loop_player("flame", -80.0)
+
+
+var scharger: AudioStreamPlayer   # la supercarica (file dell'autore)
+var flame: AudioStreamPlayer      # ruggito continuo del lanciafiamme
+
+
+func set_flame(on: bool) -> void:
+	flame.volume_db = -3.0 if on else -80.0
 
 
 var suspense: AudioStreamPlayer
@@ -254,6 +266,48 @@ func _build() -> void:
 	_noise(b, 0.9, 0.9, 1800.0, 60.0)
 	_tone(b, "sine", 80.0, 30.0, 0.7, 0.6)
 	streams["explode"] = _wav(b)
+	# ---- suoni propri delle tre forme della chela
+	b = _buf(0.35)   # bolla: schiocco liquido che sale e scoppia
+	_tone(b, "sine", 260.0, 1400.0, 0.09, 0.35)
+	_noise(b, 0.08, 0.5, 9000.0, 3000.0, 0.08)
+	_tone(b, "sine", 120.0, 50.0, 0.2, 0.3, 0.08)
+	streams["bolla"] = _wav(b)
+	b = _buf(1.3)    # doppietta: boato basso, coda lunga, eco
+	_tone(b, "sine", 75.0, 28.0, 0.9, 0.9)
+	_noise(b, 0.18, 1.0, 7000.0, 200.0)
+	_noise(b, 1.1, 0.35, 900.0, 40.0, 0.05)
+	_noise(b, 0.4, 0.15, 1500.0, 200.0, 0.55)
+	streams["shotgun"] = _wav(b)
+	b = _buf(0.5)    # pompa e chela che "mastica" le cartucce
+	_noise(b, 0.05, 0.6, 5000.0, 1200.0)
+	_tone(b, "square", 400.0, 250.0, 0.04, 0.12)
+	_noise(b, 0.06, 0.7, 4000.0, 900.0, 0.22)
+	_tone(b, "square", 300.0, 180.0, 0.05, 0.12, 0.22)
+	streams["pump"] = _wav(b)
+	b = _buf(0.6)    # accensione del lanciafiamme
+	_noise(b, 0.6, 0.6, 2500.0, 150.0, 0.0, 0.4)
+	_tone(b, "sine", 90.0, 160.0, 0.5, 0.2)
+	streams["flame_start"] = _wav(b)
+	b = _buf(2.0)    # ruggito del getto (loop)
+	_noise(b, 2.0, 0.35, 1200.0, 90.0)
+	for k in 30:
+		_noise(b, 0.03, rng.randf_range(0.15, 0.35), 3500.0, 800.0, rng.randf() * 1.95)
+	streams["flame"] = _wav(b, true)
+	b = _buf(0.45)   # la chela cambia forma: scricchiolio di guscio
+	for k in 6:
+		_noise(b, 0.02, 0.6, 6000.0, 1500.0, k * 0.05 + rng.randf() * 0.02)
+	_tone(b, "saw", 140.0, 70.0, 0.35, 0.15)
+	streams["claw_switch"] = _wav(b)
+	b = _buf(0.9)    # siringa: stantuffo che cigola e liquido iniettato
+	_tone(b, "sine", 1800.0, 2300.0, 0.25, 0.08, 0.0, 0.02)
+	_noise(b, 0.6, 0.25, 3000.0, 600.0, 0.25, 0.3)
+	streams["syringe"] = _wav(b)
+	b = _buf(2.4)    # bomba di cavitazione
+	_tone(b, "sine", 55.0, 20.0, 2.0, 1.0)
+	_noise(b, 0.25, 1.0, 9000.0, 300.0)
+	_noise(b, 2.2, 0.5, 700.0, 25.0, 0.05)
+	_tone(b, "sine", 2200.0, 600.0, 1.2, 0.12, 0.05)
+	streams["superblast"] = _wav(b)
 	b = _buf(0.5)   # mazzo di carte che frulla
 	for k in 14:
 		_noise(b, 0.012, 0.5, 9000.0, 2500.0, k * 0.03)

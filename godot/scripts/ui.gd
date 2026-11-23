@@ -18,7 +18,15 @@ var post: ShaderMaterial
 var hud: Control
 var status_l: Label
 var status_sub: Label
+const KEYS := [["W A S D", "Muoviti"], ["Mouse", "Guarda intorno"], ["Shift", "Corri"], ["Spazio", "Salta"],
+	["Clic sinistro", "Spara con la chela (o fai il trucco, con le carte in mano)"], ["Rotella / 1 2 3", "Forma della chela: bolle, doppietta, lanciafiamme"],
+	["R", "Supercarica: bomba di cavitazione (quando la barra azzurra è piena)"], ["Clic destro", "Pugno con la mano sinistra"],
+	["V", "Bottiglia di birra rotta (corpo a corpo)"], ["Z", "Prendi / metti via le carte (rotella = cambia trucco)"],
+	["C", "Crea una molotov (bottiglia + benzina)"], ["G", "Lancia la molotov"], ["E", "Apri porte, cerca nei mobili, leggi"],
+	["F", "Guarda la chela da vicino"], ["T", "Torcia"], ["Esc", "Pausa: mappa, comandi, salvataggio"]]
 var ammo_l: Label
+var super_bar: ProgressBar
+var super_l: Label
 var ammo_title: Label
 var molo_l: Label
 var obj_l: Label
@@ -160,7 +168,7 @@ func _build_hud() -> void:
 	br.anchor_bottom = 1.0
 	br.offset_left = -240
 	br.offset_right = -24
-	br.offset_top = -130
+	br.offset_top = -160
 	br.alignment = BoxContainer.ALIGNMENT_END
 	br.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud.add_child(br)
@@ -168,6 +176,20 @@ func _build_hud() -> void:
 	ammo_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	ammo_l = _label(br, "15", 40, C_INK, f_title)
 	ammo_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	# supercarica della chela: si riempie con i nemici abbattuti e le conchiglie, R la scatena
+	super_l = _label(br, "SUPERCARICA", 12, Color(0.5, 0.95, 1.0))
+	super_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	super_bar = ProgressBar.new()
+	super_bar.show_percentage = false
+	super_bar.custom_minimum_size = Vector2(200, 7)
+	var sf := StyleBoxFlat.new()
+	sf.bg_color = Color(0.4, 0.95, 1.0)
+	var sbg := StyleBoxFlat.new()
+	sbg.bg_color = Color(0.05, 0.06, 0.07, 0.7)
+	super_bar.add_theme_stylebox_override("fill", sf)
+	super_bar.add_theme_stylebox_override("background", sbg)
+	super_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	br.add_child(super_bar)
 	molo_l = _label(br, "", 13, Color(1.0, 0.62, 0.3))
 	molo_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	obj_l = _label(hud, "", 17, C_INK)
@@ -312,7 +334,7 @@ func _build_menu() -> void:
 	m_keys.add_theme_constant_override("h_separation", 22)
 	m_keys.add_theme_constant_override("v_separation", 4)
 	v.add_child(m_keys)
-	for pair in [["W A S D", "Muoviti"], ["Mouse", "Guarda intorno"], ["Clic sinistro", "Spara con la chela"], ["Clic destro", "Pugno con la mano sinistra"], ["E", "Apri porte, cerca nei mobili, leggi"], ["Shift", "Corri"], ["F", "Guarda la chela da vicino"], ["T", "Accendi o spegni la torcia"], ["C", "Crea una molotov (bottiglia + benzina)"], ["G", "Lancia la molotov"], ["Rotella / 1 2 3", "Forma della chela: bolle, doppietta, lanciafiamme"], ["Spazio", "Salta"], ["Z", "Carte in mano (clic = trucco, R cambia trucco)"], ["V", "Bottiglia rotta (corpo a corpo)"], ["Esc", "Pausa e salvataggio"]]:
+	for pair in KEYS:
 		_label(m_keys, pair[0], 14, Color(0.7, 0.95, 0.55))
 		_label(m_keys, pair[1], 14, C_DIM)
 	m_info = _label(v, "", 13, Color(0.7, 0.95, 0.55))

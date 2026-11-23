@@ -128,6 +128,11 @@ const TRICKS := [["La carta scelta", 20.0], ["Spinta", 35.0], ["Presa", 55.0], [
 var cards_out := false     # carte in mano (Z): il clic fa i trucchi invece di sparare
 var cast_t := 9.0
 var bottle_t := 9.0        # colpo con la bottiglia rotta (V)
+var supercharge := 0.0           # supercarica della chela (0-100)
+var super_t := -1.0        # >= 0: siringa e bomba in corso
+var super_boom := false
+const SUPER_KILL := 12.0
+const SUPER_SHELL := 34.0
 var jump_req := false      # Spazio premuto: salta al prossimo passo fisico se a terra
 var was_air := false
 var obj_way := Vector3.ZERO      # prossimo punto sulle strade verso l'obiettivo
@@ -603,6 +608,11 @@ func _spawn_actors(data) -> void:
 		if i in taken:
 			continue
 		_make_pickup(ITEM_KINDS[i], world.items[i], i)
+	# conchiglie lungo i percorsi: ricaricano la supercarica della chela
+	var cpts := _path_points()
+	for k in cpts.size():
+		if k % 2 == 1 and not ((1300 + k) in taken):
+			_make_pickup("conchiglia", cpts[k] + Vector3(-2.5, 0, 2.0), 1300 + k)
 	# l'Asso di Picche, nascosto a Sabaudia (SYS-MAGIC-01)
 	if zone == "sabaudia" and not (1200 in taken):
 		var apts := _path_points()
@@ -708,6 +718,17 @@ func _make_pickup(kind: String, pos: Vector3, idx: int) -> void:
 			sm.radius = 0.06
 			sm.height = 0.05
 			_mesh(n, sm, Gen.glow(Color(0.85, 0.85, 0.2), 0.8), Vector3(0, 0.5, 0))
+		"conchiglia":
+			var sh := SphereMesh.new()
+			sh.radius = 0.12
+			sh.height = 0.12
+			var pink := Gen.mat(Color(0.95, 0.8, 0.72), 0.35)
+			_mesh(n, sh, pink, Vector3(0, 0.07, 0), Vector3(1.0, 0.45, 0.85))
+			for r in 7:
+				var rib := BoxMesh.new()
+				rib.size = Vector3(0.012, 0.02, 0.2)
+				_mesh(n, rib, Gen.mat(Color(0.85, 0.6, 0.55), 0.4), Vector3((r - 3) * 0.028, 0.1, 0.0), Vector3.ONE, Vector3(0, (r - 3) * 0.18, 0))
+			_mesh(n, sh, Gen.glow(Color(0.4, 0.95, 1.0), 1.5), Vector3(0, 0.08, -0.06), Vector3.ONE * 0.18)
 		"asso":
 			var card := BoxMesh.new()
 			card.size = Vector3(0.18, 0.26, 0.01)
@@ -739,7 +760,7 @@ func _make_pickup(kind: String, pos: Vector3, idx: int) -> void:
 			core.height = 0.25
 			_mesh(n, core, Gen.glow(Color(0.4, 1.0, 0.95), 2.5), Vector3(0, 0.18, 0))
 	var l := OmniLight3D.new()
-	l.light_color = Color(0.5, 1.0, 0.8) if kind == "cella" else (Color(1.0, 0.55, 0.2) if kind in ["bottiglia", "benzina"] else Color(1.0, 0.85, 0.6))
+	l.light_color = Color(0.5, 1.0, 0.8) if kind in ["cella", "conchiglia"] else (Color(1.0, 0.55, 0.2) if kind in ["bottiglia", "benzina"] else Color(1.0, 0.85, 0.6))
 	l.light_energy = 0.6
 	l.omni_range = 2.5
 	l.position.y = 0.5
@@ -785,6 +806,7 @@ func new_game(data = null) -> void:
 	has_ace = false
 	trick = 0
 	vm.set_cards(false)
+	supercharge = 0.0
 	kills = 0
 	play_time = float(data["time"]) if data != null else 0.0
 	_reset_timers()
@@ -818,6 +840,7 @@ func start_zone(id: String, from_cut: bool, data = null) -> void:
 		kills = int(data["kills"])
 		play_time = float(data["time"])
 		finale = int(data.get("finale", 0))
+		supercharge = float(data.get("super", 0.0))
 		var mg: Dictionary = data.get("magic", {})
 		magic_on = bool(mg.get("on", false))
 		trick = int(mg.get("trick", 0))
@@ -992,7 +1015,7 @@ func _confirm_new(skip: bool) -> void:
 
 func _pause_menu() -> void:
 	ui.show_menu({"eyebrow": String(World.ZONES[zone]["name"]) + " · in pausa", "title": "Pausa", "text": "Aniele si guarda intorno, ancora confuso." if resume_to == "intro" else "La nebbia aspetta. Anche loro.", "keys": false, "map": true, "info": _describe_save(save_cache),
-		"buttons": [["Riprendi", true, resume], ["Salva partita", false, func(): save_game(true); _pause_menu(); ui.toast("Partita salvata")], ["Qualità: " + Q_NAMES[quality], false, func(): _cycle_quality(); _pause_menu()], ["Salva ed esci", false, func(): save_game(false); main_menu()]]})
+		"buttons": [["Riprendi", true, resume], ["Comandi", false, _commands_menu], ["Salva partita", false, func(): save_game(true); _pause_menu(); ui.toast("Partita salvata")], ["Qualità: " + Q_NAMES[quality], false, func(): _cycle_quality(); _pause_menu()], ["Salva ed esci", false, func(): save_game(false); main_menu()]]})
 
 
 func continue_game() -> void:
@@ -1016,7 +1039,7 @@ func _snapshot() -> Dictionary:
 		var p: Vector3 = z["body"].global_position
 		zs.append({"k": z["kind"], "hp": z["hp"], "x": snappedf(p.x, 0.01), "z": snappedf(p.z, 0.01), "dead": z["dead"], "h": z.get("horde", false)})
 	var pp := player.global_position
-	return {"v": 2, "zone": zone, "phase": resume_to if phase == "paused" else phase, "pos": [pp.x, pp.y, pp.z], "yaw": yaw, "pitch": pitch, "hp": hp, "energy": energy, "kills": kills, "time": play_time, "zombies": zs, "taken": taken, "finale": finale, "done": done, "keys": keys_held, "molo": [bottles, fuel, molotovs], "claw": {"mode": claw_mode, "unlocked": claw_unlocked, "shells": shells}, "magic": {"on": magic_on, "trick": trick, "ace": has_ace}, "saved_at": Time.get_unix_time_from_system()}
+	return {"v": 2, "zone": zone, "phase": resume_to if phase == "paused" else phase, "pos": [pp.x, pp.y, pp.z], "yaw": yaw, "pitch": pitch, "hp": hp, "energy": energy, "kills": kills, "time": play_time, "zombies": zs, "taken": taken, "finale": finale, "done": done, "keys": keys_held, "molo": [bottles, fuel, molotovs], "claw": {"mode": claw_mode, "unlocked": claw_unlocked, "shells": shells}, "magic": {"on": magic_on, "trick": trick, "ace": has_ace}, "super": supercharge, "saved_at": Time.get_unix_time_from_system()}
 
 
 func save_game(manual: bool) -> void:
@@ -1100,7 +1123,13 @@ func apply_quality() -> void:
 func _input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and phase == "play":
 		var mb := event as InputEventMouseButton
-		if mb.button_index == MOUSE_BUTTON_WHEEL_UP or mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+		if (mb.button_index == MOUSE_BUTTON_WHEEL_UP or mb.button_index == MOUSE_BUTTON_WHEEL_DOWN) and cards_out:
+			# carte in mano: la rotella cambia trucco
+			trick = (trick + (1 if mb.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1) + (4 if has_ace else 3)) % (4 if has_ace else 3)
+			sfx.play("cards", -8.0, 1.3)
+			ui.toast("Trucco: " + TRICKS[trick][0])
+			get_viewport().set_input_as_handled()
+		elif mb.button_index == MOUSE_BUTTON_WHEEL_UP or mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			var i := claw_unlocked.find(claw_mode)
 			var step := 1 if mb.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1
 			set_claw_mode(claw_unlocked[(i + step + claw_unlocked.size()) % claw_unlocked.size()])
@@ -1163,10 +1192,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			mouse_l = false
 		elif k == KEY_V and phase == "play" and not cards_out:
 			bottle_attack()
-		elif k == KEY_R and phase == "play" and magic_on:
-			trick = (trick + 1) % (4 if has_ace else 3)
-			sfx.play("cards", -8.0, 1.3)
-			ui.toast("Trucco: " + TRICKS[trick][0])
+		elif k == KEY_R and phase == "play":
+			start_super()
 		elif k == KEY_C and phase == "play":
 			craft_molotov()
 		elif k == KEY_G and phase == "play":
@@ -1210,7 +1237,8 @@ func fire() -> void:
 	fire_cd = 0.32
 	flash_f = 1.0
 	kick = true
-	sfx.play("shot", -2.0, randf_range(0.95, 1.05))
+	sfx.play("shot", -6.0, randf_range(0.95, 1.05))
+	sfx.play("bolla", -3.0, randf_range(0.9, 1.15))
 	var fwd := -cam.global_transform.basis.z
 	var right := cam.global_transform.basis.x
 	var start := cam.global_position + fwd * 0.5 + right * 0.14 - cam.global_transform.basis.y * 0.12
@@ -1282,6 +1310,8 @@ func _kill(z: Dictionary, head: bool, instant: bool) -> void:
 		(z["rig"]["head"] as Node3D).visible = false
 	if not instant:
 		kills += 1
+		if super_t < 0.0:   # le vittime della bomba non ricaricano la bomba
+			_add_super(SUPER_KILL)
 		sfx.play("fall", -4.0)
 		if randf() < 0.3:
 			_make_pickup("cella", z["body"].global_position + Vector3(0.4, 0, 0.3), 100 + z["idx"])
@@ -1621,6 +1651,7 @@ func _update_play(dt: float) -> void:
 	_update_molotov(dt)
 	_update_claw(dt)
 	_update_magic(dt)
+	_update_super(dt)
 	autosave_t -= dt
 	if autosave_t <= 0.0:
 		autosave_t = 60.0
@@ -1740,6 +1771,9 @@ func _update_play(dt: float) -> void:
 					else:
 						hp = minf(100.0, hp + 20.0)
 						ui.toast("Finocchietto selvatico: +20 salute")
+				"conchiglia":
+					_add_super(SUPER_SHELL)
+					ui.toast("Conchiglia: la chela vibra (+%d%% supercarica)" % int(SUPER_SHELL))
 				"asso":
 					has_ace = true
 					ui.toast("L'Asso di Picche: nuovo trucco, Il mazzo che vola (R per sceglierlo)")
@@ -1989,7 +2023,7 @@ func _update_visuals(dt: float) -> void:
 		else:
 			l.light_energy = 0.0
 	claw_light.light_energy = ((0.5 if energy > 0 else 0.1) + flash_f * 4.0) if has_claw and phase != "cut" else 0.0
-	vm.animate(dt, {"cards": cards_out, "cast_t": cast_t, "bottle_t": bottle_t, "anim": anim, "bob_t": bob_t, "move_amt": move_amt, "sway": sway, "sprint": sprint, "punch_t": punch_t, "fire_t": fire_t, "inspect_t": inspect_t,
+	vm.animate(dt, {"syr_t": super_t, "cards": cards_out, "cast_t": cast_t, "bottle_t": bottle_t, "anim": anim, "bob_t": bob_t, "move_amt": move_amt, "sway": sway, "sprint": sprint, "punch_t": punch_t, "fire_t": fire_t, "inspect_t": inspect_t,
 		"has_claw": has_claw, "claw_in": claw_in, "right_on": right_on, "energy": float(energy), "pick_glow": pick_glow, "mouse_vx": mouse_vx, "kick": kick,
 		"dim": 0.6 if phase == "cut" and cut_t > 1.4 else 1.0, "playing": phase == "play"})
 	kick = false
@@ -1999,8 +2033,12 @@ func _update_visuals(dt: float) -> void:
 	ui.magic_l.visible = magic_on and phase == "play"
 	ui.magic_bar.visible = magic_on and phase == "play"
 	if magic_on:
-		ui.magic_l.text = ("%s   [clic · R cambia · Z via]" % TRICKS[trick][0]) if cards_out else "Carte in tasca   [Z]"
+		ui.magic_l.text = ("%s   [clic · rotella cambia · Z via]" % TRICKS[trick][0]) if cards_out else "Carte in tasca   [Z]"
 		ui.magic_bar.value = focus
+	ui.super_bar.value = supercharge
+	var full := supercharge >= 100.0
+	ui.super_l.text = ("SUPERCARICA PRONTA · R" if full else "SUPERCARICA %d%%" % int(supercharge))
+	ui.super_l.modulate.a = (0.55 + 0.45 * sin(anim * 8.0)) if full else 0.8
 	ui.ammo_title.text = CLAW_NAMES[claw_mode]
 	match claw_mode:
 		2: ui.ammo_l.text = "%d · %d" % [in_barrel if reload_t <= 0.0 else 0, shells]
@@ -2650,7 +2688,7 @@ func set_claw_mode(m: int, quiet: bool = false) -> void:
 	vm.set_mode(m)
 	if not quiet:
 		switch_t = 0.4
-		sfx.play("attach", -10.0, 1.6)
+		sfx.play("claw_switch", -4.0, [1.0, 0.8, 1.2][m - 1])
 		kick = true
 	if flame_fx:
 		flame_fx.emitting = false
@@ -2685,8 +2723,7 @@ func _fire_shotgun() -> void:
 	flash_f = 1.0
 	kick = true
 	shake = maxf(shake, 0.35)
-	sfx.play("big_snap", -2.0, randf_range(0.75, 0.85))
-	sfx.play("shot", -4.0, 0.6)
+	sfx.play("shotgun", 0.0, randf_range(0.92, 1.05))
 	var b := cam.global_transform.basis
 	var from := cam.global_position
 	var hits := {}
@@ -2722,7 +2759,7 @@ func _update_claw(dt: float) -> void:
 	if reload_t > 0.0:
 		reload_t -= dt
 		if reload_t <= 0.0:
-			sfx.play("click", -2.0, 0.7)
+			sfx.play("pump", -2.0)
 	# lanciafiamme: getto continuo tenendo premuto
 	var firing := claw_mode == 3 and mouse_l and switch_t <= 0.0 and inspect_t > 2.6
 	if firing and flame_left <= 0.0:
@@ -2757,6 +2794,9 @@ func _update_claw(dt: float) -> void:
 	var cb := cam.global_transform.basis
 	flame_fx.global_position = cam.global_position - cb.z * 1.1 + cb.x * 0.22 - cb.y * 0.2
 	flame_fx.global_basis = cb
+	if firing and not flame_fx.emitting:
+		sfx.play("flame_start", -2.0)
+	sfx.set_flame(firing)
 	flame_fx.emitting = firing
 	flame_tick -= dt
 	if not firing:
@@ -2765,7 +2805,6 @@ func _update_claw(dt: float) -> void:
 	if flame_tick > 0.0:
 		return
 	flame_tick = 0.25
-	sfx.play("explode", -16.0, 1.8)
 	var from := cam.global_position
 	var fwd := -cam.global_transform.basis.z
 	for z in zombies:
@@ -3093,3 +3132,107 @@ func _bottle_hit() -> void:
 		push.y = 0
 		best["body"].velocity = push.normalized() * 5.0
 		best["hurt_t"] = 0.6
+
+
+func _commands_menu() -> void:
+	ui.show_menu({"eyebrow": String(World.ZONES[zone]["name"]) + " · in pausa", "title": "Comandi",
+		"text": "La chela ha tre forme: bolle di cavitazione (celle), doppietta (cartucce d'argento) e lanciafiamme (benzina). Le nuove forme si imparano abbattendo i boss. Ogni nemico abbattuto e ogni conchiglia trovata caricano la barra azzurra: piena, premi R e Papyrus si inietta la supercarica nella chela. La bomba di cavitazione abbatte tutto intorno e toglie un terzo della vita ai boss. A Sabaudia trovi un mazzo di carte: Z per tenerle, clic per i trucchi.",
+		"keys": true, "buttons": [["Indietro", true, _pause_menu]]})
+
+
+# ================================================================== supercarica della chela (R)
+
+func _add_super(v: float) -> void:
+	var was := supercharge
+	supercharge = minf(100.0, supercharge + v)
+	if was < 100.0 and supercharge >= 100.0:
+		ui.toast("Supercarica pronta: premi R")
+		sfx.play("attach", -6.0, 1.4)
+
+
+func start_super() -> void:
+	if super_t >= 0.0:
+		return
+	if supercharge < 100.0:
+		sfx.play("snap", -8.0, 1.5)
+		ui.toast("Supercarica al %d%%: abbatti nemici o trova conchiglie" % int(supercharge))
+		return
+	supercharge = 0.0
+	super_t = 0.0
+	super_boom = false
+	cards_out = false
+	vm.set_cards(false)
+	set_claw_mode(1, true)   # la bomba esce dalla chela a bolle
+	sfx.scharger.play()
+	sfx.play("syringe", -2.0)
+
+
+func _update_super(dt: float) -> void:
+	if super_t < 0.0:
+		return
+	super_t += dt
+	pick_glow = maxf(pick_glow, clampf(super_t / 1.4, 0.0, 1.0) * 1.5)   # la chela si accende
+	if super_t > 0.9 and super_t < 1.6:
+		shake = maxf(shake, (super_t - 0.9) * 0.6)
+	if super_t >= 1.6 and not super_boom:
+		super_boom = true
+		_super_blast()
+	if super_t > 3.0:
+		super_t = -1.0
+
+
+func _super_blast() -> void:
+	var c := player.global_position
+	flash_f = 2.0
+	shake = 1.4
+	kick = true
+	sfx.play("superblast", 2.0)
+	# onda: sfera azzurra che si espande e svanisce
+	var w := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 1.0
+	sm.height = 2.0
+	w.mesh = sm
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.albedo_color = Color(0.35, 0.85, 1.0, 0.5)
+	m.disable_fog = true
+	w.material_override = m
+	add_child(w)
+	w.global_position = c + Vector3(0, 1.0, 0)
+	w.scale = Vector3.ONE * 0.5
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(w, "scale", Vector3.ONE * 16.0, 0.7).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	tw.tween_property(m, "albedo_color:a", 0.0, 0.8)
+	tw.chain().tween_callback(w.queue_free)
+	var l := OmniLight3D.new()
+	l.light_color = Color(0.5, 0.9, 1.0)
+	l.light_energy = 8.0
+	l.omni_range = 22.0
+	add_child(l)
+	l.global_position = c + Vector3(0, 2.0, 0)
+	create_tween().tween_property(l, "light_energy", 0.0, 0.9).finished.connect(l.queue_free)
+	for k in 4:
+		_burst(c + Vector3(0, 1.0, 0), 50, Color(0.6, 1.3, 1.5), 14.0, 2.0, 1.0, 1)
+	# danni: i comuni a terra, ai boss un terzo della vita
+	for z in zombies:
+		if z["dead"]:
+			continue
+		var zp: Vector3 = (z["body"] as Node3D).global_position
+		if zp.distance_to(c) > 16.0:
+			continue
+		if z["boss"]:
+			z["hp"] -= float(Creatures.TYPES[z["kind"]]["hp"]) / 3.0
+			z["hurt_t"] = 0.6
+			z["state"] = "chase"
+			_burst(zp + Vector3(0, 1.5, 0), 40, Color(0.45, 0.02, 0.02), 4.0, 8.0, 0.8, 1)
+			if z["hp"] <= 0.0:
+				_kill(z, false, false)
+		else:
+			_damage(z, 99999.0, false)
+			var push := zp - c
+			push.y = 0
+			z["body"].velocity = push.normalized() * 9.0

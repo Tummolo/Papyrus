@@ -387,7 +387,8 @@ Abbattere le élite lascia **frammenti di sigillo**: tre frammenti sbloccano la 
 | **Rotella del mouse** | Cambiare modalità della chela tra quelle sbloccate | [FATTO] |
 | **1 / 2 / 3** | Bolle / doppietta / lanciafiamme | [FATTO] |
 | **Z** | Prendere o mettere via le carte. Con le carte in mano il **clic sinistro** fa il trucco invece di sparare | [FATTO 23/11] |
-| **R** | Cambiare trucco | [FATTO] |
+| **R** | Supercarica: bomba di cavitazione (barra azzurra piena) | [FATTO 23/11] |
+| **Rotella con le carte in mano** | Cambiare trucco | [FATTO] |
 | **V** | Colpo con la bottiglia di birra rotta (solo senza carte in mano) | [FATTO 23/11] |
 | **C** | Creare una molotov | [FATTO] |
 | **G** | Lanciare una molotov | [FATTO] |
@@ -937,6 +938,16 @@ Legenda: ✅ fatto e provato · 🟡 parziale o da adattare · ❌ da fare.
   - **Altezza:** i corpi MPFB vengono riportati ad altezza umana prima della scala del boss. Prima Mattew era alto 3,7 m e la testa usciva dall'inquadratura.
   - **Prove:** serie completa 22 su 22 OK; 57 / 45 / 43 FPS a Bassa / Media / Alta (finestra).
   - **Ancora da fare:** texture cotte per la mano (oggi ha colori nei vertici e rilievo procedurale).
+- **23/11, supercarica e suoni:**
+  - **Come si carica:** barra azzurra sotto le munizioni, +12% per ogni nemico abbattuto (non quelli uccisi dalla bomba stessa), +34% per ogni conchiglia (sui percorsi, con luce azzurra).
+  - **R a barra piena:**
+    - parte `audio/scharger.wav`, dal file dell'autore `scharger.m4a`;
+    - la sinistra pianta una siringa di liquido azzurro nel polso della chela e spinge lo stantuffo, mentre la chela si accende;
+    - a 1,6 s la bomba di cavitazione: onda azzurra, lampo, boato;
+    - effetti: tutti i nemici comuni entro 16 m abbattuti, ai boss un terzo della vita.
+  - **Suoni propri per forma:** bolle (schiocco liquido), doppietta (boato con coda ed eco, pompa alla ricarica), lanciafiamme (accensione e ruggito continuo finché spari), cambio di forma (scricchiolio di guscio), siringa.
+  - **Comandi:** in pausa c'è il pulsante «Comandi», con una spiegazione e l'elenco completo dei tasti. Il cambio trucco passa alla rotella (con le carte in mano).
+  - **Prove:** `supercarica` e `comandi` aggiunte, OK.
 - **Non ancora provato dal bot:** una partita intera dall'inizio alla fine; la strada con la chiave fino al boss di Colle Piuccio.
 
 ## 26. Archivio del primo prototipo [PROTOTIPO]

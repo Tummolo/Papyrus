@@ -463,7 +463,15 @@ func animate(dt: float, s: Dictionary) -> void:
 		var sw := sin(bt / 0.55 * PI)
 		lg.position += Vector3(0.12 * sw, 0.1 * sw, -0.18 * sw)
 		lg.rotation += Vector3(-0.2 * sw, 0.9 * sw - 0.4, 0.6 * sw)
-	_set_curl(left, 0.55 if cards_on else (0.85 if bt < 0.55 else maxf(fist, sprint * 0.6)))
+	# supercarica: la sinistra porta una siringa alla chela, la pianta nel polso e spinge lo stantuffo
+	var syr: float = s.get("syr_t", -1.0)
+	_set_syringe(syr >= 0.0 and syr < 1.7, syr)
+	if syr >= 0.0 and syr < 1.7:
+		var reach := clampf(syr / 0.5, 0.0, 1.0) * clampf((1.7 - syr) / 0.3, 0.0, 1.0)
+		var stab := 0.05 * sin(clampf((syr - 0.5) / 0.15, 0.0, 1.0) * PI * 0.5)
+		lg.position = lg.position.lerp(Vector3(0.06 - stab, -0.17, -0.4), reach)
+		lg.rotation = lg.rotation.lerp(Vector3(0.1, -0.9, 0.2), reach)
+	_set_curl(left, 0.7 if syr >= 0.0 and syr < 1.7 else 0.55 if cards_on else (0.85 if bt < 0.55 else maxf(fist, sprint * 0.6)))
 	if cards_on:
 		_juggle(float(s["anim"]), float(s.get("cast_t", 9.0)))
 	var rg: Node3D = right["g"]
@@ -778,3 +786,56 @@ func _set_bottle(on: bool) -> void:
 			_mi(root, sh, glass, Vector3(cos(a) * 0.024, 0.18, sin(a) * 0.024), Vector3.ONE, Vector3(sin(a) * 0.3, 0, -cos(a) * 0.3))
 	if bottle_node:
 		bottle_node.visible = on
+
+
+# ------------------------------------------------------------------ siringa della supercarica
+var syringe: Node3D = null
+var plunger: Node3D = null
+
+
+func _set_syringe(on: bool, t: float) -> void:
+	if on and syringe == null:
+		syringe = Node3D.new()
+		left["g"].add_child(syringe)
+		syringe.position = Vector3(0.01, 0.0, -0.1)
+		syringe.rotation = Vector3(0, -PI / 2, 0)   # ago verso destra, verso la chela
+		var glass := StandardMaterial3D.new()
+		glass.albedo_color = Color(0.85, 0.95, 1.0, 0.35)
+		glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		glass.roughness = 0.05
+		var barrel := CylinderMesh.new()
+		barrel.top_radius = 0.013
+		barrel.bottom_radius = 0.013
+		barrel.height = 0.11
+		_mi(syringe, barrel, glass, Vector3.ZERO, Vector3.ONE, Vector3(PI / 2, 0, 0))
+		var fluid := CylinderMesh.new()
+		fluid.top_radius = 0.011
+		fluid.bottom_radius = 0.011
+		fluid.height = 0.1
+		syringe.set_meta("fluid", _mi(syringe, fluid, Gen.glow(Color(0.35, 0.95, 1.0), 3.0), Vector3.ZERO, Vector3.ONE, Vector3(PI / 2, 0, 0)))
+		var needle := CylinderMesh.new()
+		needle.top_radius = 0.0012
+		needle.bottom_radius = 0.0012
+		needle.height = 0.06
+		_mi(syringe, needle, Gen.mat(Color(0.8, 0.8, 0.82), 0.2, 0.9), Vector3(0, 0, -0.085), Vector3.ONE, Vector3(PI / 2, 0, 0))
+		plunger = Node3D.new()
+		syringe.add_child(plunger)
+		var rod := CylinderMesh.new()
+		rod.top_radius = 0.004
+		rod.bottom_radius = 0.004
+		rod.height = 0.08
+		_mi(plunger, rod, Gen.mat(Color(0.9, 0.9, 0.9), 0.4), Vector3(0, 0, 0.07), Vector3.ONE, Vector3(PI / 2, 0, 0))
+		var cap := CylinderMesh.new()
+		cap.top_radius = 0.016
+		cap.bottom_radius = 0.016
+		cap.height = 0.005
+		_mi(plunger, cap, Gen.mat(Color(0.2, 0.2, 0.22), 0.5), Vector3(0, 0, 0.11), Vector3.ONE, Vector3(PI / 2, 0, 0))
+	if syringe == null:
+		return
+	syringe.visible = on
+	if on:
+		var push := clampf((t - 0.7) / 0.7, 0.0, 1.0)   # stantuffo giù, liquido che cala
+		plunger.position.z = -0.09 * push
+		var fl: Node3D = syringe.get_meta("fluid")
+		fl.scale = Vector3(1, 1.0 - push * 0.95, 1)
+		fl.position.z = -0.05 * push

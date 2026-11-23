@@ -754,8 +754,8 @@ func t_magia() -> void:
 	m._damage(z, 20.0, false)
 	_check(absf((hp0 - z["hp"]) - 30.0) < 0.5, "un nemico segnato prende +50%% di danno (20 -> %d)" % (hp0 - z["hp"]))
 	# spinta
-	await _press(KEY_R)
-	_check(m.trick == 1, "R passa alla spinta")
+	await _wheel()
+	_check(m.trick == 1, "con le carte in mano la rotella passa alla spinta")
 	m.focus = 100.0
 	var z2 := _spawn_ahead("contadino", 4.0, 951)
 	await _wait(0.3)
@@ -768,7 +768,7 @@ func t_magia() -> void:
 	_check(d1 > d0 + 1.5 or z2["dead"], "la spinta respinge lo zombie (%.1f -> %.1f m)" % [d0, d1])
 	# presa
 	await _wait(0.3)
-	await _press(KEY_R)
+	await _wheel()
 	m.focus = 100.0
 	var z3 := _spawn_ahead("contadino", 7.0, 952)
 	await _wait(0.3)
@@ -781,7 +781,7 @@ func t_magia() -> void:
 	await _shot("presa")
 	# boss: la carta scelta funziona, la spinta no
 	await _wait(0.3)
-	await _press(KEY_R)
+	await _wheel()
 	_check(m.trick == 0, "senza Asso i trucchi sono tre (si torna alla carta scelta)")
 	m.finale = 2
 	var b: Dictionary = m._make_zombie("campanaro", m.player.global_position - m.player.global_transform.basis.z * 12.0, 953)
@@ -805,9 +805,12 @@ func t_magia() -> void:
 	m._make_pickup("asso", m.player.global_position + Vector3(0.3, 0, 0), 1200)
 	await _wait(0.6)
 	_check(m.has_ace, "si raccoglie l'Asso di Picche")
+	if not m.cards_out:
+		await _press(KEY_Z)
+		await _wait(0.3)
 	for i in 3:
-		await _press(KEY_R)
-		await _wait(0.3)   # pressioni troppo ravvicinate dello stesso tasto si perdono
+		await _wheel()
+		await _wait(0.3)
 	_check(m.trick == 3, "con l'Asso c'è il quarto trucco: il mazzo che vola (trucco %d)" % m.trick)
 	m.focus = 100.0
 	var zs := [_spawn_ahead("contadino", 3.0, 954), _spawn_ahead("corridore", 4.5, 955)]
@@ -849,3 +852,61 @@ func t_bottiglia() -> void:
 	await _press(KEY_V)
 	await _wait(0.5)
 	_check(z["dead"] or z["hp"] == hp1, "con le carte in mano V non colpisce")
+
+
+func _wheel() -> void:
+	_mouse(MOUSE_BUTTON_WHEEL_DOWN, true)
+	await _render_frames(2)
+	_mouse(MOUSE_BUTTON_WHEEL_DOWN, false)
+	await _render_frames(2)
+
+
+## Supercarica: si riempie con le uccisioni e le conchiglie, R inietta la siringa, la bomba abbatte i comuni
+## vicini e toglie un terzo di vita al boss; senza carica R non fa niente.
+func t_supercarica() -> void:
+	m.start_zone("bella_farnia", false)
+	await _wait(2.0)
+	_god()
+	await _press(KEY_R)
+	_check(m.super_t < 0.0, "a barra vuota R non fa niente")
+	var z0 := _spawn_ahead("contadino", 3.0, 930)
+	m._damage(z0, 9999.0, false)
+	_check(absf(m.supercharge - m.SUPER_KILL) < 0.1, "un nemico abbattuto carica la barra (%d%%)" % m.supercharge)
+	m._make_pickup("conchiglia", m.player.global_position + Vector3(0.3, 0, 0), 1399)
+	await _wait(0.6)
+	_check(absf(m.supercharge - m.SUPER_KILL - m.SUPER_SHELL) < 0.1, "una conchiglia carica la barra (%d%%)" % m.supercharge)
+	m.supercharge = 100.0
+	var zs := [_spawn_ahead("contadino", 6.0, 931), _spawn_ahead("corridore", 9.0, 932)]
+	var b := _boss()
+	var far := b.is_empty()
+	if not far:
+		b["body"].global_position = m.player.global_position + Vector3(8, 0, 0)
+		b["state"] = "idle"
+	await _wait(0.3)
+	var bhp: float = b["hp"] if not far else 0.0
+	await _press(KEY_R)
+	_check(m.super_t >= 0.0, "R a barra piena avvia la supercarica")
+	_check(m.sfx.scharger.playing, "parte l'audio scharger")
+	await _wait(0.9)
+	await _shot("siringa")
+	_check(zs[0]["dead"] == false, "prima dell'iniezione i nemici sono ancora in piedi")
+	await _until(func(): return m.super_boom, 3.0, func(): _god())
+	await _wait(0.15)
+	await _shot("bomba")
+	_check(zs[0]["dead"] and zs[1]["dead"], "la bomba di cavitazione abbatte i nemici intorno")
+	if not far:
+		var lost: float = bhp - b["hp"]
+		_check(absf(lost - float(Creatures.TYPES[b["kind"]]["hp"]) / 3.0) < 2.0, "al boss toglie un terzo della vita (%d)" % lost)
+	_check(m.supercharge < 1.0, "la barra si svuota")
+
+
+## Esc: la pausa ha il pulsante Comandi con l'elenco dei tasti.
+func t_comandi() -> void:
+	m.start_zone("colle_piuccio", false)
+	await _wait(1.5)
+	await _press(KEY_ESCAPE)
+	await _wait(0.5)
+	m._commands_menu()
+	await _wait(0.5)
+	_check(m.ui.m_keys.visible, "la sezione Comandi mostra i tasti")
+	await _shot("comandi")

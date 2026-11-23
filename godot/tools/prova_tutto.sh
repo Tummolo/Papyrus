@@ -4,7 +4,7 @@
 #
 #   godot/tools/prova_tutto.sh                 tutte le prove
 #   godot/tools/prova_tutto.sh morte pausa     solo quelle indicate
-#   FOTO=0 godot/tools/prova_tutto.sh          senza finestrella in primo piano (foto bloccate se il Mac è in uso)
+#   MODO=finestra godot/tools/prova_tutto.sh   finestrella 960x540 sempre in primo piano invece dello schermo intero
 #
 # Risultati in prove_risultati/<data-ora>/: un .log per prova, le foto e riepilogo.txt.
 set -u
@@ -18,13 +18,17 @@ if [[ -z "$GODOT" ]]; then
 fi
 [[ -z "$GODOT" ]] && { echo "Godot non trovato: lancia prima 'Avvia Papyrus (Mac).command'"; exit 1; }
 
-TUTTE=(avvio zona_bella_farnia zona_colle_piuccio zona_sabaudia molotov salvataggio morte pausa uscita finale qualita boss_bella_farnia boss_colle_piuccio boss_sabaudia prologo libero_bella_farnia libero_colle_piuccio libero_sabaudia)
+TUTTE=(avvio chela salto zona_bella_farnia zona_colle_piuccio zona_sabaudia molotov salvataggio morte pausa uscita finale qualita boss_bella_farnia boss_colle_piuccio boss_sabaudia prologo libero_bella_farnia libero_colle_piuccio libero_sabaudia)
 PROVE=("$@")
 [[ ${#PROVE[@]} -eq 0 ]] && PROVE=("${TUTTE[@]}")
 OUT="$DIR/prove_risultati/$(date +%Y%m%d-%H%M%S)"
 mkdir -p "$OUT"
-EXTRA=()
-[[ "${FOTO:-1}" == "1" ]] && EXTRA=(--ontop)
+# schermo intero (predefinito): si prova il gioco come lo vede il giocatore
+if [[ "${MODO:-schermo_intero}" == "finestra" ]]; then
+  SCHERMO=(--resolution 960x540); EXTRA=(--ontop)
+else
+  SCHERMO=(--fullscreen); EXTRA=()
+fi
 
 "$GODOT" --headless --path "$PROG" --import >/dev/null 2>&1 || true
 
@@ -42,7 +46,7 @@ echo "Prove in $OUT"
 for p in "${PROVE[@]}"; do
   log="$OUT/$p.log"
   printf "%-22s " "$p"
-  caffeinate -d -i "$GODOT" --path "$PROG" --resolution 960x540 -- --auto=suite --test="$p" --dir="$OUT" "${EXTRA[@]}" >"$log" 2>&1 &
+  caffeinate -d -i "$GODOT" --path "$PROG" "${SCHERMO[@]}" -- --auto=suite --test="$p" --dir="$OUT" ${EXTRA[@]+"${EXTRA[@]}"} >"$log" 2>&1 &
   pid=$!
   lim=$(durata "$p"); t=0
   while kill -0 $pid 2>/dev/null && (( t < lim )); do sleep 1; t=$((t+1)); done

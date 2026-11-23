@@ -103,10 +103,16 @@ func _key(k: int, down: bool) -> void:
 
 
 func _press(k: int) -> void:
+	# si aspettano fotogrammi disegnati: gli input arrivano al gioco una volta per fotogramma
 	_key(k, true)
-	await _frames(2)
+	await _render_frames(2)
 	_key(k, false)
-	await _frames(2)
+	await _render_frames(2)
+
+
+func _render_frames(n: int) -> void:
+	for i in n:
+		await get_tree().process_frame
 
 
 func _click(b: int) -> void:
@@ -114,7 +120,7 @@ func _click(b: int) -> void:
 	e.button_index = b
 	e.pressed = true
 	Input.parse_input_event(e)
-	await _frames(1)
+	await _render_frames(2)
 	var u := InputEventMouseButton.new()
 	u.button_index = b
 	u.pressed = false
@@ -538,3 +544,128 @@ func t_libero(id: String) -> void:
 	await _wait(92.0)
 	_check(m.phase != "menu", "il gioco non è finito nel menu")
 	_info("kills %d, salute %d, bolle %d, morti del bot %d" % [m.kills, m.hp, m.energy, bot.deaths])
+
+
+func _mouse(b: int, down: bool) -> void:
+	var e := InputEventMouseButton.new()
+	e.button_index = b
+	e.pressed = down
+	Input.parse_input_event(e)
+
+
+func _spawn_ahead(kind: String, dist: float, idx: int) -> Dictionary:
+	var fwd: Vector3 = -m.player.global_transform.basis.z
+	fwd.y = 0
+	var z: Dictionary = m._make_zombie(kind, m.player.global_position + fwd.normalized() * dist, idx)
+	return z
+
+
+## Le tre forme della chela: bloccate all'inizio, sbloccate dai boss, doppietta, lanciafiamme, rotella, salvataggio.
+func t_chela() -> void:
+	m.start_zone("bella_farnia", false)
+	await _wait(2.0)
+	_god()
+	_check(m.claw_mode == 1 and m.claw_unlocked == [1], "si parte con la sola chela a bolle")
+	await _press(KEY_2)
+	_check(m.claw_mode == 1, "il tasto 2 non funziona finché la forma è bloccata")
+	await _shot("bolle")
+	var b := _boss()
+	if _check(not b.is_empty(), "Maze c'è"):
+		m._damage(b, 99999.0, true)
+	await _wait(0.6)
+	_check(2 in m.claw_unlocked and m.claw_mode == 2, "battuto Maze la chela impara la doppietta e la impugna")
+	_check(m.shells >= 8, "arrivano le cartucce (%d)" % m.shells)
+	await _wait(0.6)
+	_god()
+	var z := _spawn_ahead("annegato", 6.0, 970)
+	await _wait(0.3)
+	var hp0: float = z["hp"]
+	_look_at(z["body"].global_position + Vector3(0, 1.2, 0))
+	await _frames(3)
+	var s0: int = m.shells
+	await _click(MOUSE_BUTTON_LEFT)
+	await _wait(0.3)
+	_check(m.shells == s0 - 1, "un colpo di doppietta consuma una cartuccia")
+	_check(z["dead"] or z["hp"] < hp0 - 20.0, "i pallettoni fanno molto danno da vicino (%d -> %d)" % [hp0, z["hp"]])
+	await _shot("doppietta")
+	await _wait(0.5)
+	await _click(MOUSE_BUTTON_LEFT)
+	await _wait(0.2)
+	_check(m.reload_t > 0.0, "dopo due colpi la doppietta ricarica")
+	await _press(KEY_3)
+	_check(m.claw_mode == 2, "il lanciafiamme è ancora bloccato")
+	m._unlock_claw(3)
+	await _wait(0.6)
+	_check(m.claw_mode == 3 and m.fuel >= 2, "sbloccato il lanciafiamme la chela lo impugna, con benzina")
+	_god()
+	var z2 := _spawn_ahead("contadino", 5.0, 971)
+	await _wait(0.3)
+	var hp2: float = z2["hp"]
+	_look_at(z2["body"].global_position + Vector3(0, 1.0, 0))
+	await _frames(3)
+	var f0: int = m.fuel
+	_mouse(MOUSE_BUTTON_LEFT, true)
+	await _wait(0.4)
+	await _shot("lanciafiamme")
+	await _wait(1.0)
+	_mouse(MOUSE_BUTTON_LEFT, false)
+	_check(m.fuel == f0 - 1, "il getto consuma una tanica di benzina")
+	_check(z2.get("burn_t", 0.0) > 0.0 or z2["dead"], "lo zombie davanti prende fuoco")
+	_check(z2["dead"] or z2["hp"] < hp2, "e perde salute (%d -> %d)" % [hp2, z2["hp"]])
+	await _wait(0.5)
+	_mouse(MOUSE_BUTTON_WHEEL_DOWN, true)
+	await _render_frames(2)
+	_mouse(MOUSE_BUTTON_WHEEL_DOWN, false)
+	await _render_frames(2)
+	_check(m.claw_mode == 1, "la rotella passa alla forma dopo (3 -> 1, ora %d)" % m.claw_mode)
+	await _press(KEY_2)
+	_check(m.claw_mode == 2, "il tasto 2 sceglie la doppietta")
+	m.save_game(true)
+	m.main_menu()
+	await _wait(0.8)
+	m.save_cache = m._read_save()
+	m.continue_game()
+	await _wait(1.5)
+	_check(m.claw_unlocked == [1, 2, 3] and m.claw_mode == 2, "le forme sbloccate restano dopo il caricamento")
+
+
+## Salto con Spazio: si stacca da terra, ricade, niente doppio salto.
+func t_salto() -> void:
+	m.start_zone("colle_piuccio", false)
+	await _wait(2.0)
+	var y0: float = m.player.global_position.y
+	await _press(KEY_SPACE)
+	var up := await _until(func(): return m.player.global_position.y > y0 + 0.4, 1.0)
+	_check(up, "Spazio fa saltare")
+	var top: float = m.player.global_position.y
+	await _press(KEY_SPACE)
+	await _wait(0.15)
+	_check(m.player.global_position.y < top + 0.6, "in aria Spazio non dà un secondo salto")
+	var down := await _until(func(): return m.player.is_on_floor(), 2.0)
+	_check(down, "si ricade a terra")
+
+
+## Diagnosi del fuoco: tre foto separate (zombie in fiamme, getto da solo, niente).
+func t_diag_fuoco() -> void:
+	m.start_zone("bella_farnia", false)
+	await _wait(2.0)
+	_god()
+	await _shot("a_niente")
+	var z := _spawn_ahead("contadino", 6.0, 960)
+	z["state"] = "idle"
+	await _wait(0.3)
+	m._set_burning(z)
+	await _wait(0.3)
+	await _shot("b0_zombie_dopo_03s")
+	await _wait(0.7)
+	await _shot("b_zombie_in_fiamme")
+	z["burn_t"] = 0.0
+	m._damage(z, 9999.0, false)
+	await _wait(2.0)
+	m._unlock_claw(3)
+	await _wait(0.6)
+	_look_at(m.player.global_position + Vector3(0, 1.5, 0) - m.player.global_transform.basis.z * 10.0)
+	_mouse(MOUSE_BUTTON_LEFT, true)
+	await _wait(1.0)
+	await _shot("c_getto")
+	_mouse(MOUSE_BUTTON_LEFT, false)

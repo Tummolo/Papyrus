@@ -121,7 +121,7 @@ static func build_claw(arm: bool) -> Dictionary:
 	halo_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	halo_mat.albedo_color = Color(0.25, 0.8, 1.0, 0.25)
 	var halo := _mi(prop, sm, halo_mat, Vector3(0, 0.015, -0.4), Vector3.ONE * 0.04)
-	var out := {"g": g, "carpus": carpus, "prop": prop, "dactyl": dactyl, "core": core, "halo": halo, "halo_mat": halo_mat}
+	var out := {"g": g, "carpus": carpus, "prop": prop, "dactyl": dactyl, "core": core, "halo": halo, "halo_mat": halo_mat, "shell": shell}
 	if arm:
 		var fabric := _fabric()
 		var sl := CylinderMesh.new()
@@ -422,3 +422,77 @@ func animate(dt: float, s: Dictionary) -> void:
 ## true se l'animazione dello schiocco è nel momento in cui la pinza si chiude.
 func twitching() -> bool:
 	return twitch_age < 0.02
+
+
+# ------------------------------------------------------------------ modalità della chela (storia.md SYS-CLAW-03)
+var mode := 1
+var extras := {}
+
+
+## 1 = bolle (com'è sempre stata), 2 = doppietta ammazza-lupi-mannari, 3 = lanciafiamme. Resta sempre una chela.
+func set_mode(m: int) -> void:
+	if m == mode and not extras.is_empty():
+		return
+	mode = m
+	if extras.is_empty():
+		_build_extras()
+	var shell: StandardMaterial3D = claw["shell"]
+	shell.albedo_color = [Color(1, 1, 1), Color(0.42, 0.32, 0.3), Color(0.3, 0.26, 0.24)][m - 1]
+	shell.emission_enabled = m == 3
+	shell.emission = Color(0.5, 0.12, 0.02)
+	shell.emission_energy_multiplier = 0.35
+	var glow: Color = [Color(0.6, 1.0, 1.0), Color(1.0, 0.35, 0.3), Color(1.0, 0.55, 0.15)][m - 1]
+	var core_mat: StandardMaterial3D = (claw["core"] as MeshInstance3D).material_override
+	core_mat.albedo_color = glow
+	core_mat.emission = glow
+	(claw["halo_mat"] as StandardMaterial3D).albedo_color = Color(glow.r * 0.5, glow.g * 0.5, glow.b * 0.5, 0.25)
+	(claw["light"] as OmniLight3D).light_color = glow
+	var vc: Color = [Color(0.35, 0.85, 0.2), Color(0.85, 0.12, 0.08), Color(1.0, 0.45, 0.08)][m - 1]
+	vein_mat.emission = vc
+	vein_mat.albedo_color = vein_mat.emission
+	extras["gun"].visible = m == 2
+	extras["flame"].visible = m == 3
+
+
+func _build_extras() -> void:
+	# doppietta: due canne di guscio scuro lungo le pinze, borchie d'argento
+	var gun := Node3D.new()
+	claw["prop"].add_child(gun)
+	var bone := Gen.mat(Color(0.16, 0.11, 0.09), 0.35, 0.2)
+	var silver := Gen.mat(Color(0.82, 0.82, 0.86), 0.2, 0.9)
+	var hole := Gen.mat(Color(0.01, 0.01, 0.01), 0.9)
+	for sx in [-1, 1]:
+		var b := CylinderMesh.new()
+		b.top_radius = 0.019
+		b.bottom_radius = 0.024
+		b.height = 0.34
+		b.radial_segments = 10
+		_mi(gun, b, bone, Vector3(sx * 0.026, 0.07, -0.2), Vector3.ONE, Vector3(PI / 2, 0, 0))
+		var h := CylinderMesh.new()
+		h.top_radius = 0.013
+		h.bottom_radius = 0.013
+		h.height = 0.01
+		_mi(gun, h, hole, Vector3(sx * 0.026, 0.07, -0.372), Vector3.ONE, Vector3(PI / 2, 0, 0))
+		for k in 3:
+			var st := SphereMesh.new()
+			st.radius = 0.008
+			st.height = 0.016
+			_mi(gun, st, silver, Vector3(sx * 0.045, 0.07, -0.08 - k * 0.1))
+	extras["gun"] = gun
+	# lanciafiamme: sacca gonfia sotto il polso e fiammella pilota in punta
+	var flame := Node3D.new()
+	claw["carpus"].add_child(flame)
+	var sac := SphereMesh.new()
+	sac.radius = 0.06
+	sac.height = 0.12
+	_mi(flame, sac, Gen.mat(Color(0.55, 0.42, 0.18), 0.15, 0.1), Vector3(0, -0.07, -0.06), Vector3(1.0, 0.8, 1.4))
+	var tube := CylinderMesh.new()
+	tube.top_radius = 0.008
+	tube.bottom_radius = 0.012
+	tube.height = 0.3
+	_mi(flame, tube, Gen.mat(Color(0.25, 0.18, 0.1), 0.5), Vector3(0, -0.05, -0.24), Vector3.ONE, Vector3(PI / 2, 0, 0))
+	var pilot := SphereMesh.new()
+	pilot.radius = 0.012
+	pilot.height = 0.024
+	_mi(flame, pilot, Gen.glow(Color(1.0, 0.5, 0.1), 4.0), Vector3(0, -0.05, -0.4))
+	extras["flame"] = flame

@@ -10,10 +10,11 @@ const TYPES := {
 	"corridore": {"hp": 45.0, "speed": 3.4, "dmg": 11.0, "reach": 1.25},
 	"strisciante": {"hp": 40.0, "speed": 0.6, "dmg": 10.0, "reach": 1.15},
 	"gonfio": {"hp": 90.0, "speed": 0.6, "dmg": 14.0, "reach": 1.3},
-	# boss: scale = dimensione, name = nome a schermo
-	"bufalaro": {"hp": 650.0, "speed": 2.2, "dmg": 28.0, "reach": 2.6, "scale": 1.9, "name": "Il Bufalaro"},
-	"signora": {"hp": 520.0, "speed": 2.0, "dmg": 24.0, "reach": 2.2, "scale": 1.6, "name": "La Signora della Villa"},
-	"campanaro": {"hp": 800.0, "speed": 1.6, "dmg": 34.0, "reach": 3.0, "scale": 2.3, "name": "Il Campanaro"},
+	# boss (storia.md cap. 5): scale = dimensione, name = nome e titolo a schermo, short = nome nei testi.
+	# Le chiavi interne restano quelle del prototipo per non rompere i salvataggi.
+	"bufalaro": {"hp": 650.0, "speed": 2.2, "dmg": 28.0, "reach": 2.6, "scale": 1.9, "name": "Maze, il Soverchiatore", "short": "Maze"},
+	"signora": {"hp": 520.0, "speed": 2.0, "dmg": 24.0, "reach": 2.2, "scale": 1.6, "name": "Mattew, l'Immondo", "short": "Mattew"},
+	"campanaro": {"hp": 800.0, "speed": 1.6, "dmg": 34.0, "reach": 3.0, "scale": 2.3, "name": "Lino, il Divoratore di Mondi", "short": "Lino"},
 }
 
 
@@ -101,10 +102,10 @@ static func build_zombie(kind: String, seed_: int) -> Dictionary:
 			skin = _skin(Color(0.42, 0.5, 0.36), 0.3)
 			shirt = _cloth(Color(0.3, 0.33, 0.25))
 			pants = _cloth(Color(0.2, 0.18, 0.14))
-		"signora":
-			skin = _skin(Color(0.7, 0.7, 0.68), 0.4)
-			shirt = _cloth(Color(0.86, 0.84, 0.78))
-			pants = _cloth(Color(0.86, 0.84, 0.78))
+		"signora":   # Mattew, l'Immondo: pelle grigioverde, vestaglia bordeaux lurida
+			skin = _skin(Color(0.42, 0.47, 0.36), 0.3)
+			shirt = _cloth(Color(0.28, 0.1, 0.08))
+			pants = _cloth(Color(0.14, 0.12, 0.09))
 		"campanaro":
 			skin = _skin(Color(0.4, 0.42, 0.42), 0.5)
 			shirt = _cloth(Color(0.07, 0.065, 0.06))
@@ -194,16 +195,60 @@ static func build_zombie(kind: String, seed_: int) -> Dictionary:
 				prong.height = 0.35
 				_part(forearms[1], prong, Gen.mat(Color(0.35, 0.33, 0.3), 0.4, 0.7), Vector3((k - 1) * 0.06, -0.18, -0.95), Vector3.ONE, Vector3(-PI / 2 + 1.2, 0, 0))
 		"signora":
-			var dress := CylinderMesh.new()
-			dress.top_radius = 0.18
-			dress.bottom_radius = 0.6
-			dress.height = 1.0
-			_part(hips, dress, shirt, Vector3(0, -0.45, 0))
-			_part(head, sm, shirt, Vector3(0, 0.06, 0.03), Vector3(1.3, 1.2, 1.3))
+			# Mattew, l'Immondo: lungo e curvo, coperto della melma delle piscine abbandonate,
+			# vestaglia da villa a brandelli, unghie lunghissime, mosche intorno alla testa
+			var slime := Gen.mat(Color(0.26, 0.34, 0.08), 0.05, 0.15)
+			var nail := Gen.mat(Color(0.55, 0.5, 0.38), 0.35)
+			spine.rotation.x = 0.35
+			neck.rotation.x = -0.25
 			for a in arms:
-				(a as Node3D).scale = Vector3(1, 1.45, 1)
-			for l in legs:
-				(l as Node3D).visible = false
+				(a as Node3D).scale = Vector3(0.9, 1.5, 0.9)
+			var robe := CylinderMesh.new()
+			robe.top_radius = 0.2
+			robe.bottom_radius = 0.33
+			robe.height = 0.7
+			robe.radial_segments = 9
+			_part(hips, robe, shirt, Vector3(0, -0.28, 0))
+			for k in 10:
+				var a := TAU * k / 10.0 + rng.randf_range(-0.15, 0.15)
+				var st := BoxMesh.new()
+				st.size = Vector3(0.12, rng.randf_range(0.15, 0.4), 0.02)
+				_part(hips, st, shirt, Vector3(sin(a) * 0.35, -0.7, cos(a) * 0.35), Vector3.ONE, Vector3(rng.randf_range(-0.3, 0.3), a, rng.randf_range(-0.2, 0.2)))
+			# melma: chiazze lucide su testa, spalle e petto, gocce che colano
+			for i in 9:
+				var where: Node3D = [head, chest, chest, spine, hips][i % 5]
+				_part(where, sm, slime, Vector3(rng.randf_range(-0.12, 0.12), rng.randf_range(-0.05, 0.12), rng.randf_range(-0.12, 0.12)), Vector3.ONE * rng.randf_range(0.5, 0.95))
+			for i in 7:
+				var drip := CapsuleMesh.new()
+				drip.radius = 0.012
+				drip.height = rng.randf_range(0.08, 0.22)
+				_part([chest, head, spine][i % 3], drip, slime, Vector3(rng.randf_range(-0.14, 0.14), -0.12, rng.randf_range(-0.1, 0.12)))
+			# unghie
+			for f in forearms:
+				for k in 4:
+					var cone := CylinderMesh.new()
+					cone.top_radius = 0.0
+					cone.bottom_radius = 0.012
+					cone.height = 0.2
+					_part(f, cone, nail, Vector3((k - 1.5) * 0.025, -0.36, -0.03), Vector3.ONE, Vector3(-0.3, 0, 0))
+			# mosche
+			var flies := CPUParticles3D.new()
+			flies.amount = 26
+			flies.lifetime = 1.6
+			flies.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+			flies.emission_sphere_radius = 0.35
+			flies.gravity = Vector3.ZERO
+			flies.initial_velocity_min = 0.2
+			flies.initial_velocity_max = 0.6
+			flies.spread = 180.0
+			flies.orbit_velocity_min = 0.6
+			flies.orbit_velocity_max = 1.2
+			var fm := BoxMesh.new()
+			fm.size = Vector3.ONE * 0.022
+			fm.material = Gen.mat(Color(0.02, 0.02, 0.02), 0.5)
+			flies.mesh = fm
+			flies.position = Vector3(0, 0.1, 0)
+			head.add_child(flies)
 		"campanaro":
 			# il campanaro della Torre Civica: tonaca a brandelli, una campana di bronzo al posto della testa,
 			# il cuore acceso dentro uno squarcio nel petto, il battacchio di ferro come mazza

@@ -19,6 +19,7 @@ var hud: Control
 var status_l: Label
 var status_sub: Label
 var ammo_l: Label
+var ammo_title: Label
 var molo_l: Label
 var obj_l: Label
 var radio_l: Label
@@ -146,8 +147,8 @@ func _build_hud() -> void:
 	br.alignment = BoxContainer.ALIGNMENT_END
 	br.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud.add_child(br)
-	var l := _label(br, "BOLLE DI CAVITAZIONE", 13, C_DIM)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	ammo_title = _label(br, "BOLLE DI CAVITAZIONE", 13, C_DIM)
+	ammo_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	ammo_l = _label(br, "15", 40, C_INK, f_title)
 	ammo_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	molo_l = _label(br, "", 13, Color(1.0, 0.62, 0.3))
@@ -293,7 +294,7 @@ func _build_menu() -> void:
 	m_keys.add_theme_constant_override("h_separation", 22)
 	m_keys.add_theme_constant_override("v_separation", 4)
 	v.add_child(m_keys)
-	for pair in [["W A S D", "Muoviti"], ["Mouse", "Guarda intorno"], ["Clic sinistro", "Spara con la chela"], ["Clic destro", "Pugno con la mano sinistra"], ["E", "Apri porte, cerca nei mobili, leggi"], ["Shift", "Corri"], ["F", "Guarda la chela da vicino"], ["T", "Accendi o spegni la torcia"], ["C", "Crea una molotov (bottiglia + benzina)"], ["G", "Lancia la molotov"], ["Esc", "Pausa e salvataggio"]]:
+	for pair in [["W A S D", "Muoviti"], ["Mouse", "Guarda intorno"], ["Clic sinistro", "Spara con la chela"], ["Clic destro", "Pugno con la mano sinistra"], ["E", "Apri porte, cerca nei mobili, leggi"], ["Shift", "Corri"], ["F", "Guarda la chela da vicino"], ["T", "Accendi o spegni la torcia"], ["C", "Crea una molotov (bottiglia + benzina)"], ["G", "Lancia la molotov"], ["Rotella / 1 2 3", "Forma della chela: bolle, doppietta, lanciafiamme"], ["Spazio", "Salta"], ["Esc", "Pausa e salvataggio"]]:
 		_label(m_keys, pair[0], 14, Color(0.7, 0.95, 0.55))
 		_label(m_keys, pair[1], 14, C_DIM)
 	m_info = _label(v, "", 13, Color(0.7, 0.95, 0.55))

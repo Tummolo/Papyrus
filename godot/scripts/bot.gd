@@ -68,7 +68,16 @@ func _click(button: int) -> void:
 		Input.parse_input_event(e)
 
 
+var look_frame := -1
+
+
 func _look(rx: float, ry: float) -> void:
+	# una correzione per fotogramma disegnato: il gioco applica il mouse una volta per fotogramma,
+	# e a FPS bassi (schermo intero) più correzioni per passo di fisica sommavano e la mira oscillava
+	var f := Engine.get_process_frames()
+	if f == look_frame:
+		return
+	look_frame = f
 	var e := InputEventMouseMotion.new()
 	e.relative = Vector2(rx, ry)
 	Input.parse_input_event(e)
@@ -81,6 +90,7 @@ func _release_all() -> void:
 
 ## Gira la visuale verso un punto; true se ci stiamo già guardando.
 func _aim(p: Vector3, max_px := 40.0) -> bool:
+	max_px *= clampf(60.0 / maxf(Engine.get_frames_per_second(), 1.0), 1.0, 4.0)   # meno fotogrammi, passi più lunghi
 	var d: Vector3 = p - m.cam.global_position
 	var want_yaw := atan2(-d.x, -d.z)
 	var want_pitch := atan2(d.y, Vector2(d.x, d.z).length())

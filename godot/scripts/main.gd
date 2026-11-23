@@ -18,7 +18,7 @@ const TEST_SAVE_PATH := "user://prova_salvataggio.json"   # le prove (--auto) us
 const SETTINGS_PATH := "user://papyrus_impostazioni.json"
 const EYE := 1.62
 const ZOMBIES := {"bella_farnia": 12, "colle_piuccio": 14, "sabaudia": 16}
-const ITEM_KINDS := ["cella", "finocchietto", "bottiglia", "kit", "benzina", "cella", "finocchietto", "cella", "kit", "bottiglia", "benzina", "cella"]
+const ITEM_KINDS := ["cella", "finocchietto", "bottiglia", "kit", "benzina", "cella", "cartucce", "finocchietto", "cella", "kit", "bottiglia", "cartucce", "benzina", "cella"]
 const L_WORLD := 1
 const L_ZOMBIE := 2
 const L_PLAYER := 4
@@ -101,6 +101,21 @@ var flying := []           # molotov in volo: {node, vel}
 var fires := []            # pozze di fuoco: {node, pos, t}
 var fire_mesh: QuadMesh = null
 var fire_hurt_t := 0.0
+var slime_pools := []      # pozze di Mattew: {node, pos, t}
+var flies_t := 0.0         # mosche di Mattew: torcia spenta finché > 0
+var torch_was_on := true
+var claw_mode := 1          # 1 bolle, 2 doppietta, 3 lanciafiamme (storia.md SYS-CLAW-03)
+var claw_unlocked := [1]
+var shells := 0             # cartucce d'argento della doppietta
+var in_barrel := 2          # colpi in canna prima della ricarica
+var reload_t := 0.0
+var switch_t := 0.0         # la chela si riforma: niente colpi
+var flame_left := 0.0       # secondi di getto rimasti dalla tanica in uso
+var flame_tick := 0.0
+var flame_fx: CPUParticles3D = null
+const CLAW_NAMES := ["", "BOLLE DI CAVITAZIONE", "DOPPIETTA AMMAZZA-LUPI-MANNARI", "LANCIAFIAMME"]
+var jump_req := false      # Spazio premuto: salta al prossimo passo fisico se a terra
+var was_air := false
 var obj_way := Vector3.ZERO      # prossimo punto sulle strade verso l'obiettivo
 var obj_dist := 0.0
 var obj_route_t := 0.0
@@ -138,6 +153,7 @@ func _ready() -> void:
 	save_cache = _read_save()
 	load_zone("bella_farnia", null)
 	apply_quality()
+	get_viewport().size_changed.connect(apply_quality)   # schermo intero o finestra ridimensionata
 	ui.map_ctrl.draw.connect(_draw_map)
 	sfx.play_mauro()
 	_handle_args()
@@ -495,8 +511,13 @@ func _clear_actors() -> void:
 	for p in flying + fires:
 		if is_instance_valid(p["node"]):
 			p["node"].queue_free()
+	for sp in slime_pools:
+		if is_instance_valid(sp["node"]):
+			sp["node"].queue_free()
 	flying = []
 	fires = []
+	slime_pools = []
+	flies_t = 0.0
 	zombies = []
 	pickups = []
 	projs = []
@@ -559,7 +580,7 @@ func _spawn_actors(data) -> void:
 				var z := _make_zombie(kinds[rng.randi() % kinds.size()], g + off, 400 + k * 4 + j)
 				z["body"].rotation.y = rng.randf() * TAU
 		if not ((1000 + k) in taken):   # 1000+: oggetti del percorso (100–999 sono quelli lasciati dagli zombie)
-			_make_pickup(["cella", "finocchietto", "cella", "benzina", "bottiglia"][k % 5], g + Vector3(2.5, 0, -2.0), 1000 + k)
+			_make_pickup(["cella", "finocchietto", "cartucce", "benzina", "bottiglia", "cella"][k % 6], g + Vector3(2.5, 0, -2.0), 1000 + k)
 	for i in mini(ITEM_KINDS.size(), world.items.size()):
 		if i in taken:
 			continue
@@ -663,6 +684,13 @@ func _make_pickup(kind: String, pos: Vector3, idx: int) -> void:
 			sm.radius = 0.06
 			sm.height = 0.05
 			_mesh(n, sm, Gen.glow(Color(0.85, 0.85, 0.2), 0.8), Vector3(0, 0.5, 0))
+		"cartucce":
+			var bx := BoxMesh.new()
+			bx.size = Vector3(0.2, 0.1, 0.14)
+			_mesh(n, bx, Gen.mat(Color(0.55, 0.1, 0.08), 0.6), Vector3(0, 0.05, 0))
+			var lid := BoxMesh.new()
+			lid.size = Vector3(0.2, 0.02, 0.14)
+			_mesh(n, lid, Gen.mat(Color(0.8, 0.8, 0.82), 0.3, 0.8), Vector3(0, 0.11, 0))
 		"bottiglia", "benzina":
 			_mesh(n, _bottle_mesh() if kind == "bottiglia" else _can_mesh(), Gen.mat(Color(0.25, 0.42, 0.3), 0.15, 0.1) if kind == "bottiglia" else Gen.mat(Color(0.6, 0.08, 0.05), 0.5, 0.3), Vector3(0, 0.2, 0))
 		_:
@@ -717,6 +745,10 @@ func new_game(data = null) -> void:
 	bottles = 0
 	fuel = 0
 	molotovs = 0
+	claw_unlocked = [1]
+	shells = 0
+	claw_mode = 1
+	vm.set_mode(1)
 	kills = 0
 	play_time = float(data["time"]) if data != null else 0.0
 	_reset_timers()
@@ -751,6 +783,12 @@ func start_zone(id: String, from_cut: bool, data = null) -> void:
 		kills = int(data["kills"])
 		play_time = float(data["time"])
 		finale = int(data.get("finale", 0))
+		var cl: Dictionary = data.get("claw", {})
+		claw_unlocked = []
+		for u in cl.get("unlocked", [1]):
+			claw_unlocked.append(int(u))
+		shells = int(cl.get("shells", 0))
+		set_claw_mode(int(cl.get("mode", 1)), true)
 		var mo: Array = data.get("molo", [0, 0, 0])
 		bottles = int(mo[0])
 		fuel = int(mo[1])
@@ -764,6 +802,7 @@ func start_zone(id: String, from_cut: bool, data = null) -> void:
 		fuel = 0
 		molotovs = 0
 	_reset_timers()
+	set_claw_mode(claw_mode, true)
 	phase = "play"
 	ui.hide_menu()
 	ui.show_title(false)
@@ -884,6 +923,12 @@ func main_menu() -> void:
 func _skip_prologue() -> void:
 	done = []
 	keys_held = []
+	claw_unlocked = [1]
+	claw_mode = 1
+	shells = 0
+	bottles = 0
+	fuel = 0
+	molotovs = 0
 	hp = 100.0
 	energy = 15
 	kills = 0
@@ -924,7 +969,7 @@ func _snapshot() -> Dictionary:
 		var p: Vector3 = z["body"].global_position
 		zs.append({"k": z["kind"], "hp": z["hp"], "x": snappedf(p.x, 0.01), "z": snappedf(p.z, 0.01), "dead": z["dead"], "h": z.get("horde", false)})
 	var pp := player.global_position
-	return {"v": 2, "zone": zone, "phase": resume_to if phase == "paused" else phase, "pos": [pp.x, pp.y, pp.z], "yaw": yaw, "pitch": pitch, "hp": hp, "energy": energy, "kills": kills, "time": play_time, "zombies": zs, "taken": taken, "finale": finale, "done": done, "keys": keys_held, "molo": [bottles, fuel, molotovs], "saved_at": Time.get_unix_time_from_system()}
+	return {"v": 2, "zone": zone, "phase": resume_to if phase == "paused" else phase, "pos": [pp.x, pp.y, pp.z], "yaw": yaw, "pitch": pitch, "hp": hp, "energy": energy, "kills": kills, "time": play_time, "zombies": zs, "taken": taken, "finale": finale, "done": done, "keys": keys_held, "molo": [bottles, fuel, molotovs], "claw": {"mode": claw_mode, "unlocked": claw_unlocked, "shells": shells}, "saved_at": Time.get_unix_time_from_system()}
 
 
 func save_game(manual: bool) -> void:
@@ -985,7 +1030,10 @@ func _cycle_quality() -> void:
 
 func apply_quality() -> void:
 	var vp := get_viewport()
-	vp.scaling_3d_scale = [0.7, 0.85, 1.0][quality]
+	# risoluzione 3D interna limitata: a schermo intero (es. 2880 px) l'Intel Iris scendeva a 1-7 FPS.
+	# Testi e HUD restano alla risoluzione piena.
+	var w := float(maxi(1, vp.get_visible_rect().size.x))
+	vp.scaling_3d_scale = minf([0.7, 0.85, 1.0][quality], [1280.0, 1600.0, 1920.0][quality] / w)
 	vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][quality]
 	hands_vp.msaa_3d = [Viewport.MSAA_2X, Viewport.MSAA_2X, Viewport.MSAA_4X][quality]
 	sun.shadow_enabled = quality >= 1
@@ -998,6 +1046,17 @@ func apply_quality() -> void:
 
 
 # ================================================================== input
+
+## La rotella cambia forma alla chela: gestita qui, prima dell'interfaccia, così nessun controllo la intercetta.
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and phase == "play":
+		var mb := event as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_WHEEL_UP or mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			var i := claw_unlocked.find(claw_mode)
+			var step := 1 if mb.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1
+			set_claw_mode(claw_unlocked[(i + step + claw_unlocked.size()) % claw_unlocked.size()])
+			get_viewport().set_input_as_handled()
+
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and (phase == "play" or phase == "intro") and shot_path == "":
@@ -1044,6 +1103,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			_interact()
 		elif (k == KEY_E or k == KEY_ESCAPE) and phase == "read":
 			_close_note()
+		elif (k == KEY_1 or k == KEY_2 or k == KEY_3) and phase == "play":
+			set_claw_mode(k - KEY_0)
 		elif k == KEY_C and phase == "play":
 			craft_molotov()
 		elif k == KEY_G and phase == "play":
@@ -1051,6 +1112,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif k == KEY_T and (phase == "play" or phase == "intro"):
 			flashlight.visible = not flashlight.visible
 			sfx.play("click", -6.0)
+		elif k == KEY_SPACE and (phase == "play" or phase == "intro"):
+			jump_req = true
 		elif (k == KEY_SPACE or k == KEY_ENTER) and phase == "cut":
 			_skip_cut()
 
@@ -1070,6 +1133,11 @@ func _notification(what: int) -> void:
 # ================================================================== azioni
 
 func fire() -> void:
+	if switch_t > 0.0 or claw_mode == 3:
+		return   # il lanciafiamme spara tenendo premuto (_update_flame)
+	if claw_mode == 2:
+		_fire_shotgun()
+		return
 	fire_t = 0.0
 	if energy <= 0:
 		fire_cd = 0.35
@@ -1127,7 +1195,9 @@ func _damage(z: Dictionary, dmg: float, head: bool) -> void:
 	if z["dead"]:
 		return
 	if z["boss"]:
-		dmg *= 0.6   # pelle dura: la testa resta il punto debole, ma serve più di un caricatore
+		# pelle dura: la testa resta il punto debole, ma serve più di un caricatore.
+		# Mattew in fiamme perde la melma e prende il danno pieno.
+		dmg *= 1.0 if z["kind"] == "signora" and z.get("burn_t", 0.0) > 0.0 else 0.6
 	z["hp"] -= dmg
 	z["hurt_t"] = 0.35
 	z["state"] = "chase"
@@ -1177,7 +1247,10 @@ func _kill(z: Dictionary, head: bool, instant: bool) -> void:
 				_damage(q, 40.0, false)
 	if z["boss"]:
 		ui.boss_box.visible = false
-		ui.area(String(Creatures.TYPES[z["kind"]]["name"]) + " è caduto", "La strada è libera" if zone != "sabaudia" else "")
+		match z["kind"]:
+			"bufalaro": _unlock_claw(2)
+			"signora": _unlock_claw(3)
+		ui.area(String(Creatures.TYPES[z["kind"]]["short"]) + " è caduto", "La strada è libera" if zone != "sabaudia" else "")
 		_make_pickup("kit", zp + Vector3(0.6, 0, 0), 150)
 		_make_pickup("cella", zp + Vector3(-0.6, 0, 0.4), 151)
 		if zone == "sabaudia":
@@ -1195,7 +1268,7 @@ func _kill(z: Dictionary, head: bool, instant: bool) -> void:
 			var b := _make_zombie("campanaro", _tower_front(), 400)
 			b["state"] = "chase"
 			sfx.play("roar")
-			ui.area("Il Campanaro", "La campana suona per te")
+			ui.area(String(Creatures.TYPES["campanaro"]["name"]), "La Torre suona per te")
 			save_game(false)
 
 
@@ -1291,11 +1364,22 @@ func _update_player(dt: float) -> void:
 	var run := Input.is_physical_key_pressed(KEY_SHIFT) and inp.length() > 0.0
 	sprint = lerpf(sprint, 1.0 if run else 0.0, minf(1.0, dt * 6.0))
 	var speed := 5.0 if run else 2.7
+	for sp in slime_pools:   # la melma di Mattew rallenta
+		if Vector2(player.global_position.x - sp["pos"].x, player.global_position.z - sp["pos"].z).length() < 2.6:
+			speed *= 0.5
+			break
 	var dir := (Basis(Vector3.UP, yaw) * Vector3(inp.x, 0, inp.y)).normalized() * speed
 	var v := player.velocity
 	v.x = lerpf(v.x, dir.x, minf(1.0, dt * 12.0))
 	v.z = lerpf(v.z, dir.z, minf(1.0, dt * 12.0))
-	v.y = 0.0 if player.is_on_floor() else v.y - 20.0 * dt
+	var floor_now := player.is_on_floor()
+	v.y = 0.0 if floor_now else v.y - 20.0 * dt
+	if jump_req and floor_now:
+		v.y = 6.2   # salto: supera ostacoli bassi, non muri
+	jump_req = false
+	if floor_now and was_air:
+		sfx.play("step_hard", -3.0, 0.8)
+	was_air = not floor_now
 	player.velocity = v
 	player.move_and_slide()
 	var hv := Vector2(v.x, v.z).length()
@@ -1462,6 +1546,7 @@ func _update_play(dt: float) -> void:
 	if mouse_l and fire_cd <= 0.0 and inspect_t > 2.6:
 		fire()
 	_update_molotov(dt)
+	_update_claw(dt)
 	autosave_t -= dt
 	if autosave_t <= 0.0:
 		autosave_t = 60.0
@@ -1525,7 +1610,7 @@ func _update_play(dt: float) -> void:
 			z["seen"] = true
 			sfx.play("roar")
 			shake = 0.8
-			ui.area(String(t["name"]), "")
+			ui.area(String(t["name"]), "")   # titolo d'ingresso del boss
 		var vel := Vector3.ZERO
 		var run: bool = z["kind"] == "corridore"
 		if z["boss"] and z["state"] == "chase" and _boss_special(z, to_p, dist, dt):
@@ -1602,6 +1687,9 @@ func _update_play(dt: float) -> void:
 					else:
 						hp = minf(100.0, hp + 20.0)
 						ui.toast("Finocchietto selvatico: +20 salute")
+				"cartucce":
+					shells = mini(24, shells + 4)
+					ui.toast("Cartucce d'argento: +4" + ("" if 2 in claw_unlocked else " (per la doppietta)"))
 				"bottiglia":
 					bottles += 1
 					ui.toast("Bottiglia vuota" + _craft_hint())
@@ -1644,7 +1732,7 @@ func _update_play(dt: float) -> void:
 			if boss["kind"] == "signora":
 				_objective("La strada è sbarrata. Cerca nella villa", Vector3(boss["body"].global_position))
 			else:
-				_objective("Abbatti " + String(Creatures.TYPES[boss["kind"]]["name"]), boss["body"].global_position)
+				_objective("Abbatti " + String(Creatures.TYPES[boss["kind"]]["short"]), boss["body"].global_position)
 		else:
 			_objective("Strada per " + world.exit_label, world.exit_pos)
 		if Vector2(pp.x, pp.z).distance_to(exit2) < 5.0:
@@ -1668,7 +1756,7 @@ func _update_play(dt: float) -> void:
 			obj_target = world.landmark_pos
 			obj_way = obj_target
 		elif finale == 2:
-			ui.obj_l.text = "Abbatti il Campanaro"
+			ui.obj_l.text = "Abbatti Lino"
 			obj_target = world.landmark_pos
 			obj_way = obj_target
 
@@ -1714,10 +1802,18 @@ func _boss_special(z: Dictionary, to_p: Vector3, dist: float, dt: float) -> bool
 			"signora":
 				# sparita nel buio: riappare alle spalle
 				if z["special_t"] <= 0.0:
+					_slime_pool(body.global_position)
 					var behind := player.global_position + Basis(Vector3.UP, yaw).z * 3.0
 					body.global_position = behind
 					(z["rig"]["root"] as Node3D).visible = true
 					sfx.play("roar", -6.0, 1.4)
+					if randf() < 0.5:
+						# lo sciame di mosche gli copre la faccia e spegne la torcia
+						if flies_t <= 0.0:
+							torch_was_on = flashlight.visible
+						flies_t = 3.0
+						flashlight.visible = false
+						ui.toast("Le mosche ti coprono la torcia")
 				body.velocity = Vector3.ZERO
 				return true
 		return false
@@ -1749,8 +1845,22 @@ func _boss_special(z: Dictionary, to_p: Vector3, dist: float, dt: float) -> bool
 			# rintocco: richiama altri morti
 			sfx.play("big_snap", -2.0, 0.4)
 			shake = 0.9
-			# l'onda del rintocco ferisce e spinge via chi è vicino
-			if dist < 9.0:
+			var hungry: bool = z["hp"] < float(Creatures.TYPES["campanaro"]["hp"]) * 0.5
+			if hungry:
+				# il Divoratore di Mondi: la bocca della campana aspira Aniele e divora un morto vicino per curarsi
+				if dist < 16.0:
+					player.velocity -= to_p.normalized() * 6.0
+					if dist < 9.0:
+						_hurt(10.0)
+				for q in zombies:
+					if not q["dead"] and not q["boss"] and (q["body"] as Node3D).global_position.distance_to(body.global_position) < 7.0:
+						_burst((q["body"] as Node3D).global_position + Vector3(0, 1.0, 0), 30, Color(0.45, 0.02, 0.02), 4.0, 6.0, 0.7, 1)
+						_kill(q, false, true)
+						z["hp"] = minf(float(Creatures.TYPES["campanaro"]["hp"]), z["hp"] + 60.0)
+						ui.toast("Lino divora un morto")
+						break
+			elif dist < 9.0:
+				# l'onda del rintocco ferisce e spinge via chi è vicino
 				_hurt(14.0)
 				player.velocity += to_p.normalized() * 7.0
 			var alive := 0
@@ -1804,7 +1914,11 @@ func _update_visuals(dt: float) -> void:
 	if vm.twitching():
 		sfx.play("click", -14.0)
 	ui.set_status(hp)
-	ui.ammo_l.text = str(energy)
+	ui.ammo_title.text = CLAW_NAMES[claw_mode]
+	match claw_mode:
+		2: ui.ammo_l.text = "%d · %d" % [in_barrel if reload_t <= 0.0 else 0, shells]
+		3: ui.ammo_l.text = "%d" % (fuel + (1 if flame_left > 0.0 else 0))
+		_: ui.ammo_l.text = str(energy)
 	ui.molo_l.text = ("MOLOTOV %d" % molotovs if molotovs > 0 else "") + ("   [G]" if molotovs > 0 else "") + ("\nbottiglie %d · benzina %d" % [bottles, fuel] if bottles + fuel > 0 else "")
 	ui.tick(dt, phase == "play")
 	ui.post.set_shader_parameter("hurt", maxf(hurt_f, clampf((30.0 - hp) / 30.0, 0.0, 1.0) * (0.35 + 0.15 * sin(anim * 6.0)) if phase == "play" else 0.0))
@@ -2060,6 +2174,9 @@ func _interact() -> void:
 				elif s == "bottiglia":
 					bottles += 1
 					found.append("una bottiglia vuota")
+				elif s == "cartucce":
+					shells = mini(24, shells + 4)
+					found.append("4 cartucce d'argento")
 				elif s == "benzina":
 					fuel += 1
 					found.append("un po' di benzina")
@@ -2232,27 +2349,7 @@ func _ignite(pos: Vector3) -> void:
 	var n := Node3D.new()
 	add_child(n)
 	n.global_position = Vector3(pos.x, maxf(pos.y - 0.2, 0.0), pos.z)
-	if fire_mesh == null:
-		fire_mesh = QuadMesh.new()
-		fire_mesh.size = Vector2(0.9, 1.2)
-		var m := StandardMaterial3D.new()
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-		m.disable_fog = true
-		m.vertex_color_use_as_albedo = true
-		var gt := GradientTexture2D.new()   # macchia morbida, non un quadrato
-		gt.fill = GradientTexture2D.FILL_RADIAL
-		gt.fill_from = Vector2(0.5, 0.5)
-		gt.fill_to = Vector2(0.5, 0.0)
-		gt.width = 64
-		gt.height = 64
-		var gg := Gradient.new()
-		gg.set_color(0, Color(1, 1, 1, 1))
-		gg.set_color(1, Color(1, 1, 1, 0))
-		gt.gradient = gg
-		m.albedo_texture = gt
-		fire_mesh.material = m
+	_ensure_fire_mesh()
 	n.add_child(_flames(2.6, 70))
 	var scorch := MeshInstance3D.new()
 	var sm := CylinderMesh.new()
@@ -2278,11 +2375,35 @@ func _ignite(pos: Vector3) -> void:
 	fires.append({"node": n, "pos": n.global_position, "t": 8.0, "light": l})
 
 
+func _ensure_fire_mesh() -> void:
+	if fire_mesh != null:
+		return
+	fire_mesh = QuadMesh.new()
+	fire_mesh.size = Vector2(0.9, 1.2)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.disable_fog = true
+	m.vertex_color_use_as_albedo = true
+	# macchia morbida calcolata subito (una GradientTexture2D si genera in differita
+	# e nei primi fotogrammi le fiamme uscivano nere)
+	var img := Image.create_empty(64, 64, false, Image.FORMAT_RGBA8)
+	for y in 64:
+		for x in 64:
+			var d := Vector2(x - 31.5, y - 31.5).length() / 32.0
+			img.set_pixel(x, y, Color(1, 1, 1, clampf(1.0 - d, 0.0, 1.0)))
+	m.albedo_texture = ImageTexture.create_from_image(img)
+	fire_mesh.material = m
+
+
 func _flames(radius: float, amount: int) -> CPUParticles3D:
+	_ensure_fire_mesh()
 	var p := CPUParticles3D.new()
 	p.mesh = fire_mesh
 	p.amount = maxi(10, amount / 2) if quality == 0 else amount
 	p.lifetime = 0.8
+	p.preprocess = 0.8   # si mostrano già "accese": nei primi istanti comparivano con un alone nero
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
 	p.emission_box_extents = Vector3(radius, 0.1 if radius > 1.0 else radius, radius)
 	p.scale_amount_min = 0.6
@@ -2302,19 +2423,60 @@ func _flames(radius: float, amount: int) -> CPUParticles3D:
 	return p
 
 
+## Colori del fuoco vivo: sempre accesi, svaniscono senza diventare fumo scuro.
+func _jet_ramp() -> Gradient:
+	var g := Gradient.new()
+	g.set_color(0, Color(1.0, 0.62, 0.16, 0.85))
+	g.set_color(1, Color(0.7, 0.12, 0.02, 0.0))
+	g.add_point(0.45, Color(0.95, 0.32, 0.04, 0.6))
+	return g
+
+
 func _set_burning(z: Dictionary) -> void:
 	if z["dead"]:
 		return
 	z["burn_t"] = 5.0
 	if not z.has("flame") or not is_instance_valid(z["flame"]):
+		# nel mondo, non figlie del corpo (lì venivano nere): seguono lo zombie in _update_molotov
 		var f := _flames(0.35, 24)
-		f.position.y = 1.0 * float(z["scale"])
 		f.gravity = Vector3(0, 4.0, 0)
-		z["body"].add_child(f)
+		f.local_coords = false
+		f.color_ramp = _jet_ramp()
+		add_child(f)
+		f.global_position = (z["body"] as Node3D).global_position + Vector3(0, 1.0 * float(z["scale"]), 0)
 		z["flame"] = f
 
 
+func _slime_pool(pos: Vector3) -> void:
+	var n := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 2.6
+	cm.bottom_radius = 2.6
+	cm.height = 0.02
+	n.mesh = cm
+	n.material_override = Gen.mat(Color(0.12, 0.15, 0.05), 0.05, 0.1)
+	add_child(n)
+	n.global_position = Vector3(pos.x, 0.015, pos.z)
+	slime_pools.append({"node": n, "pos": n.global_position, "t": 10.0})
+	var crawl := 0
+	for q in zombies:
+		crawl += 1 if q["kind"] == "strisciante" and not q["dead"] and q.get("slime", false) else 0
+	if crawl < 2:   # dalla melma esce uno strisciante
+		var q := _make_zombie("strisciante", n.global_position + Vector3(0.8, 0, 0.5), 700 + zombies.size())
+		q["state"] = "chase"
+		q["slime"] = true
+
+
 func _update_molotov(dt: float) -> void:
+	for sp in slime_pools:
+		sp["t"] -= dt
+		if sp["t"] <= 0.0:
+			sp["node"].queue_free()
+	slime_pools = slime_pools.filter(func(sp): return sp["t"] > 0.0)
+	if flies_t > 0.0:
+		flies_t -= dt
+		if flies_t <= 0.0:
+			flashlight.visible = torch_was_on
 	throw_cd -= dt
 	for f in flying:
 		var n: Node3D = f["node"]
@@ -2363,9 +2525,157 @@ func _update_molotov(dt: float) -> void:
 				get_tree().create_timer(1.0).timeout.connect(z["flame"].queue_free)
 			z.erase("flame")
 			continue
+		if z.has("flame") and is_instance_valid(z["flame"]):
+			(z["flame"] as Node3D).global_position = (z["body"] as Node3D).global_position + Vector3(0, 1.0 * float(z["scale"]), 0)
 		if z["burn_tick"] <= 0.0:
 			z["burn_tick"] = 0.5
 			_damage(z, 9.0, false)
 			for q in zombies:
 				if q != z and not q["dead"] and q.get("burn_t", 0.0) <= 0.0 and (q["body"] as Node3D).global_position.distance_to(z["body"].global_position) < 1.6:
 					_set_burning(q)
+
+
+# ================================================================== chela a tre forme (storia.md SYS-CLAW-03)
+
+func set_claw_mode(m: int, quiet: bool = false) -> void:
+	if not (m in claw_unlocked):
+		if not quiet:
+			sfx.play("snap", -6.0, 1.4)
+			ui.toast("La chela non conosce ancora questa forma")
+		m = 1 if not (claw_mode in claw_unlocked) else claw_mode
+		if quiet:
+			claw_mode = m
+			vm.set_mode(m)
+		return
+	if m == claw_mode and not quiet:
+		return
+	claw_mode = m
+	vm.set_mode(m)
+	if not quiet:
+		switch_t = 0.4
+		sfx.play("attach", -10.0, 1.6)
+		kick = true
+	if flame_fx:
+		flame_fx.emitting = false
+
+
+func _unlock_claw(m: int) -> void:
+	if m in claw_unlocked:
+		return
+	claw_unlocked.append(m)
+	claw_unlocked.sort()
+	if m == 2:
+		shells = maxi(shells, 8)
+		ui.toast("La chela impara una forma nuova: la doppietta · premi 2")
+	else:
+		fuel = maxi(fuel, 2)
+		ui.toast("La chela impara una forma nuova: il lanciafiamme · premi 3")
+	set_claw_mode(m)
+
+
+func _fire_shotgun() -> void:
+	if reload_t > 0.0:
+		return
+	fire_t = 0.0
+	if shells <= 0:
+		fire_cd = 0.35
+		sfx.play("snap")
+		ui.toast("Cartucce finite: cercale nei casali, o cambia forma (1)")
+		return
+	shells -= 1
+	in_barrel -= 1
+	fire_cd = 0.38
+	flash_f = 1.0
+	kick = true
+	shake = maxf(shake, 0.35)
+	sfx.play("big_snap", -2.0, randf_range(0.75, 0.85))
+	sfx.play("shot", -4.0, 0.6)
+	var b := cam.global_transform.basis
+	var from := cam.global_position
+	var hits := {}
+	for i in 9:
+		var dir := (-b.z + b.x * randf_range(-0.09, 0.09) + b.y * randf_range(-0.07, 0.07)).normalized()
+		var hit := _ray(from, from + dir * 28.0, L_WORLD | L_ZOMBIE)
+		if hit.is_empty():
+			continue
+		var col: Object = hit["collider"]
+		if col.has_meta("z"):
+			var zi: int = col.get_meta("z")
+			var z: Dictionary = zombies[zi]
+			var head: bool = z["kind"] != "strisciante" and hit["position"].y - z["body"].global_position.y > 1.45 * float(z["scale"])
+			var near := 1.0 if from.distance_to(hit["position"]) < 10.0 else 0.55   # devastante da vicino
+			hits[zi] = hits.get(zi, 0.0) + (30.0 if head else 13.0) * near
+		else:
+			_burst(hit["position"] + hit["normal"] * 0.05, 5, Color(0.6, 0.55, 0.5), 2.5, 8.0, 0.35, 1)
+	for zi in hits:
+		var z: Dictionary = zombies[zi]
+		_damage(z, hits[zi], hits[zi] > 60.0)
+		if not z["boss"] and not z["dead"]:
+			var push: Vector3 = z["body"].global_position - from
+			push.y = 0
+			z["body"].velocity = push.normalized() * 7.0
+			z["hurt_t"] = 0.5
+	if in_barrel <= 0:
+		reload_t = 1.6
+		in_barrel = 2
+
+
+func _update_claw(dt: float) -> void:
+	switch_t -= dt
+	if reload_t > 0.0:
+		reload_t -= dt
+		if reload_t <= 0.0:
+			sfx.play("click", -2.0, 0.7)
+	# lanciafiamme: getto continuo tenendo premuto
+	var firing := claw_mode == 3 and mouse_l and switch_t <= 0.0 and inspect_t > 2.6
+	if firing and flame_left <= 0.0:
+		if fuel > 0:
+			fuel -= 1
+			flame_left = 4.0
+		else:
+			firing = false
+			if flame_tick <= 0.0:
+				flame_tick = 1.0
+				sfx.play("snap")
+				ui.toast("Benzina finita: cercane nei garage, o cambia forma (1)")
+	if flame_fx == null:
+		flame_fx = _flames(0.05, 50)
+		flame_fx.local_coords = false
+		flame_fx.direction = Vector3(0, 0, -1)
+		flame_fx.spread = 6.0
+		flame_fx.gravity = Vector3(0, 1.5, 0)
+		flame_fx.initial_velocity_min = 9.0
+		flame_fx.initial_velocity_max = 12.0
+		flame_fx.lifetime = 0.6
+		flame_fx.scale_amount_min = 0.12   # lingue sottili vicino alla chela, non una palla bianca
+		flame_fx.scale_amount_max = 0.3
+		var grow := Curve.new()
+		grow.add_point(Vector2(0, 0.3))
+		grow.add_point(Vector2(1, 1.3))
+		flame_fx.scale_amount_curve = grow
+		flame_fx.color_ramp = _jet_ramp()
+		flame_fx.emitting = false
+		add_child(flame_fx)   # nel mondo, non figlio della camera: riposizionato ogni passo
+	# bocca del getto: davanti e a destra della vista, orientata dove si guarda
+	var cb := cam.global_transform.basis
+	flame_fx.global_position = cam.global_position - cb.z * 1.1 + cb.x * 0.22 - cb.y * 0.2
+	flame_fx.global_basis = cb
+	flame_fx.emitting = firing
+	flame_tick -= dt
+	if not firing:
+		return
+	flame_left -= dt
+	if flame_tick > 0.0:
+		return
+	flame_tick = 0.25
+	sfx.play("explode", -16.0, 1.8)
+	var from := cam.global_position
+	var fwd := -cam.global_transform.basis.z
+	for z in zombies:
+		if z["dead"]:
+			continue
+		var zp: Vector3 = (z["body"] as Node3D).global_position + Vector3(0, 1.0, 0)
+		var d := zp - from
+		if d.length() < 8.0 and fwd.angle_to(d) < 0.32 and _ray(from, zp, L_WORLD).is_empty():
+			_set_burning(z)
+			_damage(z, 6.0, false)

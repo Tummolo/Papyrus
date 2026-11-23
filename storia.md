@@ -250,7 +250,7 @@ Una figura che non si vede quasi mai, legata al collezionabile segreto e alla sc
 
 Ogni boss custodisce un sigillo, sbarra l'uscita della sua zona e ha una barra della vita a schermo con il suo **nome e titolo** e un punto debole luminoso. Ispirazione di atmosfera: *Resident Evil 4*, *The Evil Within*.
 
-**Nota per la produzione:** nel prototipo i tre boss si chiamano ancora con i nomi provvisori (Bufalaro, Signora della Villa, Campanaro). Modelli e meccaniche restano validi e vanno rinominati e adattati come descritto qui. **[APERTO]** Lo sceneggiatore decide se i vecchi nomi sopravvivono come soprannomi in gioco ("lo chiamavano il Bufalaro").
+**Nota per la produzione [FATTO 23/11]:** in gioco i boss si chiamano Maze, Mattew e Lino. La barra mostra nome e titolo; i testi usano il nome breve. Le chiavi interne del codice restano `bufalaro`, `signora`, `campanaro`, così i vecchi salvataggi continuano a funzionare. **[APERTO]** Lo sceneggiatore decide se i vecchi nomi sopravvivono come soprannomi in gioco ("lo chiamavano il Bufalaro").
 
 ### BOSS-01 — Maze, il Soverchiatore (Bella Farnia, 1° sigillo)
 - **Aspetto:** un bracciante colossale e gonfio, alto il doppio di un uomo, con un forcone piantato nella schiena come una pinna. Il prototipo ha questo modello.
@@ -266,14 +266,13 @@ Ogni boss custodisce un sigillo, sbarra l'uscita della sua zona e ha una barra d
 - **Ricompensa:** primo sigillo, primo gruppo di antenati, **chela-doppietta**, kit e celle.
 
 ### BOSS-02 — Mattew, l'Immondo (Colle Piuccio, 2° sigillo)
-- **Aspetto:** una figura altissima e scarna, coperta della melma delle piscine abbandonate del comprensorio, con una vestaglia da villa a brandelli. Mosche intorno e unghie lunghissime.
-  - Il prototipo ha un modello femminile (abito da sposa) da rifare.
+- **Aspetto [FATTO 23/11]:** una figura altissima e scarna, coperta della melma delle piscine abbandonate del comprensorio, con una vestaglia bordeaux da villa a brandelli. Mosche intorno alla testa e unghie lunghissime. La pelle è grigioverde e le braccia allungate.
 - **Idea:** "immondo" vuol dire sporco e contaminante. Mattew sporca tutto ciò che tocca.
-- **Mosse:**
-  - sparisce nel buio della villa e riappare vicino (prototipo);
-  - lascia **pozze immonde** che rallentano e da cui escono striscianti;
-  - uno sciame di mosche gli copre la faccia e **spegne la torcia** per qualche secondo.
-- **Punto debole:** il volto, quando si avvicina. Il fuoco brucia la melma e lo rende vulnerabile più a lungo.
+- **Mosse [FATTO 23/11]:**
+  - sparisce nel buio della villa e riappare alle tue spalle;
+  - dove spariva lascia una **pozza di melma** (2,6 m, per 10 s) che dimezza la velocità e da cui esce uno strisciante (massimo 2 alla volta);
+  - una volta su due, quando riappare, lo sciame di mosche **spegne la torcia** per 3 s.
+- **Punto debole [FATTO 23/11]:** il volto, quando si avvicina. Mentre brucia (molotov o lanciafiamme) prende il danno pieno invece del 60%.
 - **Arena:** la villa (due stanze più il retro chiuso a chiave) e il giardino con la piscina verde.
 - **Ricompensa:** secondo sigillo, secondo gruppo di antenati, **chela lanciafiamme**. Il fuoco che purifica l'immondo è il motivo narrativo dello sblocco.
 
@@ -284,10 +283,11 @@ Ogni boss custodisce un sigillo, sbarra l'uscita della sua zona e ha una barra d
   - il petto squarciato con costole e brace al posto del cuore;
   - il battacchio di ferro chiodato come mazza e una catena con campanello.
 - **Idea:** "divoratore di mondi" vuol dire che il suo rintocco **mangia la realtà**. A ogni colpo la piazza perde pezzi: un portico svanisce, la nebbia inghiotte una strada.
-- **Mosse:**
-  - rintocco ad area che ferisce e respinge (prototipo: 14 danni entro 9 m);
+- **Mosse [FATTO 23/11]:**
+  - rintocco ad area che ferisce e respinge (14 danni entro 9 m);
   - richiama zombie;
-  - fase 2: la bocca della campana **aspira** Aniele verso di sé e divora gli zombie dell'orda per curarsi. Bisogna tenerlo lontano dai propri morti.
+  - **sotto metà vita** il rintocco **aspira** Aniele verso di sé (entro 16 m; 10 danni entro 9 m) e Lino **divora** un morto entro 7 m, recuperando 60 punti vita. Bisogna tenerlo lontano dai suoi morti;
+  - da fare: il rintocco che "mangia" pezzi della piazza (portici che svaniscono).
 - **Punto debole:** il cuore di brace nel petto.
 - **Arena:** la Piazza del Comune ai piedi della Torre, dopo l'orda.
 - **Ricompensa:** terzo sigillo, fine della prigione, epilogo.
@@ -378,15 +378,15 @@ Abbattere le élite lascia **frammenti di sigillo**: tre frammenti sbloccano la 
 | Shift | Correre | [FATTO] |
 | Clic sinistro | Sparare con la modalità attiva della chela | [FATTO] solo bolle |
 | Clic destro | Pugno sinistro (o colpo di bottiglia rotta) | [FATTO] pugno |
-| **Rotella del mouse** | Cambiare modalità della chela tra quelle sbloccate | [NUOVO DESIGN] |
-| **1 / 2 / 3** | Bolle / doppietta / lanciafiamme | [NUOVO DESIGN] |
+| **Rotella del mouse** | Cambiare modalità della chela tra quelle sbloccate | [FATTO] |
+| **1 / 2 / 3** | Bolle / doppietta / lanciafiamme | [FATTO] |
 | **Q** | Magia delle carte (tenere premuto per mirare, rilasciare per lanciare) | [NUOVO DESIGN] |
 | **C** | Creare una molotov | [FATTO] |
 | **G** | Lanciare una molotov | [FATTO] |
 | E | Interagire: porte, mobili, appunti, oggetti delle sfide | [FATTO] |
 | F | Guardare la chela da vicino | [FATTO] |
 | T | Torcia | [FATTO] |
-| Spazio | Saltare (SYS-MOVE-01); nei filmati, saltarli | Filmati [FATTO], salto da fare |
+| Spazio | Saltare (SYS-MOVE-01); nei filmati, saltarli | [FATTO] |
 | Esc | Pausa, mappa, salvataggio, qualità | [FATTO] |
 
 ## 11. Chela, armi e combattimento
@@ -402,9 +402,18 @@ La chela cambia forma ma **resta sempre una chela**. Il cambio dura 0,4 s: la ch
 
 | Tasto | Modalità | Aspetto | Funzionamento | Munizioni | Sblocco |
 |---|---|---|---|---|---|
-| 1 | **Chela a bolle di cavitazione** | Quella di sempre: rosso e arancio, vene verdi, bagliore azzurro tra le pinze | Colpo singolo a distanza, preciso; testa = 62, corpo = 25 [FATTO] | Celle radioattive (bolle) | Prologo |
-| 2 | **Chela-doppietta "ammazza-lupi-mannari"** | Il guscio si scurisce fino al bruno-nero; le due pinze si allungano in **due canne di guscio** affiancate, borchie d'argento sulle giunture, vene rosse | Due colpi a rosa larga, devastanti da vicino, che sbalzano indietro; poi ricarica lunga (la chela "mastica" due cartucce) | Cartucce d'argento, nei poderi e negli armadi dei casali. Sulla scatola c'è scritto "per i lupi mannari": i vecchi ci credevano | Maze **oppure** 3 frammenti di sigillo a Bella Farnia |
-| 3 | **Chela lanciafiamme** | Il guscio è annerito e crepato, le punte incandescenti, le vene arancio; sotto il polso si gonfia una sacca, la pinza si apre a becco | Getto continuo di 6–8 m che incendia: lo stesso fuoco delle molotov, si propaga tra zombie vicini e brucia la melma di Mattew | Benzina: è la stessa risorsa delle molotov, quindi bisogna scegliere | Mattew **oppure** 3 frammenti di sigillo a Colle Piuccio |
+| 1 | **Chela a bolle di cavitazione** [FATTO] | Quella di sempre: rosso e arancio, vene verdi, bagliore azzurro tra le pinze | Colpo singolo a distanza, preciso; testa = 62, corpo = 25 [FATTO] | Celle radioattive (bolle) | Prologo |
+| 2 | **Chela-doppietta "ammazza-lupi-mannari"** [FATTO 23/11] | Il guscio si scurisce fino al bruno-nero; le due pinze si allungano in **due canne di guscio** affiancate, borchie d'argento sulle giunture, vene rosse | Due colpi a rosa larga, devastanti da vicino, che sbalzano indietro; poi ricarica lunga (la chela "mastica" due cartucce) | Cartucce d'argento, nei poderi e negli armadi dei casali. Sulla scatola c'è scritto "per i lupi mannari": i vecchi ci credevano | Maze **oppure** 3 frammenti di sigillo a Bella Farnia |
+| 3 | **Chela lanciafiamme** [FATTO 23/11] | Il guscio è annerito e crepato, le punte incandescenti, le vene arancio; sotto il polso si gonfia una sacca, la pinza si apre a becco | Getto continuo di 6–8 m che incendia: lo stesso fuoco delle molotov, si propaga tra zombie vicini e brucia la melma di Mattew | Benzina: è la stessa risorsa delle molotov, quindi bisogna scegliere | Mattew **oppure** 3 frammenti di sigillo a Colle Piuccio |
+
+**Come funziona oggi nel gioco (23/11):**
+- **Doppietta:** 9 pallettoni in un cono, 13 danni al corpo e 30 alla testa ciascuno, la metà oltre i 10 m. Sbalza indietro gli zombie comuni. Due colpi, poi ricarica di 1,6 s. Al massimo 24 cartucce; una scatola ne dà 4. Le scatole si trovano a terra, lungo i percorsi e nei mobili; battendo Maze se ne ricevono 8.
+- **Lanciafiamme:** getto fino a 8 m in un cono stretto. Incendia (come la molotov) e fa danno continuo. Una tanica di benzina dura 4 s di getto; battendo Mattew se ne ricevono 2.
+- **Cambio di forma:** dura 0,4 s; la rotella cicla tra le forme sbloccate, i tasti 1, 2 e 3 le scelgono direttamente. Una forma bloccata fa uno schiocco a vuoto.
+- **Aspetto:** la doppietta ha il guscio scuro, due canne di guscio e borchie d'argento, vene e bagliore rossi. Il lanciafiamme ha il guscio annerito con un riflesso di brace, una sacca sotto il polso, la fiammella pilota e il bagliore arancio.
+- **HUD:** il nome della forma sopra il numero (bolle; colpi in canna · cartucce; taniche).
+- Le forme sbloccate e le cartucce si salvano.
+- **Da fare:** frammenti di sigillo delle élite per sbloccare prima del boss (ENM-ELITE).
 
 **Regole:**
 - Le modalità sbloccate restano per tutta la partita e nel New Game+.
@@ -515,8 +524,8 @@ Le ricette sono **astratte**: nessuna dose, miscela o procedura riproducibile ne
 | ITM-06…09 | Involucro, carica instabile, componente sonoro, scorte mediche | Crafting | Da fare |
 | ITM-10 | Chiavi, appunti, schemi | Percorsi e storia | [FATTO] chiavi e appunti |
 | ITM-11 | Bottiglia vuota | Molotov | [FATTO] |
-| ITM-12 | Benzina | Molotov e lanciafiamme | [FATTO] per le molotov |
-| ITM-13 | Cartucce d'argento | Doppietta | Da fare |
+| ITM-12 | Benzina | Molotov e lanciafiamme | [FATTO] |
+| ITM-13 | Cartucce d'argento | Doppietta | [FATTO] |
 | ITM-14 | Bottiglia di Peroni | Arma della sinistra (rotta) | Da fare |
 | ITM-15 | Carte rare (Asso di Picche…) | Trucchi di magia nuovi | Da fare |
 | ITM-16 | Frammento di sigillo | 3 frammenti sbloccano la modalità successiva | Da fare |
@@ -613,7 +622,7 @@ Recinzioni e siepi vanno disegnate come le erbe e gli alberi, con una sola mesh 
   - automatico ogni 60 s e dopo i boss, più quello manuale dalla pausa;
   - conserva zona, posizione, salute, bolle, molotov e materiali, oggetti presi, mobili perquisiti, chiavi e fase del finale;
   - i Superstore saranno punti di salvataggio sicuri.
-- **Salto (SYS-MOVE-01) [da fare]:** Spazio fa saltare solo da terra, niente doppio salto, niente salto nei menu; superi ostacoli bassi, non muri.
+- **Salto (SYS-MOVE-01) [FATTO 23/11]:** Spazio fa saltare solo da terra, niente doppio salto, niente salto nei menu; superi ostacoli bassi, non muri.
 - **Accessibilità [da fare]:** sottotitoli, tasti rimappabili, dimensione del testo, indicatori visivi della radio, intensità della nebbia.
 
 ---
@@ -653,14 +662,14 @@ Recinzioni e siepi vanno disegnate come le erbe e gli alberi, con una sola mesh 
 ### Repository e due PC [FATTO 23/11]
 - **Repository:** `github.com/Tummolo/Papyrus`, branch `main`. Le istruzioni passo passo per lavorare su due PC sono nel `README.md` principale.
 - **Ciclo di lavoro:**
-  1. prima di lavorare, `Sincronizza (Mac).command` / `Sincronizza (Windows).bat` (pull);
-  2. per provare, `Avvia Papyrus …`;
-  3. alla fine, `Invia modifiche …` (commit + push, chiede una descrizione).
+  1. `Avvia Papyrus …` scarica da solo gli aggiornamenti dell'altro PC (pull) e apre il gioco;
+  2. alla fine, `Invia modifiche …` (commit + push, chiede una descrizione).
 - **Non viaggiano tra i PC:** `.godot/` (cache di Godot), `.godot-motore/` (Godot scaricato), `prove_risultati/`, salvataggi e impostazioni (nella cartella utente di Godot).
 - **Provato:** clone pulito, avvio con lo script (import automatico delle risorse, senza il quale il gioco non parte su un PC nuovo), modifica inviata da una copia e scaricata nell'altra.
 - **Regola per gli agenti:** fare commit e push solo quando l'autore lo chiede. Messaggi di commit in italiano.
 
 ### Prove automatiche con esito [FATTO 23/11]
+- **Schermo intero:** è il modo predefinito, così si prova il gioco come lo vede il giocatore. `MODO=finestra` usa invece la finestrella 960×540 sempre in primo piano.
 - **Come si lanciano:** `godot/tools/prova_tutto.sh` le lancia tutte, una per processo, con caffeinate, una pausa tra una prova e l'altra e un tempo massimo; `godot/tools/prova_tutto.sh morte pausa` lancia solo quelle indicate.
 - **Risultati:** in `prove_risultati/<data-ora>/`, con un log per prova, le foto e `riepilogo.txt`. Una prova con errori di script nel log è FALLITA anche se i controlli passano.
 - **Il codice:** le prove sono in `godot/scripts/suite.gd` (`--auto=suite --test=NOME`). Usano gli input veri del giocatore (tasti, clic) e controllano lo stato del gioco.
@@ -675,6 +684,8 @@ Recinzioni e siepi vanno disegnate come le erbe e gli alberi, con una sola mesh 
 | `salvataggio` | Salva, menu, Continua: zona, salute, bolle, molotov, posizione, porta aperta; il salvataggio vero non viene toccato |
 | `morte` | SEI MORTO, voce di Mauro, Ricomincia la zona |
 | `pausa` | Esc con mappa, riprendi, T torcia, sparo, pugno |
+| `chela` | Forme bloccate all'inizio; battuto Maze la doppietta (cartucce, danno, ricarica); poi il lanciafiamme (benzina, fuoco); rotella e tasti; le forme restano dopo il caricamento |
+| `salto` | Spazio fa saltare, niente doppio salto, si ricade |
 | `uscita` | Uscita chiusa con il boss vivo, aperta dopo: Bella Farnia → Colle Piuccio → Sabaudia |
 | `finale` | Orda alla Torre, boss della Torre, schermata finale |
 | `qualita` | FPS medi e minimi a Sabaudia in Bassa, Media e Alta |
@@ -736,7 +747,7 @@ Legenda: ✅ fatto e provato · 🟡 parziale o da adattare · ❌ da fare.
 | Prologo nel campo, tre momenti di tensione, lago, filmato del gambero, titolo | 🟡 | Funziona, ma segue la storia vecchia: mancano spiaggia, papiro e falso risveglio (TASK-NAR) |
 | Tre zone da OSM, nebbia, torcia, radio | ✅ | Fedeltà dei luoghi da migliorare (SYS-ATM-03) |
 | Zombie comuni (5 tipi), colpi alla testa | ✅ | IA semplice, senza navmesh |
-| Boss con barra della vita, punto debole, uscita bloccata | 🟡 | Hanno ancora i nomi e l'aspetto provvisori; vanno rinominati Maze, Mattew e Lino (TASK-BOSS) |
+| Boss Maze, Mattew, Lino: nomi, barra, mosse nuove, modello di Mattew | ✅ | 23/11; da fare la fase 2 di Maze (rotoballe) e i portici che svaniscono con Lino |
 | Interazione E, porte, mobili, appunti, chiavi, case e ville | ✅ | |
 | Audio di Mauro all'avvio e alla morte, SEI MORTO | ✅ | |
 | Mappa nella pausa | ✅ | |
@@ -751,12 +762,13 @@ Legenda: ✅ fatto e provato · 🟡 parziale o da adattare · ❌ da fare.
 | Bot di prova | ✅ | Senza tasti a caso (`monkey = false`) nelle prove dei boss |
 | Prove automatiche con esito (18 prove) | ✅ | 23/11, `tools/prova_tutto.sh` |
 | Repository GitHub e script per due PC | ✅ | 23/11; script Windows da provare |
-| Tre modalità della chela (rotella, 1/2/3) | ❌ | SYS-CLAW-03 |
+| Tre modalità della chela (rotella, 1/2/3) | ✅ | 23/11, SYS-CLAW-03 |
 | Élite e frammenti di sigillo | ❌ | ENM-ELITE |
 | Magia delle carte | ❌ | SYS-MAGIC-01 |
 | Conad Superstore e sfide a tempo | ❌ | INT-01, INT-02, SYS-CHAL-01 |
 | Easter egg, vasi distruggibili, modalità speedrun | ❌ | EGG-01, SYS-SPEED-01 |
-| Salto con Spazio | ❌ | SYS-MOVE-01 |
+| Salto con Spazio | ✅ | 23/11 |
+| Risoluzione 3D limitata a schermo intero | ✅ | 23/11: 1280 / 1600 / 1920 px a Bassa / Media / Alta, l'HUD resta nitido |
 | Inventario a slot, banchi di lavoro, altri ordigni | ❌ | SYS-INV-01, SYS-CRAFT-01 |
 | IA a rumore e navmesh | ❌ | SYS-AI-01 |
 | Sottotitoli e tasti rimappabili | ❌ | |
@@ -805,12 +817,12 @@ Legenda: ✅ fatto e provato · 🟡 parziale o da adattare · ❌ da fare.
 
 | Priorità | ID | Lavoro | Fatto quando… |
 |---|---|---|---|
-| ✅ | TASK-GIT | Fatto il 23/11: repository, `.gitignore`, `.gitattributes`, script Sincronizza e Invia | Clone, avvio, invio e scaricamento provati |
+| ✅ | TASK-GIT | Fatto il 23/11: repository, `.gitignore`, `.gitattributes`, Avvia (con pull) e Invia | Clone, avvio, invio e scaricamento provati |
 | P0 | TASK-WIN | Provare `Avvia Papyrus (Windows).bat` su un PC Windows | Su un PC senza Godot scarica, avvia e mostra lo splash |
-| P0 | TASK-BOSS | Rinominare i boss: Maze il Soverchiatore, Mattew l'Immondo, Lino il Divoratore di Mondi (nomi in `creatures.gd`, testi in `main.gd`); rifare il modello di Mattew; aggiungere le fasi 2 | La barra e il titolo d'ingresso mostrano i nomi nuovi; nessun testo cita più i vecchi nomi, salvo scelta contraria dello sceneggiatore |
-| P0 | TASK-CLAW | Tre modalità della chela: rotella e 1/2/3, sblocco dopo Maze e Mattew, munizioni (cartucce, benzina), aspetto diverso in `viewmodel.gd`, suoni | Il bot cambia modalità e uccide con tutte e tre; le modalità sbloccate restano dopo il caricamento |
+| ✅ | TASK-BOSS (fatto 23/11, restano le fasi 2) | Rinominare i boss: Maze il Soverchiatore, Mattew l'Immondo, Lino il Divoratore di Mondi (nomi in `creatures.gd`, testi in `main.gd`); rifare il modello di Mattew; aggiungere le fasi 2 | La barra e il titolo d'ingresso mostrano i nomi nuovi; nessun testo cita più i vecchi nomi, salvo scelta contraria dello sceneggiatore |
+| ✅ | TASK-CLAW (fatto 23/11) | Tre modalità della chela: rotella e 1/2/3, sblocco dopo Maze e Mattew, munizioni (cartucce, benzina), aspetto diverso in `viewmodel.gd`, suoni | Il bot cambia modalità e uccide con tutte e tre; le modalità sbloccate restano dopo il caricamento |
 | P0 | TASK-NAR | Prologo 1.2: spiaggia, papiro, svenimento, falso risveglio con la chela, frattura verso il campo; rimontare il filmato del lago | La chela si usa prima del lago; nessun testo dice che il gambero è la vera origine |
-| P0 | TASK-MOVE | Salto con Spazio | Un solo salto da terra; niente salto nei menu |
+| ✅ | TASK-MOVE | Salto con Spazio (fatto 23/11) | Prova `salto` |
 | P1 | TASK-CONAD | Zona "conad_superstore" da OSM (centro 41.30005, 13.04022, mezzo lato di circa 250 m), interno procedurale del supermercato, Ricordi, sfide CHAL-01…03 con timer e premi | Le tre sfide si completano in tempo e fuori tempo; i premi si salvano |
 | P1 | TASK-MAGIC | Magia delle carte: concentrazione, quattro trucchi, animazione della sinistra | La spinta respinge un gruppo; la carta scelta fa +50% di danno su un boss |
 | P1 | TASK-ELITE | Tre élite e frammenti di sigillo | Tre frammenti sbloccano la modalità prima del boss |
@@ -856,6 +868,13 @@ Legenda: ✅ fatto e provato · 🟡 parziale o da adattare · ❌ da fare.
   - **Corretti nel gioco:** la freccia andava in linea d'aria quando la strada più vicina era "dietro"; ora va dritta solo con l'obiettivo entro 60 m e in vista.
   - **Corretti nelle prove:** la seconda pressione di T troppo ravvicinata; le lambda di GDScript che non aggiornano le variabili locali.
 - **23/11, Bufalaro/Maze reso costante:** prima la carica da 30 o colpiva o no, e il giocatore finiva a 40 o a 100. Ora ci sono la carica annunciata da 22 e il colpo a terra da 12. In 5 combattimenti su 5 il bot finisce a 52 di salute, in 39–41 s.
+- **23/11, schermo intero e chela:**
+  - **Prestazioni:** a schermo intero (2880×1800) il gioco scendeva a 1–7 FPS col fuoco, e i tasti premuti brevemente si perdevano. Ora la risoluzione 3D è limitata: a Sabaudia 30 FPS a Bassa, 21 a Media e 16 ad Alta (Mac in uso).
+  - **Fiamme:** comparivano nere nei primi istanti, quelle attaccate al corpo dello zombie sempre. Le cause erano la texture generata in differita e le particelle figlie del corpo. Ora le fiamme stanno nel mondo, hanno la texture pronta e una pre-simulazione di 0,8 s.
+  - **Rotella:** la gestisce `_input`, così l'interfaccia non può intercettarla.
+  - **Bot a FPS bassi:** correggeva la mira a ogni passo di fisica e oscillava, morendo contro tutti i boss. Ora corregge una volta per fotogramma.
+  - **Boss a schermo intero:** Maze in 46 s con il giocatore a 52; Mattew in 48 s a 28 (più duro, per la melma e le mosche); Lino in 55 s a 52.
+  - **Serie completa a schermo intero:** 20 prove su 20 OK (i tre boss dopo la correzione del bot).
 - **Non ancora provato dal bot:** una partita intera dall'inizio alla fine; la strada con la chiave fino al boss di Colle Piuccio.
 
 ## 26. Archivio del primo prototipo [PROTOTIPO]

@@ -40,13 +40,12 @@ Gli script cercano Godot 4.7; se non c'è lo **scaricano da soli una volta** in 
 
 | Momento | Mac | Windows |
 |---|---|---|
-| **Prima di iniziare**: scarica le modifiche fatte sull'altro PC (pull) | `Sincronizza (Mac).command` | `Sincronizza (Windows).bat` |
-| Prova il gioco | `Avvia Papyrus (Mac).command` | `Avvia Papyrus (Windows).bat` |
+| **Giocare o provare**: scarica da solo le modifiche fatte sull'altro PC, poi apre il gioco | `Avvia Papyrus (Mac).command` | `Avvia Papyrus (Windows).bat` |
 | **Quando hai finito**: salva e invia le modifiche (commit + push) | `Invia modifiche (Mac).command` | `Invia modifiche (Windows).bat` |
 
-**Regola d'oro:** sincronizza **prima** di lavorare e invia **appena hai finito**. Così i due PC non cambiano le stesse righe nello stesso momento.
+**Regola d'oro:** invia **appena hai finito**, così l'altro PC trova tutto al prossimo avvio.
 
-**Se esce "conflitto":** lo stesso punto di un file (spesso `storia.md`) è cambiato su tutti e due i PC.
+**Se esce "conflitto"** (lo stesso punto di un file, spesso `storia.md`, è cambiato su tutti e due i PC):
 1. Apri il file e cerca i segni `<<<<<<<`, `=======` e `>>>>>>>`.
 2. Tieni la versione giusta e cancella i segni.
 3. Lancia `git add -A`, poi `git rebase --continue`.
@@ -61,7 +60,7 @@ Gli script cercano Godot 4.7; se non c'è lo **scaricano da soli una volta** in 
 ## Struttura
 
 ```text
-Avvia / Sincronizza / Invia modifiche (Mac .command, Windows .bat)
+Avvia Papyrus / Invia modifiche (Mac .command, Windows .bat)
 storia.md        storia, design, stato, backlog, registro dei test
 Mauro.m4a        voce originale (nel gioco: godot/audio/mauro.wav)
 godot/           progetto Godot: scripts/, data/ (mappe OSM), audio/, tools/

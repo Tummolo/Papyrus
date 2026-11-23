@@ -41,6 +41,11 @@ echo "Avvio Papyrus con $("$GODOT" --version | head -n1)"
 if [[ -n "${PAPYRUS_SOLO_PROVA:-}" ]]; then
   exit 0   # usato dalle prove: trova o scarica Godot ma non apre il gioco
 fi
+# scarica gli aggiornamenti fatti sull'altro PC (se c'è git e la rete); non blocca mai l'avvio
+if command -v git >/dev/null 2>&1 && [[ -d "$DIR/.git" ]]; then
+  echo "Controllo aggiornamenti su GitHub..."
+  git -C "$DIR" pull --rebase --autostash -q 2>/dev/null || echo "(aggiornamento saltato: niente rete o modifiche in conflitto)"
+fi
 # importa le risorse nuove o cambiate (serve dopo un clone o un pull; se non c'è niente di nuovo è veloce)
 echo "Preparo le risorse..."
 "$GODOT" --headless --path "$DIR/godot" --import >/dev/null 2>&1 || true

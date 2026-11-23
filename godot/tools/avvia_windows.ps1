@@ -38,6 +38,12 @@ if (-not $Godot) {
 
 Write-Host "Avvio Papyrus con $(& $Godot --version | Select-Object -First 1)"
 if ($env:PAPYRUS_SOLO_PROVA) { exit 0 }
+# scarica gli aggiornamenti fatti sull'altro PC (se c'e' git e la rete); non blocca mai l'avvio
+if ((Get-Command git -ErrorAction SilentlyContinue) -and (Test-Path (Join-Path $Radice '.git'))) {
+    Write-Host 'Controllo aggiornamenti su GitHub...'
+    & git -C $Radice pull --rebase --autostash -q 2>$null
+    if ($LASTEXITCODE -ne 0) { Write-Host '(aggiornamento saltato: niente rete o modifiche in conflitto)' }
+}
 # importa le risorse nuove o cambiate (serve dopo un clone o un pull; se non c'e' niente di nuovo e' veloce)
 Write-Host 'Preparo le risorse...'
 $Proj = Join-Path $Radice 'godot'

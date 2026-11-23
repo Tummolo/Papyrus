@@ -24,6 +24,18 @@ void fragment() {
 	float s = w.r + w.g + w.b + w.a + 0.0001;
 	ALBEDO = (grass * w.r + soil * w.g + road * w.b + mud * w.a) / s;
 	ROUGHNESS = mix(0.95, 0.35, w.a / s);
+	// piazze lastricate (alfa 0 nella mappa): lastre di travertino 1,4 m con le fughe
+	float pav = 1.0 - texture(map_tex, muv).a;
+	if (pav > 0.01) {
+		vec2 g = wp.xz / 1.4;
+		vec2 f = abs(fract(g) - 0.5);
+		float joint = smoothstep(0.47, 0.5, max(f.x, f.y));
+		float tile = fract(sin(dot(floor(g), vec2(12.9898, 78.233))) * 43758.5453);
+		vec3 stone = mix(vec3(0.62, 0.59, 0.52), vec3(0.74, 0.7, 0.62), tile) * (0.85 + n2 * 0.25);
+		stone = mix(stone, vec3(0.3, 0.28, 0.25), joint);
+		ALBEDO = mix(ALBEDO, stone, pav);
+		ROUGHNESS = mix(ROUGHNESS, 0.7, pav);
+	}
 	NORMAL_MAP = texture(nrm_tex, wp.xz * 1.3).rgb;
 	NORMAL_MAP_DEPTH = 0.8;
 }

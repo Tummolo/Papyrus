@@ -851,7 +851,7 @@ Legenda: ✅ fatto e provato · 🟡 parziale o da adattare · ❌ da fare.
 | P1 | TASK-CONAD | Zona "conad_superstore" da OSM (centro 41.30005, 13.04022, mezzo lato di circa 250 m), interno procedurale del supermercato, Ricordi, sfide CHAL-01…03 con timer e premi | Le tre sfide si completano in tempo e fuori tempo; i premi si salvano |
 | ✅ | TASK-MAGIC | Fatto il 23/11 | Prova `magia` |
 | P1 | TASK-ELITE | Tre élite e frammenti di sigillo | Tre frammenti sbloccano la modalità prima del boss |
-| P1 | TASK-PLACE | Fedeltà dei luoghi, passi 1–2 (suolo, lotti con recinzioni) | Foto di confronto con il satellite; FPS medi al massimo -3 |
+| 🟡 | TASK-PLACE (piazza e torre fatte il 23/11; restano i lotti con siepi) | Fedeltà dei luoghi, passi 1–2 (suolo, lotti con recinzioni) | Foto di confronto con il satellite; FPS medi al massimo -3 |
 | P1 | TASK-EGG | Vasi distruggibili, diadema, scena dopo i titoli, modalità speedrun con i tempi parziali | Con il diadema la scena parte dopo i titoli; senza, no |
 | P1 | TASK-DIARY | Diario nella pausa diviso in «Fatti», «Visioni», «Antenati», con gli obiettivi dei sigilli; ogni sigillo spezzato aggiorna il diario | La cronologia del cap. 6 si ricostruisce leggendo il diario |
 | P2 | TASK-CIRCEO | Profilo del Circeo, dune e acqua costiera come motivi ricorrenti nei tre capitoli; finale sul vero arenile, diverso a vista dal falso risveglio | Il promontorio si vede da tutte e tre le zone; i due risvegli non si confondono |
@@ -978,6 +978,14 @@ Legenda: ✅ fatto e provato · 🟡 parziale o da adattare · ❌ da fare.
     - Poi la spiaggia col papiro e il titolo; un tasto salta tutto e porta al menu.
 - **23/11, suoni d'ambiente dell'autore:** i 5 audio WhatsApp sono diventati `animal1`–`animal5` (in `media/originali/` e `godot/audio/ambiente/`). Il gioco carica da solo ogni `.wav` della cartella `audio/ambiente`, quindi basta aggiungerne. Partono a caso in tutti i livelli: ogni 25–55 s e più lontani fuori dal bosco, ogni 12–28 s al Circeo, dove `forest1` resta il primo dopo 5 s.
 - **Fonti dei luoghi:** la geometria (piante degli edifici, strade, Torre Civica di 46 m, Municipio, Palazzo delle Poste, piazze pedonali) viene da OpenStreetMap. Google Maps (vista satellitare) è servito solo come riferimento visivo (cap. 17), perché i suoi termini non permettono di estrarne i dati. La torre oggi ha la pianta e l'altezza giuste ma la forma è semplice, e la piazza è ancora a prato: vedi i lavori in coda.
+- **23/11, Piazza del Comune e Torre Civica fedeli al satellite:**
+  - **Piazza:** lastricata in lastre di travertino da 1,4 m con le fughe, senza erba, nel raggio della Piazza del Comune intorno alla Torre. È un tipo di suolo nuovo nello shader del terreno.
+  - **Torre Civica:**
+    - pianta e altezza (46 m) da OSM;
+    - in cima la loggia campanaria aperta: cornice, quattro pilastri, architrave, copertura, parapetto, la campana di bronzo su una trave;
+    - un orologio su ogni lato, con le lancette ferme all'ora del bagliore.
+  - **Edifici entro 120 m:** in travertino chiaro. Quelli entro 130 m hanno portici a colonne (128 colonne, con collisione) sui lati rivolti verso la piazza.
+  - **Prove:** finale, boss e zona di Sabaudia OK.
 - **Non ancora provato dal bot:** una partita intera dall'inizio alla fine; la strada con la chiave fino al boss di Colle Piuccio.
 
 ## 26. Archivio del primo prototipo [PROTOTIPO]

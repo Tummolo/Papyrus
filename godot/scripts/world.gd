@@ -75,6 +75,8 @@ func build(id: String) -> void:
 	market_i = Market.pick(self) if src == "conad" else -1
 	for e in enter:
 		_paint_poly(PackedVector2Array(e["pts"]))
+	if id == "sabaudia" and landmark_name != "":
+		_paint(Rect2(), Vector2(landmark_pos.x, landmark_pos.z) + Vector2(-8, -12), 52.0, Color(0, 0, 0, 0))
 	map_tex = ImageTexture.create_from_image(ground_img)
 	_build_ground()
 	_build_buildings()
@@ -369,9 +371,15 @@ func _build_buildings() -> void:
 		var greenhouse := kind == "greenhouse" or (not town and kind == "yes" and fp > 380.0 and h <= 8.5)
 		var style := 1.0 if town else 0.0
 		var col: Color = (pal_town if town else pal_country)[rng.randi_range(0, (pal_town if town else pal_country).size() - 1)]
+		var near_sq := town and landmark_name != "" and _centroid(pts).distance_to(Vector2(landmark_pos.x, landmark_pos.z)) < 120.0
+		if near_sq:
+			col = Color(0.86, 0.82, 0.72).darkened(rng.randf() * 0.08)   # travertino della città di fondazione
 		if name == "Torre Civica":
 			style = 3.0
 			col = Color(0.85, 0.82, 0.75)
+			tower_pts = pts
+			h -= 9.0   # il fusto; sopra c'è la loggia campanaria (_build_civic)
+			tower_h = h
 		elif kind == "church" or kind == "townhall" or kind == "civic":
 			col = Color(0.83, 0.79, 0.71)
 		if greenhouse:
@@ -450,6 +458,168 @@ func _build_buildings() -> void:
 		var cs := CollisionShape3D.new()
 		cs.shape = shape
 		statics.add_child(cs)
+	if town and landmark_name != "":
+		_build_civic()
+
+
+var tower_pts := []
+var tower_h := 0.0
+
+
+func _centroid(pts: Array) -> Vector2:
+	var c := Vector2.ZERO
+	for p in pts:
+		c += p
+	return c / maxf(1, pts.size())
+
+
+## Sabaudia: la Torre Civica vera (loggia campanaria aperta, campana, orologi, cornici) e i portici
+## in travertino sui lati degli edifici che guardano la Piazza del Comune.
+func _build_civic() -> void:
+	var trav := Gen.mat(Color(0.86, 0.82, 0.72), 0.85)
+	var trav_dark := Gen.mat(Color(0.7, 0.66, 0.57), 0.9)
+	if tower_pts.size() >= 3:
+		var li := 0
+		var ll := 0.0
+		for i in tower_pts.size():
+			var L: float = (tower_pts[(i + 1) % tower_pts.size()] - tower_pts[i]).length()
+			if L > ll:
+				ll = L
+				li = i
+		var ax: Vector2 = (tower_pts[(li + 1) % tower_pts.size()] - tower_pts[li]).normalized()
+		var ay := Vector2(-ax.y, ax.x)
+		var mn := Vector2(1e9, 1e9)
+		var mx := Vector2(-1e9, -1e9)
+		for p in tower_pts:
+			var l := Vector2((p as Vector2).dot(ax), (p as Vector2).dot(ay))
+			mn = mn.min(l)
+			mx = mx.max(l)
+		var sz := mx - mn
+		var c := ax * (mn.x + mx.x) * 0.5 + ay * (mn.y + mx.y) * 0.5
+		var root := Node3D.new()
+		add_child(root)
+		root.position = Vector3(c.x, tower_h, c.y)
+		root.rotation.y = -atan2(ax.y, ax.x)
+		var hx := sz.x * 0.5
+		var hz := sz.y * 0.5
+		var box := func(pos: Vector3, size: Vector3, mat: Material) -> void:
+			var mi := MeshInstance3D.new()
+			var bm := BoxMesh.new()
+			bm.size = size
+			mi.mesh = bm
+			mi.material_override = mat
+			mi.position = pos
+			root.add_child(mi)
+		box.call(Vector3(0, 0.3, 0), Vector3(sz.x + 1.0, 0.6, sz.y + 1.0), trav_dark)        # cornice
+		for sx in [-1, 1]:                                                                         # pilastri della loggia
+			for sz2 in [-1, 1]:
+				box.call(Vector3(sx * (hx - 0.9), 3.9, sz2 * (hz - 0.9)), Vector3(1.8, 7.2, 1.8), trav)
+		box.call(Vector3(0, 7.9, 0), Vector3(sz.x + 0.8, 0.9, sz.y + 0.8), trav_dark)        # architrave
+		box.call(Vector3(0, 8.6, 0), Vector3(sz.x - 0.6, 0.5, sz.y - 0.6), trav)               # copertura
+		for k in 4:                                                                                # parapetto con colonnine
+			var side := Vector3([1, -1, 0, 0][k] * hx, 1.2, [0, 0, 1, -1][k] * hz)
+			var along := Vector3(0, 0, 1) if k < 2 else Vector3(1, 0, 0)
+			var span := sz.y if k < 2 else sz.x
+			box.call(side, Vector3(0.4, 0.2, 0.4) + along * (span - 3.6), trav_dark)
+		# la campana di bronzo appesa a una trave
+		box.call(Vector3(0, 7.2, 0), Vector3(sz.x - 2.4, 0.4, 0.4), Gen.mat(Color(0.25, 0.2, 0.15), 0.7))
+		var bell := MeshInstance3D.new()
+		var bc := CylinderMesh.new()
+		bc.top_radius = 0.9
+		bc.bottom_radius = 1.9
+		bc.height = 2.6
+		bell.mesh = bc
+		bell.material_override = Gen.mat(Color(0.5, 0.36, 0.16), 0.35, 0.85)
+		bell.position = Vector3(0, 5.6, 0)
+		root.add_child(bell)
+		# orologi sui quattro lati, sotto la loggia
+		var face := Gen.mat(Color(0.92, 0.9, 0.84), 0.6)
+		var iron := Gen.mat(Color(0.08, 0.08, 0.08), 0.5)
+		for k in 4:
+			var n := Vector3([1, -1, 0, 0][k], 0, [0, 0, 1, -1][k])
+			var d := (hx if k < 2 else hz) + 0.06
+			var cl := Node3D.new()
+			root.add_child(cl)
+			cl.position = n * d + Vector3(0, -3.2, 0)
+			cl.look_at_from_position(cl.position, cl.position + n, Vector3.UP)
+			var disc := CylinderMesh.new()
+			disc.top_radius = 1.6
+			disc.bottom_radius = 1.6
+			disc.height = 0.1
+			var dm := MeshInstance3D.new()
+			dm.mesh = disc
+			dm.material_override = face
+			dm.rotation.x = PI / 2
+			cl.add_child(dm)
+			var rim := TorusMesh.new()
+			rim.inner_radius = 1.55
+			rim.outer_radius = 1.75
+			var rmi := MeshInstance3D.new()
+			rmi.mesh = rim
+			rmi.material_override = iron
+			rmi.rotation.x = PI / 2
+			cl.add_child(rmi)
+			for hand in [[1.1, 0.15, -0.6], [0.75, 0.2, 1.9]]:   # lancette ferme all'ora del bagliore
+				var hm := MeshInstance3D.new()
+				var hb := BoxMesh.new()
+				hb.size = Vector3(0.12, hand[0], 0.05)
+				hm.mesh = hb
+				hm.material_override = iron
+				hm.rotation.z = hand[2]
+				hm.position = Vector3(-sin(hand[2]), cos(hand[2]), -0.1) * hand[0] * 0.5
+				cl.add_child(hm)
+	# portici: colonne a 3 m dalla facciata sui lati rivolti verso la piazza
+	var sq := Vector2(landmark_pos.x, landmark_pos.z)
+	var cols := []
+	for bi in data["buildings"].size():
+		var b: Dictionary = data["buildings"][bi]
+		if String(b["name"]) == "Torre Civica" or market_i == bi:
+			continue
+		var pts := []
+		for p in b["p"]:
+			pts.append(_v2(p))
+		var cc := _centroid(pts)
+		if cc.distance_to(sq) > 130.0 or float(b["h"]) < 6.0:
+			continue
+		for i in pts.size():
+			var a: Vector2 = pts[i]
+			var e: Vector2 = pts[(i + 1) % pts.size()]
+			var L := a.distance_to(e)
+			if L < 9.0:
+				continue
+			var dir := (e - a) / L
+			var nrm := Vector2(dir.y, -dir.x)
+			if nrm.dot((a + e) * 0.5 - cc) < 0.0:
+				nrm = -nrm
+			if nrm.dot((sq - (a + e) * 0.5).normalized()) < 0.35:
+				continue
+			var n := int(L / 3.6)
+			for k in n + 1:
+				var p := a.lerp(e, (k + 0.5) / (n + 1)) + nrm * 3.0
+				cols.append(Vector3(p.x, 0, p.y))
+				var cs := CollisionShape3D.new()
+				var bs := BoxShape3D.new()
+				bs.size = Vector3(0.6, 4.6, 0.6)
+				cs.shape = bs
+				cs.position = Vector3(p.x, 2.3, p.y)
+				statics.add_child(cs)
+			# copertura del portico
+			var slab := MeshInstance3D.new()
+			var sb := BoxMesh.new()
+			sb.size = Vector3(L, 0.5, 3.4)
+			slab.mesh = sb
+			slab.material_override = trav_dark
+			var mid := (a + e) * 0.5 + nrm * 1.6
+			slab.position = Vector3(mid.x, 4.85, mid.y)
+			slab.rotation.y = -atan2(dir.y, dir.x)
+			add_child(slab)
+	if cols.size() > 0:
+		var cm := BoxMesh.new()
+		cm.size = Vector3(0.6, 4.6, 0.6)
+		var xf := []
+		for p in cols:
+			xf.append(Transform3D(Basis(), p + Vector3(0, 2.3, 0)))
+		_multimesh(cm, trav, xf, true)
 
 
 func _gable_roof(pts: Array, h: float, tiles: SurfaceTool, walls: SurfaceTool, col: Color, seed: float, faces: PackedVector3Array) -> void:

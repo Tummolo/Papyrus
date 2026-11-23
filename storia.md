@@ -805,6 +805,7 @@ Legenda: ✅ fatto e provato · 🟡 parziale o da adattare · ❌ da fare.
 - **23/11, molotov:** 3 molotov sul Bufalaro lo portano da 650 a circa 460 HP in 12 s. Il primo fuoco causa un piccolo scatto.
 - **23/11, HUD:** resta solo la barra della vita.
 - **23/11, splash e script di avvio:** splash fotografato a 10, 23 e 28 s (didascalia, geroglifici accesi, titolo), 60 FPS. Lo script Mac funziona con Godot installato e con il download forzato; quello Windows non è provato.
+- **23/11, repository GitHub:** clone pulito, avvio con lo script (import automatico delle risorse), modifica, invio e scaricamento sull'altra copia provati con gli script Mac.
 - **Non ancora provato dal bot:** una partita intera dall'inizio alla fine; la strada con la chiave fino al boss di Colle Piuccio.
 
 ## 26. Archivio del primo prototipo [PROTOTIPO]

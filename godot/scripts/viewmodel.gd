@@ -479,6 +479,31 @@ func set_mode(m: int) -> void:
 
 
 func _build_extras() -> void:
+	# modelli Blender (godot/tools/blender/chela_extra.py), se ci sono: metallo arrugginito, cartucce, bombola, tubi
+	var g_mesh := _glb("doppietta")
+	var f_mesh := _glb("lanciafiamme")
+	if g_mesh != null and f_mesh != null:
+		var metal := StandardMaterial3D.new()
+		metal.vertex_color_use_as_albedo = true
+		metal.vertex_color_is_srgb = false   # colori glTF lineari
+		metal.metallic = 0.55
+		metal.roughness = 0.5
+		metal.normal_enabled = true
+		metal.normal_texture = Gen.noise_tex(0.12, 128, true, null, 3, 41, 2.0)
+		metal.normal_scale = 0.35
+		var gun_b := Node3D.new()
+		claw["prop"].add_child(gun_b)
+		_mi(gun_b, g_mesh, metal)
+		extras["gun"] = gun_b
+		var flame_b := Node3D.new()
+		claw["prop"].add_child(flame_b)
+		_mi(flame_b, f_mesh, metal)
+		var pilot_b := SphereMesh.new()
+		pilot_b.radius = 0.01
+		pilot_b.height = 0.02
+		_mi(flame_b, pilot_b, Gen.glow(Color(1.0, 0.5, 0.1), 4.0), Vector3(0, 0.03, -0.445))
+		extras["flame"] = flame_b
+		return
 	# doppietta: due canne di guscio scuro lungo le pinze, borchie d'argento
 	var gun := Node3D.new()
 	claw["prop"].add_child(gun)

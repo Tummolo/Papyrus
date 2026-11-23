@@ -49,6 +49,24 @@ def load(name, pos, parent=None, rot=None):
 c = load("carpo", G(0, 0, -0.03))
 p = load("propodo", G(0, 0, -0.128), c)
 d = load("dattilo", G(0, 0.05, -0.19), p, rot=(open_a, 0, 0))
+extra = args[2] if len(args) > 2 else ""
+if extra:
+    # pezzi meccanici della forma 2 o 3, montati sul propodo
+    met = bpy.data.materials.new("metallo")
+    met.use_nodes = True
+    mb = met.node_tree.nodes["Principled BSDF"]
+    mvc = met.node_tree.nodes.new("ShaderNodeVertexColor")
+    met.node_tree.links.new(mvc.outputs["Color"], mb.inputs["Base Color"])
+    mb.inputs["Metallic"].default_value = 0.55
+    mb.inputs["Roughness"].default_value = 0.45
+    bpy.ops.import_scene.gltf(filepath=os.path.join(D, extra + ".glb"))
+    xo = bpy.context.selected_objects[0]
+    if xo.data.color_attributes:
+        mvc.layer_name = xo.data.color_attributes[0].name
+    xo.data.materials.clear()
+    xo.data.materials.append(met)
+    xo.parent = p
+    xo.location = (0, 0, 0)
 
 cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
 bpy.context.collection.objects.link(cam)

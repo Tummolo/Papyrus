@@ -269,11 +269,10 @@ func t_prologo() -> void:
 	_release_all()
 	_check(reached, "si arriva al lago e parte il filmato")
 	_check(st["scare"] >= 3, "scattano gli spaventi del prologo (fase %d)" % st["scare"])
-	await _until(func(): return m.right_on and not m.has_claw, 6.0)
-	st["hand"] = m.right_on and not m.has_claw
-	await _wait(0.3)
-	_check(st["hand"] or (m.right_on and not m.has_claw), "nel filmato la chela torna mano per un istante")
-	await _shot("filmato_mano")
+	var st2 := {"lost": false}
+	await _until(func(): return m.cut_stage >= 8, 12.0, func(): st2["lost"] = st2["lost"] or not m.has_claw)
+	_check(not st2["lost"], "nel filmato Aniele non perde mai la chela")
+	await _shot("filmato_chela")
 	await _until(func(): return m.cut_stage >= 9, 12.0)
 	_check(m.ui.cap_l.text.contains("storia per la tua ferita"), "la voce: «Ti ho dato una storia per la tua ferita»")
 	await _shot("filmato_voce")

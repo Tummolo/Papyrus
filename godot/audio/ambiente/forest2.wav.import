@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://cy0knrwq4srie"
-path="res://.godot/imported/scharger.wav-a98b9d319ad5241da29ced2f01dd8bd2.sample"
+uid="uid://ctas8eb4yn54j"
+path="res://.godot/imported/forest2.wav-4eead0e01470f57673c04d7d9d61cac7.sample"
 
 [deps]
 
-source_file="res://audio/scharger.wav"
-dest_files=["res://.godot/imported/scharger.wav-a98b9d319ad5241da29ced2f01dd8bd2.sample"]
+source_file="res://audio/ambiente/forest2.wav"
+dest_files=["res://.godot/imported/forest2.wav-4eead0e01470f57673c04d7d9d61cac7.sample"]
 
 [params]
 

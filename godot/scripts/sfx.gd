@@ -24,12 +24,29 @@ func _ready() -> void:
 	suspense = _loop_player("suspense", -80.0)
 	boss_music = _loop_player("boss", -80.0)
 	mauro = AudioStreamPlayer.new()
-	mauro.stream = load("res://audio/mauro.wav")
+	mauro.stream = load("res://audio/voci/mauro.wav")
 	add_child(mauro)
 	scharger = AudioStreamPlayer.new()
-	scharger.stream = load("res://audio/scharger.wav")
+	scharger.stream = load("res://audio/voci/scharger.wav")
 	add_child(scharger)
 	flame = _loop_player("flame", -80.0)
+	forest = AudioStreamPlayer.new()
+	add_child(forest)
+	for n in ["forest1", "forest2"]:
+		var path := "res://audio/ambiente/%s.wav" % n
+		if ResourceLoader.exists(path):
+			forest_clips[n] = load(path)
+
+
+var forest: AudioStreamPlayer     # suoni registrati del Bosco del Circeo (audio/ambiente)
+var forest_clips := {}
+
+
+func play_forest(n: String) -> void:
+	if forest_clips.has(n) and not forest.playing:
+		forest.stream = forest_clips[n]
+		forest.volume_db = -2.0
+		forest.play()
 
 
 var scharger: AudioStreamPlayer   # la supercarica (file dell'autore)
@@ -323,6 +340,11 @@ func _build() -> void:
 	_tone(b, "sine", 55.0, 35.0, 1.7, 0.6)
 	_noise(b, 1.6, 0.5, 3000.0, 300.0, 0.0, 0.1)
 	streams["urlo"] = _wav(b)
+	b = _buf(1.6)    # urlo umano lontano (per il trailer e gli eventi)
+	_tone(b, "saw", 620.0, 900.0, 0.5, 0.3, 0.0, 0.04)
+	_tone(b, "saw", 900.0, 380.0, 1.0, 0.3, 0.5, 0.06)
+	_noise(b, 1.4, 0.25, 4500.0, 900.0, 0.0, 0.05)
+	streams["scream"] = _wav(b)
 	b = _buf(2.4)    # bomba di cavitazione
 	_tone(b, "sine", 55.0, 20.0, 2.0, 1.0)
 	_noise(b, 0.25, 1.0, 9000.0, 300.0)

@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://bgjr3mcckm331"
-path="res://.godot/imported/mauro.wav-b0abe5a1a52f540a91e55ebd297079f4.sample"
+uid="uid://cpb3oggos1cn3"
+path="res://.godot/imported/forest1.wav-089c16de8cc4bc4c0d46b6e6ac8e9aaf.sample"
 
 [deps]
 
-source_file="res://audio/mauro.wav"
-dest_files=["res://.godot/imported/mauro.wav-b0abe5a1a52f540a91e55ebd297079f4.sample"]
+source_file="res://audio/ambiente/forest1.wav"
+dest_files=["res://.godot/imported/forest1.wav-089c16de8cc4bc4c0d46b6e6ac8e9aaf.sample"]
 
 [params]
 

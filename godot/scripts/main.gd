@@ -11,6 +11,7 @@ const UI = preload("res://scripts/ui.gd")
 const Gen = preload("res://scripts/gen.gd")
 const Bot = preload("res://scripts/bot.gd")
 const Splash = preload("res://scripts/splash.gd")
+const Cine = preload("res://scripts/cinematic.gd")
 const Suite = preload("res://scripts/suite.gd")
 const Store = preload("res://scripts/superstore.gd")
 
@@ -92,7 +93,7 @@ var shot_path := ""
 var bot: Node = null
 var testing := false
 var save_path := SAVE_PATH
-var splash_node: Control = null        # avviato con --auto: niente salvataggi
+var splash_node: Node = null        # avviato con --auto: niente salvataggi
 var obj_target := Vector3.ZERO
 var bottles := 0           # molotov: bottiglie vuote, benzina, molotov pronte
 var fuel := 0
@@ -137,6 +138,8 @@ const SUPER_SHELL := 34.0
 var store: Node            # interludi al Conad: Ricordi e sfide a tempo
 var urlo_cd := 0.0         # urlo del diavolo (U)
 var amb_t := 6.0           # suoni sinistri del bosco
+var forest_t := 5.0        # prima registrazione del bosco dopo 5 s
+var forest_first := false
 var jump_req := false      # Spazio premuto: salta al prossimo passo fisico se a terra
 var was_air := false
 var obj_way := Vector3.ZERO      # prossimo punto sulle strade verso l'obiettivo
@@ -889,6 +892,8 @@ func start_zone(id: String, from_cut: bool, data = null) -> void:
 	cam.current = true
 	var sub := {"bella_farnia": "La campagna è piena di morti che camminano", "conad": "Interludio I · La spesa", "colle_piuccio": "Le vie dello zodiaco, deserte", "conad_notte": "Interludio II · Il mazzo", "circeo": "Dentro il Parco. Qualcosa ulula tra i lecci", "sabaudia": "La città di fondazione, sommersa dalla nebbia"}
 	_zone_light(id)
+	forest_t = 5.0
+	forest_first = false
 	store.setup(id)
 	ui.area(String(World.ZONES[id]["name"]), String(sub[id]))
 	if from_cut:
@@ -977,7 +982,18 @@ func win() -> void:
 
 
 ## Splash d'avvio stile trailer (prologo sul litorale), poi il menu.
+## All'avvio: cinematica sulle mappe (cinematic.gd), poi la spiaggia col papiro (splash.gd), poi il menu.
 func _splash() -> void:
+	phase = "cine"
+	_capture(false)
+	var c: Node = Cine.new()
+	splash_node = c
+	add_child(c)
+	c.finished.connect(_beach_splash)
+	c.skipped.connect(main_menu)
+
+
+func _beach_splash() -> void:
 	main_menu()
 	var layer := CanvasLayer.new()
 	layer.layer = 10
@@ -1685,6 +1701,12 @@ func _update_play(dt: float) -> void:
 		if amb_t <= 0.0:
 			amb_t = randf_range(7.0, 18.0)
 			sfx.play(["howl", "crack", "growl", "crack"][randi() % 4], randf_range(-14.0, -6.0), randf_range(0.85, 1.15))
+		# registrazioni dell'autore: forest1 5 s dopo l'arrivo, poi forest1/forest2 a caso
+		forest_t -= dt
+		if forest_t <= 0.0:
+			sfx.play_forest("forest1" if not forest_first else ["forest1", "forest2"][randi() % 2])
+			forest_first = true
+			forest_t = randf_range(12.0, 28.0)
 	autosave_t -= dt
 	if autosave_t <= 0.0:
 		autosave_t = 60.0
@@ -2188,13 +2210,6 @@ func _update_cut(dt: float) -> void:
 		var op := sin((u - 2.6) / 0.45 * PI) if u > 2.6 and u < 3.05 else 0.0
 		(sh["big"]["dactyl"] as Node3D).rotation.x = op * 0.7
 		(sh["big"]["carpus"] as Node3D).rotation.y = sin(u * 1.5) * 0.15
-	if u > 1.6 and cut_stage == 2 and has_claw:
-		# storia 1.2: la chela sanguina e per un istante torna braccio umano (è una memoria imposta)
-		has_claw = false
-		right_on = true
-		hurt_f = 0.6
-		_burst(under.global_position + Vector3(0.3, -0.3, -0.6), 40, Color(0.6, 0.02, 0.02), 1.5, 0.5, 0.8, 2)
-		ui.caption("La chela sanguina. Per un istante, al suo posto, c'è di nuovo una mano.")
 	if u > 3.0 and cut_stage < 3:
 		cut_stage = 3
 		flash_f = 1.2
@@ -2212,9 +2227,8 @@ func _update_cut(dt: float) -> void:
 		under.add_child(bubble)
 		bubble.position = Vector3(0.35, -0.25, -1.4)
 		_burst(under.global_position + Vector3(0.3, -0.25, -0.6), 60, Color(0.6, 0.02, 0.02), 2.5, 1.0, 0.9, 2)
-		right_on = false
 		hurt_f = 1.0
-		ui.caption("Il gambero pistola schiocca la chela e gli mozza la mano!")
+		ui.caption("Il gambero pistola schiocca la sua chela contro Aniele!")
 	if bubble and is_instance_valid(bubble):
 		var k := u - 3.0
 		bubble.scale = Vector3.ONE * (0.05 + k * 1.6)
@@ -2231,7 +2245,7 @@ func _update_cut(dt: float) -> void:
 	if u > 5.45 and cut_stage < 6 and sh.has("head"):
 		cut_stage = 6
 		sfx.play("headshot")
-		ui.caption("Gli mozza la testa.")
+		ui.caption("Con la chela, gli stacca la testa.")
 		var hd: Node3D = sh["head"]
 		var wp := hd.global_position
 		hd.get_parent().remove_child(hd)
@@ -2246,7 +2260,7 @@ func _update_cut(dt: float) -> void:
 		hd2.rotation += Vector3(4, 0, 3) * dt
 	if u > 7.0 and cut_stage < 7:
 		cut_stage = 7
-		ui.caption("Poi stacca la chela gigante e se la innesta al posto della mano.")
+		ui.caption("La chela del gambero si scioglie nella luce verde. Quella di Aniele la beve, e diventa più forte.")
 	if u > 7.4 and cut_stage < 8 and sh.has("big"):
 		var k2 := clampf((u - 7.4) / 1.1, 0.0, 1.0)
 		var bg: Node3D = sh["big"]["g"]

@@ -966,6 +966,16 @@ Legenda: ✅ fatto e provato · 🟡 parziale o da adattare · ❌ da fare.
   - **U, urlo del diavolo:** stordisce per 4 s bestie e morti entro 14 m; i boss esitano. Ricarica di 12 s.
   - **Provato:** le tre zone si caricano e il passaggio tra le zone funziona. **Non provato:** le sfide giocate dal bot, il bilanciamento delle bestie, la serie completa.
 - **Da fare (richiesta del 23/11):** zombie intermedi e frammenti di sigillo; piazza lastricata e lotti con siepi; diario e diadema; inventario e salvataggi su più slot.
+- **23/11, media, filmato del lago, cinematica d'apertura:**
+  - **Cartelle dei media:**
+    - `media/originali/`: i file dell'autore (Mauro, scharger, forest1, forest2);
+    - `godot/audio/voci/` e `godot/audio/ambiente/`: le versioni WAV usate dal gioco.
+  - **Bosco del Circeo:** `forest1` parte 5 s dopo l'arrivo, poi `forest1` e `forest2` si alternano a caso ogni 12–28 s, sopra i rumori sintetici.
+  - **Filmato del lago:** su richiesta dell'autore Aniele non perde mai la chela (prima per un istante tornava mano). Il gambero lo colpisce, lui gli stacca la testa con la chela, e la chela del gambero si scioglie nella luce verde rafforzando la sua. **[CANONE aggiornato]**
+  - **Cinematica d'apertura** (`scripts/cinematic.gd`): trailer di circa 30 s sulle mappe vere.
+    - Scene: Sabaudia dall'alto intorno alla Torre, volo su Bella Farnia verso il lago, tetti di Colle Piuccio, sentiero nel Bosco del Circeo, Conad di notte.
+    - Ogni scena ha titolo, didascalia, musica di suspense, gemiti, urla, ululati, radio e campana; dissolvenze in nero tra una scena e l'altra.
+    - Poi la spiaggia col papiro e il titolo; un tasto salta tutto e porta al menu.
 - **Non ancora provato dal bot:** una partita intera dall'inizio alla fine; la strada con la chiave fino al boss di Colle Piuccio.
 
 ## 26. Archivio del primo prototipo [PROTOTIPO]

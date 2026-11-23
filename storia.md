@@ -925,6 +925,18 @@ Legenda: ✅ fatto e provato · 🟡 parziale o da adattare · ❌ da fare.
   - **Trucco:** al clic otto carte si staccano, orbitano intorno alla mano sinistra girando su se stesse e rientrano.
   - **V, senza carte:** fendente con la bottiglia di Peroni rotta (vetro ambrato, etichetta, schegge): 32 danni entro 2,3 m, spinta e sangue.
   - **Prove:** `magia` e `bottiglia` OK.
+- **23/11, vestiti veri e volti:**
+  - **Vestiti:** pacchetti CC0 di MakeHuman (sistema, camicie, pantaloni, scarpe), installati nella cartella utente di MPFB e non nel repository; vanno riscaricati su un altro PC per rigenerare i modelli.
+    - contadino e Maze: tuta da lavoro e stivali;
+    - annegato: maglione da pescatore e pantaloni di lana;
+    - corridore: maglietta, pantaloni cargo e scarpe;
+    - Mattew: maglione bordeaux;
+    - ovunque: colore preso dalle texture dei capi, poi sporco e sangue.
+  - **Volti:** orbite scure e insanguinate, occhi lattiginosi, bocca aperta e nera, sangue colato dal mento.
+  - **Mattew:** tolti tonaca e sfere di melma vecchie; la melma è dipinta sul corpo; restano unghie e mosche.
+  - **Altezza:** i corpi MPFB vengono riportati ad altezza umana prima della scala del boss. Prima Mattew era alto 3,7 m e la testa usciva dall'inquadratura.
+  - **Prove:** serie completa 22 su 22 OK; 57 / 45 / 43 FPS a Bassa / Media / Alta (finestra).
+  - **Ancora da fare:** texture cotte per la mano (oggi ha colori nei vertici e rilievo procedurale).
 - **Non ancora provato dal bot:** una partita intera dall'inizio alla fine; la strada con la chiave fino al boss di Colle Piuccio.
 
 ## 26. Archivio del primo prototipo [PROTOTIPO]

@@ -23,6 +23,90 @@ TIPI = {
     "campanaro":  ({"gender": 1.0, "age": 0.6, "muscle": 0.8, "weight": 0.6, "height": 1.0}, 9000, (0.4, 0.42, 0.42), (0.07, 0.065, 0.06), (0.12, 0.1, 0.1)),
 }
 
+# vestiti veri dai pacchetti CC0 di MakeHuman (in ~/Library/.../mpfb/data/clothes), con una tinta (moltiplicatore)
+UDATA = os.path.expanduser("~/Library/Application Support/Blender/4.5/extensions/.user/blender_org/mpfb/data/clothes")
+VESTITI = {
+    "contadino": (["male_worksuit01", "culturalibre_male_boots"], (0.75, 0.7, 0.6)),
+    "annegato": (["toigo_fisherman_sweater", "toigo_wool_pants"], (0.55, 0.62, 0.6)),
+    "corridore": (["elvs_crude_t-shirt_male", "cortu_cargo_pants", "shoes01"], (0.8, 0.8, 0.85)),
+    "gonfio": (["male_worksuit01"], (0.6, 0.65, 0.5)),
+    "bufalaro": (["male_worksuit01", "culturalibre_male_boots"], (0.65, 0.6, 0.5)),
+    "signora": (["toigo_fisherman_sweater", "toigo_wool_pants"], (0.75, 0.25, 0.22)),   # vestaglia bordeaux
+    "campanaro": ([], (1, 1, 1)),   # la tonaca è un accessorio del gioco
+}
+
+
+def add_clothes(body, tipo):
+    """Aggiunge i vestiti a MPFB e ne ricava i colori dalle loro texture (sporcati). Ritorna gli oggetti."""
+    names, tint = VESTITI.get(tipo, ([], (1, 1, 1)))
+    out = []
+    for n in names:
+        f = os.path.join(UDATA, n, n + ".mhclo")
+        if not os.path.exists(f):
+            print("manca il vestito", n)
+            continue
+        before = set(bpy.context.scene.objects)
+        HumanService.add_mhclo_asset(f, body, asset_type="Clothes", subdiv_levels=0, material_type="MAKESKIN")
+        new = [o for o in bpy.context.scene.objects if o not in before and o.type == "MESH"]
+        for ob in new:
+            texcol(ob, tint)
+            out.append(ob)
+    return out
+
+
+def texcol(ob, tint):
+    """Colore nei vertici preso dalla texture del vestito (o grigio), poi tinta, sporco, fango e sangue."""
+    import numpy as np
+    me = ob.data
+    img = None
+    for m in me.materials:
+        if m and m.use_nodes:
+            for nd in m.node_tree.nodes:
+                if nd.type == "TEX_IMAGE" and nd.image and "norm" not in nd.image.name.lower() and "_ao" not in nd.image.name.lower():
+                    img = nd.image
+                    break
+        if img:
+            break
+    px = None
+    if img and img.size[0] > 0:
+        w, h = img.size
+        px = np.empty(w * h * 4, dtype=np.float32)
+        img.pixels.foreach_get(px)
+        px = px.reshape(h, w, 4)
+    col = me.color_attributes.new("Col", "FLOAT_COLOR", "POINT")
+    me.color_attributes.active_color = col
+    uv = me.uv_layers.active.data if me.uv_layers.active else None
+    vuv = {}
+    if uv:
+        for poly in me.polygons:
+            for li in poly.loop_indices:
+                vuv[me.loops[li].vertex_index] = uv[li].uv
+    for v in me.vertices:
+        c = Vector((0.4, 0.4, 0.4))
+        if px is not None and v.index in vuv:
+            u, w2 = vuv[v.index]
+            x = int((u % 1.0) * (px.shape[1] - 1))
+            y = int((w2 % 1.0) * (px.shape[0] - 1))
+            c = Vector(px[y, x, :3].tolist())   # già lineare
+        c = Vector((c.x * tint[0], c.y * tint[1], c.z * tint[2]))
+        p = v.co
+        dirt = max(0.0, noise.noise(p * 14.0 + Vector((2, 5, 1)))) * 0.8
+        c = c.lerp(Vector((0.05, 0.035, 0.02)), min(0.7, dirt))
+        blood = max(0.0, noise.noise(p * 10.0 + Vector((9, 1, 4))) - 0.25) * 2.2
+        c = c.lerp(Vector((0.09, 0.0, 0.0)), min(0.8, blood))
+        col.data[v.index].color = (c.x, c.y, c.z, 1.0)
+
+
+def joint_center(body, group):
+    g = body.vertex_groups.get(group)
+    if g is None:
+        return None
+    pts = [v.co for v in body.data.vertices if any(e.group == g.index for e in v.groups)]
+    if not pts:
+        return None
+    return sum(pts, Vector()) / len(pts)
+
+
 PARTE = {"pelvis": "hips", "spine_01": "spine", "spine_02": "spine", "spine_03": "spine",
          "clavicle_l": "spine", "clavicle_r": "spine", "neck_01": "neck", "head": "head",
          "upperarm_l": "arm_l", "upperarm_r": "arm_r", "lowerarm_l": "fore_l", "lowerarm_r": "fore_r",
@@ -128,6 +212,9 @@ def build(tipo):
     macro.update(macro_extra)
     body = HumanService.create_human(macro_detail_dict=macro, scale=0.1)
     rig = HumanService.add_builtin_rig(body, "game_engine", import_weights=True)
+    clothes = add_clothes(body, tipo)
+    # punti del volto (cubi delle giunture di MPFB), presi prima di togliere la geometria di aiuto
+    face = {k: joint_center(body, g) for k, g in (("eye_l", "joint-l-eye"), ("eye_r", "joint-r-eye"), ("mouth", "joint-mouth"), ("jaw", "joint-jaw"))}
     bpy.context.view_layer.objects.active = body
     body.select_set(True)
     if body.data.shape_keys:
@@ -149,9 +236,15 @@ def build(tipo):
     bpy.ops.object.mode_set(mode="OBJECT")
     bpy.context.view_layer.update()
     bpy.context.view_layer.objects.active = body
-    for m in list(body.modifiers):
-        if m.type == "ARMATURE":
-            bpy.ops.object.modifier_apply(modifier=m.name)
+    for ob in [body] + clothes:
+        bpy.context.view_layer.objects.active = ob
+        for m in list(ob.modifiers):
+            if m.type in ("ARMATURE", "SUBSURF"):
+                bpy.ops.object.modifier_apply(modifier=m.name)
+        if ob.data.shape_keys:
+            bpy.ops.object.shape_key_remove(all=True, apply_mix=True)
+    bpy.context.view_layer.objects.active = body
+    # i punti del volto seguono la posa (la testa non si muove con la posa delle braccia)
     # giunture nella posa nuova
     joints = {}
     for part, bone in GIUNTURA.items():
@@ -202,8 +295,44 @@ def build(tipo):
         # bocca: piccola zona scura davanti, sotto il naso (MPFB guarda verso -Y in Blender)
         if part == "head" and abs(p.x) < 0.022 and hj.z + 0.035 < p.z < hj.z + 0.06 and p.y < hj.y - 0.08:
             c = c * 0.45
+        if tipo == "signora" and noise.noise(p * 9.0 + Vector((5, 5, 5))) > 0.15:
+            c = Vector((0.22, 0.3, 0.06)) * (0.8 + 0.4 * (noise.noise(p * 70.0) * 0.5 + 0.5))   # melma delle piscine
         cl = lin(c)
         col.data[v.index].color = (cl.x, cl.y, cl.z, 1.0)
+    # volto: orbite scure e insanguinate, occhi lattiginosi, bocca spalancata e nera, sangue colato dal mento
+    col = me.color_attributes["Col"]
+    mouth = face.get("mouth")
+    for v in me.vertices:
+        p = v.co
+        c = Vector(col.data[v.index].color[:3])
+        for k in ("eye_l", "eye_r"):
+            e = face.get(k)
+            if e is None:
+                continue
+            d = (p - e).length
+            if d < 0.028:
+                c = c.lerp(Vector((0.03, 0.0, 0.0)), min(1.0, (0.028 - d) / 0.012))   # orbita
+            if d < 0.012:
+                c = Vector((0.55, 0.55, 0.48))   # occhio lattiginoso
+        if mouth is not None:
+            dm = Vector(((p.x - mouth.x) / 0.03, (p.z - mouth.z) / 0.018, 0)).length
+            if dm < 1.0 and p.y < mouth.y + 0.01:
+                c = Vector((0.01, 0.0, 0.0))
+                v.co.z -= (1.0 - dm) * 0.012   # mascella che cede: bocca aperta
+            elif dm < 2.6 and p.z < mouth.z and abs(p.x - mouth.x) < 0.02 + 0.01 * noise.noise(p * 80.0):
+                c = c.lerp(Vector((0.12, 0.0, 0.0)), 0.75)   # sangue colato
+        col.data[v.index].color = (c.x, c.y, c.z, 1.0)
+    # vestiti uniti al corpo: le ossa (gruppi di vertici) hanno gli stessi nomi
+    if clothes:
+        bpy.ops.object.select_all(action="DESELECT")
+        for ob in clothes:
+            for m in list(ob.modifiers):
+                ob.modifiers.remove(m)
+            ob.select_set(True)
+        body.select_set(True)
+        bpy.context.view_layer.objects.active = body
+        bpy.ops.object.join()
+        me = body.data
     # copia ad alta definizione con rughe e pori, per le texture
     hi = body.copy()
     hi.data = body.data.copy()

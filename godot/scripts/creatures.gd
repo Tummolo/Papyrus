@@ -204,22 +204,24 @@ static func build_zombie(kind: String, seed_: int) -> Dictionary:
 			neck.rotation.x = -0.25
 			for a in arms:
 				(a as Node3D).scale = Vector3(0.9, 1.5, 0.9)
+			var real_body := not _mpfb_data(kind).is_empty()   # col corpo MPFB vestaglia e melma sono già sul modello
 			var robe := CylinderMesh.new()
 			robe.top_radius = 0.2
 			robe.bottom_radius = 0.33
 			robe.height = 0.7
 			robe.radial_segments = 9
-			_part(hips, robe, shirt, Vector3(0, -0.28, 0))
-			for k in 10:
+			if not real_body:
+				_part(hips, robe, shirt, Vector3(0, -0.28, 0))
+			for k in (0 if real_body else 10):
 				var a := TAU * k / 10.0 + rng.randf_range(-0.15, 0.15)
 				var st := BoxMesh.new()
 				st.size = Vector3(0.12, rng.randf_range(0.15, 0.4), 0.02)
 				_part(hips, st, shirt, Vector3(sin(a) * 0.35, -0.7, cos(a) * 0.35), Vector3.ONE, Vector3(rng.randf_range(-0.3, 0.3), a, rng.randf_range(-0.2, 0.2)))
 			# melma: chiazze lucide su testa, spalle e petto, gocce che colano
-			for i in 9:
+			for i in (0 if real_body else 9):
 				var where: Node3D = [head, chest, chest, spine, hips][i % 5]
 				_part(where, sm, slime, Vector3(rng.randf_range(-0.12, 0.12), rng.randf_range(-0.05, 0.12), rng.randf_range(-0.12, 0.12)), Vector3.ONE * rng.randf_range(0.5, 0.95))
-			for i in 7:
+			for i in (0 if real_body else 7):
 				var drip := CapsuleMesh.new()
 				drip.radius = 0.012
 				drip.height = rng.randf_range(0.08, 0.22)
@@ -552,7 +554,11 @@ static func _use_mpfb_body(kind: String, root: Node3D, hips: Node3D, spine: Node
 		return
 	for n in root.find_children("*", "MeshInstance3D", true, false):
 		(n as MeshInstance3D).visible = false   # le capsule del corpo
-	var J: Dictionary = d["joints"]
+	# altezza umana normale (testa a ~1,62 m): la grandezza dei boss la decide già TYPES.scale
+	var k := 1.62 / maxf(0.5, (d["joints"]["head"] as Vector3).y)
+	var J := {}
+	for nm in d["joints"]:
+		J[nm] = (d["joints"][nm] as Vector3) * k
 	hips.position = J["hips"]
 	spine.position = J["spine"] - J["hips"]
 	var chest_w: Vector3 = Vector3(0, (J["arm_l"] as Vector3).y, (J["arm_l"] as Vector3).z)
@@ -581,5 +587,6 @@ static func _use_mpfb_body(kind: String, root: Node3D, hips: Node3D, spine: Node
 		var mi := MeshInstance3D.new()
 		mi.mesh = d["parts"][nm]
 		mi.material_override = d["mat"] if d.get("mat") != null else _mpfb_mat
+		mi.scale = Vector3.ONE * k
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if TYPES[kind].has("name") else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		(where[nm] as Node3D).add_child(mi)

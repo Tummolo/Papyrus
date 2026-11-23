@@ -1681,11 +1681,35 @@ func _boss_special(z: Dictionary, to_p: Vector3, dist: float, dt: float) -> bool
 		z["special_t"] -= dt
 		match z["kind"]:
 			"bufalaro":
-				# carica a testa bassa
-				if dist < 2.4 and not z.get("bit", true):
-					z["bit"] = true
-					_hurt(30.0)
-					player.velocity += to_p.normalized() * 9.0
+				var mv: String = z.get("move", "")
+				if mv == "wind":
+					# scalpita prima della carica: si vede arrivare
+					body.velocity = Vector3.ZERO
+					if z["special_t"] <= 0.0:
+						z["move"] = "charge"
+						z["special_t"] = 1.3
+						z["chg_hit"] = false
+						body.velocity = to_p.normalized() * 10.0
+						sfx.play("roar", -3.0, 1.2)
+				elif mv == "charge":
+					# carica a testa bassa: corregge un po' la mira all'inizio, poi va dritto
+					if z["special_t"] > 0.95:
+						body.velocity = body.velocity.lerp(to_p.normalized() * 10.0, minf(1.0, dt * 3.0))
+					if dist < 2.4 and not z["chg_hit"]:
+						z["chg_hit"] = true
+						_hurt(22.0)
+						player.velocity += to_p.normalized() * 9.0
+				elif mv == "slam_wind":
+					body.velocity = Vector3.ZERO
+					if z["special_t"] <= 0.0:
+						# colpo a terra: onda d'urto che non si schiva restando vicino
+						z["move"] = ""
+						sfx.play("explode", -4.0, 0.6)
+						shake = maxf(shake, 0.7)
+						_burst(body.global_position + Vector3(0, 0.2, 0), 40, Color(0.35, 0.3, 0.22), 6.0, 9.0, 0.8, 1)
+						if dist < 7.0:
+							_hurt(12.0)
+							player.velocity += to_p.normalized() * 6.0
 				return true
 			"signora":
 				# sparita nel buio: riappare alle spalle
@@ -1702,11 +1726,19 @@ func _boss_special(z: Dictionary, to_p: Vector3, dist: float, dt: float) -> bool
 	z["boss_t"] = randf_range(4.0, 6.5)
 	match z["kind"]:
 		"bufalaro":
-			if dist > 3.5 and dist < 22.0:
-				z["special_t"] = 1.4
-				z["bit"] = false
-				body.velocity = to_p.normalized() * 10.0
-				sfx.play("roar", -3.0, 1.2)
+			# danni più piccoli ma regolari, annunciati; sotto metà vita attacca più spesso
+			var rage: bool = z["hp"] < float(Creatures.TYPES["bufalaro"]["hp"]) * 0.5
+			z["boss_t"] = randf_range(2.8, 4.0) if rage else randf_range(3.8, 5.2)
+			if dist < 8.0:
+				z["move"] = "slam_wind"
+				z["special_t"] = 0.7
+				sfx.play("hit", -2.0, 0.5)
+				_burst(body.global_position + Vector3(0, 0.1, 0), 12, Color(0.35, 0.3, 0.22), 2.0, 6.0, 0.6, 1)
+				return true
+			elif dist < 24.0:
+				z["move"] = "wind"
+				z["special_t"] = 0.5
+				sfx.play("roar", -8.0, 0.7)
 				return true
 		"signora":
 			z["special_t"] = 1.6

@@ -255,10 +255,12 @@ Ogni boss custodisce un sigillo, sbarra l'uscita della sua zona e ha una barra d
 ### BOSS-01 — Maze, il Soverchiatore (Bella Farnia, 1° sigillo)
 - **Aspetto:** un bracciante colossale e gonfio, alto il doppio di un uomo, con un forcone piantato nella schiena come una pinna. Il prototipo ha questo modello.
 - **Idea:** "soverchiare" vuol dire sopraffare con la massa. Maze non insegue: **travolge**.
-- **Mosse:**
-  - carica a testa bassa (prototipo: ogni 4–6 s a 10 m/s);
-  - colpo a terra che fa tremare il suolo;
-  - fase 2: strappa le rotoballe e le scaglia; schiaccia le recinzioni dei lotti, aprendo nuovi percorsi.
+- **Mosse [FATTO 23/11, danni piccoli ma regolari, sempre annunciati]:**
+  - **carica:** scalpita e ruggisce per 0,5 s, poi carica a 10 m/s correggendo un po' la direzione all'inizio; 22 danni se ti prende;
+  - **colpo a terra** (entro 8 m): si ferma e alza la polvere per 0,7 s, poi un'onda d'urto fa 12 danni e spinge via entro 7 m;
+  - **sotto metà vita** attacca più spesso (ogni 2,8–4 s invece di 3,8–5,2);
+  - il colpo ravvicinato normale resta (28);
+  - fase 2 [da fare]: strappa le rotoballe e le scaglia; schiaccia le recinzioni dei lotti, aprendo nuovi percorsi.
 - **Punto debole:** la pustola verde sulla schiena e la testa. Si colpisce la schiena schivando la carica.
 - **Arena:** lo spiazzo vicino al lago, con le rotoballe come coperture che lui distrugge.
 - **Ricompensa:** primo sigillo, primo gruppo di antenati, **chela-doppietta**, kit e celle.
@@ -853,6 +855,7 @@ Legenda: ✅ fatto e provato · 🟡 parziale o da adattare · ❌ da fare.
   - **Prologo:** il bot correndo arriva al lago in circa 39 s e gli spaventi scattano tutti.
   - **Corretti nel gioco:** la freccia andava in linea d'aria quando la strada più vicina era "dietro"; ora va dritta solo con l'obiettivo entro 60 m e in vista.
   - **Corretti nelle prove:** la seconda pressione di T troppo ravvicinata; le lambda di GDScript che non aggiornano le variabili locali.
+- **23/11, Bufalaro/Maze reso costante:** prima la carica da 30 o colpiva o no, e il giocatore finiva a 40 o a 100. Ora ci sono la carica annunciata da 22 e il colpo a terra da 12. In 5 combattimenti su 5 il bot finisce a 52 di salute, in 39–41 s.
 - **Non ancora provato dal bot:** una partita intera dall'inizio alla fine; la strada con la chiave fino al boss di Colle Piuccio.
 
 ## 26. Archivio del primo prototipo [PROTOTIPO]

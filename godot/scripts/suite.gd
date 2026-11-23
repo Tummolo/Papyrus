@@ -341,6 +341,7 @@ func t_boss(id: String) -> void:
 	_check(st["name"], "la barra mostra il nome del boss")
 	_check(b["dead"], "il boss viene abbattuto (tempo %.0f s, salute rimasta %d, bolle %d)" % [(Time.get_ticks_msec() - t0) / 1000.0, m.hp, m.energy])
 	_check(m.phase != "dead", "il giocatore sopravvive")
+	_info("salute finale %d, bolle %d, tempo %.0f s" % [m.hp, m.energy, (Time.get_ticks_msec() - t0) / 1000.0])
 	if b["dead"]:
 		await _shot("vinto")
 		if id == "sabaudia":

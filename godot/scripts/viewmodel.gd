@@ -298,10 +298,60 @@ func _build_hand() -> Dictionary:
 		j.add_child(nx)
 		tp = nx
 	g.rotation_order = EULER_ORDER_XYZ
-	return {"g": g, "fingers": fingers, "thumb": thumb}
+	var h := {"g": g, "fingers": fingers, "thumb": thumb}
+	_use_mpfb_hand(h, skin, nail)
+	return h
+
+
+## Mano realistica da MPFB (godot/tools/blender/mano.py), con ossa delle dita. Se manca resta quella a capsule.
+static func _use_mpfb_hand(h: Dictionary, skin: Material, nail: Material) -> void:
+	var path := "res://assets/mano/mano.glb"
+	if not ResourceLoader.exists(path):
+		return
+	var g: Node3D = h["g"]
+	for n in g.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi.material_override == skin or mi.material_override == nail:
+			mi.visible = false   # la pelle a capsule lascia il posto al modello
+	var inst: Node3D = (load(path) as PackedScene).instantiate()
+	g.add_child(inst)
+	var pelle := StandardMaterial3D.new()
+	pelle.vertex_color_use_as_albedo = true
+	pelle.vertex_color_is_srgb = false   # colori glTF lineari
+	pelle.roughness = 0.62
+	pelle.rim_enabled = true
+	pelle.rim = 0.2
+	pelle.normal_enabled = true
+	pelle.normal_texture = Gen.noise_tex(0.25, 128, true, null, 3, 52, 1.5)
+	pelle.normal_scale = 0.25
+	for n in inst.find_children("*", "MeshInstance3D", true, false):
+		(n as MeshInstance3D).material_override = pelle
+	var sk := inst.find_children("*", "Skeleton3D", true, false)
+	if sk.is_empty():
+		return
+	var skel: Skeleton3D = sk[0]
+	var bones := {}
+	for i in skel.get_bone_count():
+		bones[skel.get_bone_name(i)] = [i, skel.get_bone_rest(i).basis.get_rotation_quaternion()]
+	h["skel"] = skel
+	h["bones"] = bones
+
+
+static func _bone_curl(h: Dictionary, name: String, angle: float) -> void:
+	var b = h["bones"].get(name)
+	if b == null:
+		return
+	(h["skel"] as Skeleton3D).set_bone_pose_rotation(b[0], b[1] * Quaternion(Vector3.RIGHT, angle))
 
 
 func _set_curl(h: Dictionary, c: float) -> void:
+	if h.has("skel"):
+		# mano MPFB: si piegano le ossa vere (asse X locale = verso il palmo)
+		for f in ["index", "middle", "ring", "pinky"]:
+			for i in 3:
+				_bone_curl(h, "%s_0%d_l" % [f, i + 1], RELAX[i] + (FIST[i] - RELAX[i]) * c)
+		for i in 3:
+			_bone_curl(h, "thumb_0%d_l" % (i + 1), (0.1 + c * 0.35) if i == 0 else (0.15 + c * (0.9 if i == 2 else 0.5)))
 	for joints in h["fingers"]:
 		for i in joints.size():
 			joints[i].rotation.x = -(RELAX[i] + (FIST[i] - RELAX[i]) * c)

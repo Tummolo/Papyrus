@@ -447,7 +447,25 @@ func animate(dt: float, s: Dictionary) -> void:
 	var lg: Node3D = left["g"]
 	lg.position = Vector3(-0.2 + bx + sway.x + p * 0.12, -0.2 + by + sway.y + p * 0.05 - sprint * 0.03, -0.42 - p * 0.2)
 	lg.rotation = Vector3(0.25 + p * 0.2 + sprint * 0.25, -0.28 + p * 0.35, 0.5 - p * 0.3)
-	_set_curl(left, maxf(fist, sprint * 0.6))
+	# carte in mano: la sinistra sale davanti e si chiude a metà per tenerle
+	var cards_on: bool = s.get("cards", false)
+	if cards_on:
+		var ct: float = s.get("cast_t", 9.0)
+		var flick := sin(minf(1.0, ct / 0.35) * PI) if ct < 0.35 else 0.0
+		# mano alzata davanti al petto, palmo verso l'alto: si vede il mazzo
+		# mano un po' più alta e girata verso il centro: il mazzo tra pollice e polpastrelli si vede
+		lg.position += Vector3(0.05, 0.05 + flick * 0.04, -0.02 - flick * 0.1)
+		lg.rotation += Vector3(-0.1, 0.25, 0.35 + flick * 0.3)
+	# bottiglia rotta: fendente da destra a sinistra
+	var bt: float = s.get("bottle_t", 9.0)
+	_set_bottle(bt < 0.55)
+	if bt < 0.55:
+		var sw := sin(bt / 0.55 * PI)
+		lg.position += Vector3(0.12 * sw, 0.1 * sw, -0.18 * sw)
+		lg.rotation += Vector3(-0.2 * sw, 0.9 * sw - 0.4, 0.6 * sw)
+	_set_curl(left, 0.55 if cards_on else (0.85 if bt < 0.55 else maxf(fist, sprint * 0.6)))
+	if cards_on:
+		_juggle(float(s["anim"]), float(s.get("cast_t", 9.0)))
 	var rg: Node3D = right["g"]
 	rg.visible = s["right_on"]
 	rg.position = Vector3(0.2 + bx + sway.x, -0.2 + by + sway.y, -0.42)
@@ -628,14 +646,135 @@ var cards_node: Node3D = null
 
 func set_cards(on: bool) -> void:
 	if on and cards_node == null:
-		cards_node = Node3D.new()
-		left["g"].add_child(cards_node)
-		var face := Gen.mat(Color(0.93, 0.92, 0.88), 0.6)
-		var back := Gen.mat(Color(0.55, 0.08, 0.08), 0.6)
-		for i in 5:
-			var c := BoxMesh.new()
-			c.size = Vector3(0.05, 0.075, 0.002)
-			var a := (i - 2) * 0.22
-			_mi(cards_node, c, back if i % 2 == 0 else face, Vector3(0.02 + (i - 2) * 0.008, 0.03, -0.09), Vector3.ONE, Vector3(0.3, 0.2, a))
+		_build_deck()
 	if cards_node:
 		cards_node.visible = on
+
+
+## Una carta: dorso rosso con bordo bianco, fronte crema con un seme rosso.
+func _card(parent: Node3D) -> Node3D:
+	var c := Node3D.new()
+	parent.add_child(c)
+	var back := BoxMesh.new()
+	back.size = Vector3(0.058, 0.0008, 0.088)
+	_mi(c, back, deck_mats[0])
+	var face := QuadMesh.new()
+	face.size = Vector2(0.054, 0.084)
+	_mi(c, face, deck_mats[1], Vector3(0, -0.0006, 0), Vector3.ONE, Vector3(PI / 2, 0, 0))
+	var pip := QuadMesh.new()
+	pip.size = Vector2(0.014, 0.014)
+	_mi(c, pip, deck_mats[2], Vector3(0, -0.0008, 0), Vector3.ONE, Vector3(PI / 2, 0, PI / 4))
+	var edge := QuadMesh.new()
+	edge.size = Vector2(0.05, 0.08)
+	_mi(c, edge, deck_mats[3], Vector3(0, 0.0005, 0), Vector3.ONE, Vector3(-PI / 2, 0, 0))
+	return c
+
+
+var deck_mats := []
+var deck_low: Node3D = null    # metà bassa del mazzo
+var deck_top: Node3D = null    # metà alta (taglio a una mano)
+var flip_card: Node3D = null
+var orbit := []
+
+
+func _build_deck() -> void:
+	deck_mats = [Gen.mat(Color(0.95, 0.94, 0.9), 0.6), Gen.mat(Color(0.93, 0.91, 0.85), 0.55),
+		Gen.mat(Color(0.7, 0.05, 0.05), 0.5), Gen.mat(Color(0.55, 0.06, 0.07), 0.55)]
+	cards_node = Node3D.new()
+	left["g"].add_child(cards_node)
+	# il mazzo nel palmo (presa del prestigiatore): carte parallele al palmo, sotto la mano
+	cards_node.position = Vector3(0.012, 0.0, -0.15)
+	cards_node.rotation = Vector3(1.1, 0.0, 0.25)   # di taglio verso la vista, come in una presa a pinza
+	var stack_m := BoxMesh.new()
+	stack_m.size = Vector3(0.058, 0.009, 0.088)
+	deck_low = Node3D.new()
+	cards_node.add_child(deck_low)
+	_mi(deck_low, stack_m, deck_mats[0])
+	_card(deck_low).position.y = -0.0048
+	deck_top = Node3D.new()
+	cards_node.add_child(deck_top)
+	deck_top.position.y = -0.009
+	_mi(deck_top, stack_m, deck_mats[0])
+	_card(deck_top).position.y = -0.0048
+	flip_card = _card(cards_node)
+	for i in 8:
+		var c := _card(cards_node)
+		c.visible = false
+		orbit.append(c)
+
+
+## Giocherellare: taglio a una mano, una carta che fa la capriola; al trucco le carte orbitano intorno alla mano.
+func _juggle(t: float, cast_t: float) -> void:
+	if cards_node == null or deck_top == null:
+		return
+	# taglio a una mano ogni ~3 s: la metà alta si alza, ruota e torna sotto
+	var cyc := fmod(t, 3.2) / 3.2
+	var lift := sin(clampf((cyc - 0.55) / 0.4, 0.0, 1.0) * PI)
+	deck_top.position = Vector3(0.0, -0.009 - lift * 0.035, -lift * 0.015)
+	deck_top.rotation = Vector3(lift * 0.9, 0, 0)
+	# una carta fa la capriola sopra il mazzo
+	var fl := fmod(t * 0.9, 1.0)
+	flip_card.visible = cyc < 0.5
+	flip_card.position = Vector3(0.0, -0.016 - sin(fl * PI) * 0.05, -0.01)
+	flip_card.rotation = Vector3(fl * TAU, 0, 0)
+	# trucco: le carte si staccano e orbitano intorno alla mano, girando su se stesse, poi rientrano
+	var k := clampf(cast_t / 1.4, 0.0, 1.0)
+	var r := sin(k * PI) * 0.16
+	for i in orbit.size():
+		var c: Node3D = orbit[i]
+		c.visible = cast_t < 1.4
+		if not c.visible:
+			continue
+		var a := TAU * i / orbit.size() + cast_t * 5.0
+		c.position = Vector3(cos(a) * r, -0.02 + sin(a * 2.0 + i) * 0.03 * sin(k * PI), sin(a) * r - 0.02)
+		c.rotation = Vector3(cast_t * 9.0 + i, a, 0.3)
+
+
+
+# ------------------------------------------------------------------ bottiglia di birra rotta (tasto V)
+var bottle_node: Node3D = null
+
+
+func _set_bottle(on: bool) -> void:
+	if on and bottle_node == null:
+		bottle_node = Node3D.new()
+		left["g"].add_child(bottle_node)
+		var glass := StandardMaterial3D.new()
+		glass.albedo_color = Color(0.32, 0.18, 0.05, 0.85)
+		glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		glass.roughness = 0.1
+		glass.metallic_specular = 0.9
+		var label := Gen.mat(Color(0.88, 0.85, 0.74), 0.7)
+		var body := CylinderMesh.new()
+		body.top_radius = 0.026
+		body.bottom_radius = 0.03
+		body.height = 0.16
+		body.radial_segments = 14
+		# impugnata dal collo, la parte rotta in avanti
+		var root := Node3D.new()
+		root.position = Vector3(0.0, -0.01, -0.06)
+		root.rotation = Vector3(-PI / 2 + 0.25, 0, 0)
+		bottle_node.add_child(root)
+		_mi(root, body, glass, Vector3(0, 0.09, 0))
+		var lb := CylinderMesh.new()
+		lb.top_radius = 0.0305
+		lb.bottom_radius = 0.0305
+		lb.height = 0.05
+		lb.radial_segments = 14
+		_mi(root, lb, label, Vector3(0, 0.07, 0))
+		var neck := CylinderMesh.new()
+		neck.top_radius = 0.011
+		neck.bottom_radius = 0.024
+		neck.height = 0.06
+		_mi(root, neck, glass, Vector3(0, -0.02, 0))
+		# schegge del vetro rotto sul fondo, puntate in avanti
+		for k in 6:
+			var sh := CylinderMesh.new()
+			sh.top_radius = 0.0
+			sh.bottom_radius = 0.006
+			sh.height = 0.03 + (k % 3) * 0.012
+			sh.radial_segments = 4
+			var a := TAU * k / 6.0
+			_mi(root, sh, glass, Vector3(cos(a) * 0.024, 0.18, sin(a) * 0.024), Vector3.ONE, Vector3(sin(a) * 0.3, 0, -cos(a) * 0.3))
+	if bottle_node:
+		bottle_node.visible = on

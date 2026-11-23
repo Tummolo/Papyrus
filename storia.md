@@ -386,8 +386,9 @@ Abbattere le élite lascia **frammenti di sigillo**: tre frammenti sbloccano la 
 | Clic destro | Pugno sinistro (o colpo di bottiglia rotta) | [FATTO] pugno |
 | **Rotella del mouse** | Cambiare modalità della chela tra quelle sbloccate | [FATTO] |
 | **1 / 2 / 3** | Bolle / doppietta / lanciafiamme | [FATTO] |
-| **Q** | Magia delle carte (tenere premuto per mirare, rilasciare per lanciare) | [FATTO] |
+| **Z** | Prendere o mettere via le carte. Con le carte in mano il **clic sinistro** fa il trucco invece di sparare | [FATTO 23/11] |
 | **R** | Cambiare trucco | [FATTO] |
+| **V** | Colpo con la bottiglia di birra rotta (solo senza carte in mano) | [FATTO 23/11] |
 | **C** | Creare una molotov | [FATTO] |
 | **G** | Lanciare una molotov | [FATTO] |
 | E | Interagire: porte, mobili, appunti, oggetti delle sfide | [FATTO] |
@@ -919,6 +920,11 @@ Legenda: ✅ fatto e provato · 🟡 parziale o da adattare · ❌ da fare.
     - **Prestazioni (finestra):** 54 / 52 / 42 FPS a Bassa / Media / Alta, prove OK.
     - **Mano:** non ha ancora texture cotte (è piccola sullo schermo).
   - **Da fare:** vestiti veri (MPFB ha pacchetti CC0 di abiti); volti più mostruosi; inquadratura delle forme 2 e 3 della chela, che oggi mostra poco cartucce e bombola.
+- **23/11, carte e bottiglia:**
+  - **Z:** il mazzo esce in mano, tenuto tra pollice e polpastrelli. Da fermo la mano giocherella: taglio a una mano ogni 3 secondi, una carta che fa la capriola.
+  - **Trucco:** al clic otto carte si staccano, orbitano intorno alla mano sinistra girando su se stesse e rientrano.
+  - **V, senza carte:** fendente con la bottiglia di Peroni rotta (vetro ambrato, etichetta, schegge): 32 danni entro 2,3 m, spinta e sangue.
+  - **Prove:** `magia` e `bottiglia` OK.
 - **Non ancora provato dal bot:** una partita intera dall'inizio alla fine; la strada con la chiave fino al boss di Colle Piuccio.
 
 ## 26. Archivio del primo prototipo [PROTOTIPO]

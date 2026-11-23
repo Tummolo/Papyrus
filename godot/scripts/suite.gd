@@ -711,10 +711,12 @@ func t_diag_fuoco() -> void:
 	_mouse(MOUSE_BUTTON_LEFT, false)
 
 
+## Trucco: carte in mano (Z) se non ci sono già, poi clic sinistro.
 func _release_q() -> void:
-	_key(KEY_Q, true)
-	await _render_frames(2)
-	_key(KEY_Q, false)
+	if not m.cards_out:
+		await _press(KEY_Z)
+		await _wait(0.3)
+	await _click(MOUSE_BUTTON_LEFT)
 	await _render_frames(3)
 
 
@@ -728,6 +730,14 @@ func t_magia() -> void:
 	await _wait(2.0)
 	_god()
 	_check(m.magic_on and m.ui.magic_bar.visible, "entrando a Sabaudia si trova il mazzo (barra della concentrazione)")
+	_check(not m.cards_out, "le carte restano in tasca finché non premi Z")
+	await _press(KEY_Z)
+	await _wait(0.6)
+	_check(m.cards_out, "Z prende le carte in mano")
+	await _shot("carte_in_mano")
+	var e0: int = m.energy
+	await _click(MOUSE_BUTTON_LEFT)
+	_check(m.energy == e0, "con le carte in mano il clic non spara bolle")
 	# carta scelta
 	var z := _spawn_ahead("annegato", 8.0, 950)
 	z["state"] = "idle"
@@ -738,8 +748,8 @@ func t_magia() -> void:
 	await _release_q()
 	_check(z.get("marked_t", 0.0) > 0.0, "Q con la carta scelta segna lo zombie")
 	_check(m.focus < f0 - 10.0, "il trucco consuma concentrazione (%d -> %d)" % [f0, m.focus])
-	await _wait(0.4)
-	await _shot("carta_scelta")
+	await _wait(0.45)
+	await _shot("carte_in_orbita")
 	var hp0: float = z["hp"]
 	m._damage(z, 20.0, false)
 	_check(absf((hp0 - z["hp"]) - 30.0) < 0.5, "un nemico segnato prende +50%% di danno (20 -> %d)" % (hp0 - z["hp"]))
@@ -813,3 +823,29 @@ func t_magia() -> void:
 	m.continue_game()
 	await _wait(1.5)
 	_check(m.magic_on and m.has_ace, "magia e Asso restano dopo il caricamento")
+
+
+## V: colpo con la bottiglia rotta (solo senza carte in mano).
+func t_bottiglia() -> void:
+	m.start_zone("colle_piuccio", false)
+	await _wait(2.0)
+	_god()
+	var z := _spawn_ahead("contadino", 1.6, 940)
+	z["state"] = "idle"
+	await _wait(0.3)
+	var hp0: float = z["hp"]
+	_look_at(z["body"].global_position + Vector3(0, 1.1, 0))
+	await _render_frames(3)
+	await _press(KEY_V)
+	await _wait(0.2)
+	await _shot("fendente")
+	await _wait(0.3)
+	_check(z["dead"] or z["hp"] <= hp0 - 30.0, "la bottiglia rotta ferisce (%d -> %d)" % [hp0, z["hp"]])
+	await _wait(0.6)
+	m._unlock_magic()
+	await _press(KEY_Z)
+	await _wait(0.4)
+	var hp1: float = z["hp"]
+	await _press(KEY_V)
+	await _wait(0.5)
+	_check(z["dead"] or z["hp"] == hp1, "con le carte in mano V non colpisce")

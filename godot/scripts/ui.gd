@@ -312,7 +312,7 @@ func _build_menu() -> void:
 	m_keys.add_theme_constant_override("h_separation", 22)
 	m_keys.add_theme_constant_override("v_separation", 4)
 	v.add_child(m_keys)
-	for pair in [["W A S D", "Muoviti"], ["Mouse", "Guarda intorno"], ["Clic sinistro", "Spara con la chela"], ["Clic destro", "Pugno con la mano sinistra"], ["E", "Apri porte, cerca nei mobili, leggi"], ["Shift", "Corri"], ["F", "Guarda la chela da vicino"], ["T", "Accendi o spegni la torcia"], ["C", "Crea una molotov (bottiglia + benzina)"], ["G", "Lancia la molotov"], ["Rotella / 1 2 3", "Forma della chela: bolle, doppietta, lanciafiamme"], ["Spazio", "Salta"], ["Q / R", "Trucco di magia con le carte / cambia trucco"], ["Esc", "Pausa e salvataggio"]]:
+	for pair in [["W A S D", "Muoviti"], ["Mouse", "Guarda intorno"], ["Clic sinistro", "Spara con la chela"], ["Clic destro", "Pugno con la mano sinistra"], ["E", "Apri porte, cerca nei mobili, leggi"], ["Shift", "Corri"], ["F", "Guarda la chela da vicino"], ["T", "Accendi o spegni la torcia"], ["C", "Crea una molotov (bottiglia + benzina)"], ["G", "Lancia la molotov"], ["Rotella / 1 2 3", "Forma della chela: bolle, doppietta, lanciafiamme"], ["Spazio", "Salta"], ["Z", "Carte in mano (clic = trucco, R cambia trucco)"], ["V", "Bottiglia rotta (corpo a corpo)"], ["Esc", "Pausa e salvataggio"]]:
 		_label(m_keys, pair[0], 14, Color(0.7, 0.95, 0.55))
 		_label(m_keys, pair[1], 14, C_DIM)
 	m_info = _label(v, "", 13, Color(0.7, 0.95, 0.55))

@@ -125,6 +125,9 @@ var trick := 0
 var has_ace := false        # Asso di Picche: sblocca "Il mazzo che vola"
 var marks := []             # carte sopra i nemici segnati: {z, node}
 const TRICKS := [["La carta scelta", 20.0], ["Spinta", 35.0], ["Presa", 55.0], ["Il mazzo che vola", 80.0]]
+var cards_out := false     # carte in mano (Z): il clic fa i trucchi invece di sparare
+var cast_t := 9.0
+var bottle_t := 9.0        # colpo con la bottiglia rotta (V)
 var jump_req := false      # Spazio premuto: salta al prossimo passo fisico se a terra
 var was_air := false
 var obj_way := Vector3.ZERO      # prossimo punto sulle strade verso l'obiettivo
@@ -819,7 +822,8 @@ func start_zone(id: String, from_cut: bool, data = null) -> void:
 		magic_on = bool(mg.get("on", false))
 		trick = int(mg.get("trick", 0))
 		has_ace = bool(mg.get("ace", false))
-		vm.set_cards(magic_on)
+		cards_out = false
+		vm.set_cards(false)
 		var cl: Dictionary = data.get("claw", {})
 		claw_unlocked = []
 		for u in cl.get("unlocked", [1]):
@@ -1126,7 +1130,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			_capture(true)
 			return
 		if mb.button_index == MOUSE_BUTTON_LEFT:
-			if phase == "play" or (phase == "intro" and has_claw):
+			if phase == "play" and cards_out:
+				cast_trick()
+			elif phase == "play" or (phase == "intro" and has_claw):
 				mouse_l = true
 				if fire_cd <= 0.0 and inspect_t > 2.6:
 					fire()
@@ -1134,8 +1140,6 @@ func _unhandled_input(event: InputEvent) -> void:
 				punch()
 		elif mb.button_index == MOUSE_BUTTON_RIGHT:
 			punch()
-	elif event is InputEventKey and not event.pressed and (event as InputEventKey).physical_keycode == KEY_Q and phase == "play" and magic_on:
-		cast_trick()   # Q: si tiene premuto per mirare, al rilascio parte il trucco
 	elif event is InputEventKey and event.pressed and not event.echo:
 		var k: int = (event as InputEventKey).physical_keycode
 		if k == KEY_ESCAPE and phase != "read":
@@ -1152,6 +1156,13 @@ func _unhandled_input(event: InputEvent) -> void:
 			_close_note()
 		elif (k == KEY_1 or k == KEY_2 or k == KEY_3) and phase == "play":
 			set_claw_mode(k - KEY_0)
+		elif k == KEY_Z and phase == "play" and magic_on:
+			cards_out = not cards_out
+			vm.set_cards(cards_out)
+			sfx.play("cards", -6.0, 1.1 if cards_out else 0.8)
+			mouse_l = false
+		elif k == KEY_V and phase == "play" and not cards_out:
+			bottle_attack()
 		elif k == KEY_R and phase == "play" and magic_on:
 			trick = (trick + 1) % (4 if has_ace else 3)
 			sfx.play("cards", -8.0, 1.3)
@@ -1603,8 +1614,10 @@ func _update_play(dt: float) -> void:
 	punch_t += dt
 	fire_cd -= dt
 	inspect_t += dt
-	if mouse_l and fire_cd <= 0.0 and inspect_t > 2.6:
+	if mouse_l and fire_cd <= 0.0 and inspect_t > 2.6 and not cards_out:
 		fire()
+	cast_t += dt
+	bottle_t += dt
 	_update_molotov(dt)
 	_update_claw(dt)
 	_update_magic(dt)
@@ -1976,7 +1989,7 @@ func _update_visuals(dt: float) -> void:
 		else:
 			l.light_energy = 0.0
 	claw_light.light_energy = ((0.5 if energy > 0 else 0.1) + flash_f * 4.0) if has_claw and phase != "cut" else 0.0
-	vm.animate(dt, {"anim": anim, "bob_t": bob_t, "move_amt": move_amt, "sway": sway, "sprint": sprint, "punch_t": punch_t, "fire_t": fire_t, "inspect_t": inspect_t,
+	vm.animate(dt, {"cards": cards_out, "cast_t": cast_t, "bottle_t": bottle_t, "anim": anim, "bob_t": bob_t, "move_amt": move_amt, "sway": sway, "sprint": sprint, "punch_t": punch_t, "fire_t": fire_t, "inspect_t": inspect_t,
 		"has_claw": has_claw, "claw_in": claw_in, "right_on": right_on, "energy": float(energy), "pick_glow": pick_glow, "mouse_vx": mouse_vx, "kick": kick,
 		"dim": 0.6 if phase == "cut" and cut_t > 1.4 else 1.0, "playing": phase == "play"})
 	kick = false
@@ -1986,7 +1999,7 @@ func _update_visuals(dt: float) -> void:
 	ui.magic_l.visible = magic_on and phase == "play"
 	ui.magic_bar.visible = magic_on and phase == "play"
 	if magic_on:
-		ui.magic_l.text = "%s   [Q]" % TRICKS[trick][0]
+		ui.magic_l.text = ("%s   [clic · R cambia · Z via]" % TRICKS[trick][0]) if cards_out else "Carte in tasca   [Z]"
 		ui.magic_bar.value = focus
 	ui.ammo_title.text = CLAW_NAMES[claw_mode]
 	match claw_mode:
@@ -2915,9 +2928,8 @@ func _end_beach() -> void:
 func _unlock_magic() -> void:
 	magic_on = true
 	focus = 100.0
-	vm.set_cards(true)
 	sfx.play("cards", -4.0)
-	ui.toast("Nella tasca della giacca, un mazzo di carte. Q per un trucco, R per cambiarlo")
+	ui.toast("Nella tasca della giacca, un mazzo di carte. Z per prenderle, clic per un trucco")
 
 
 ## Il nemico più vicino al mirino, entro distanza e cono (radianti), visibile.
@@ -2993,7 +3005,7 @@ func cast_trick() -> void:
 		ui.toast("Nessun bersaglio per " + String(TRICKS[trick][0]).to_lower())
 		return
 	focus -= cost
-	punch_t = 0.0   # gesto della mano sinistra
+	cast_t = 0.0   # gesto della mano sinistra con le carte
 	sfx.play("cards", -2.0, randf_range(0.9, 1.1))
 	_burst(hand, 16, Color(0.95, 0.95, 0.9), 3.0, 1.0, 0.5, 1)
 	_burst(hand, 8, Color(0.6, 0.08, 0.08), 3.0, 1.0, 0.5, 1)
@@ -3044,3 +3056,40 @@ func _update_magic(dt: float) -> void:
 			continue
 		n.global_position = (z["body"] as Node3D).global_position + Vector3(0, 2.3 * float(z["scale"]) + sin(anim * 3.0) * 0.06, 0)
 	marks = marks.filter(func(mk): return not mk.get("gone", false))
+
+
+## V: colpo corpo a corpo con una bottiglia di birra rotta (sinistra libera, senza carte).
+func bottle_attack() -> void:
+	if bottle_t < 0.55:
+		return
+	bottle_t = 0.0
+	sfx.play("punch", -4.0, 1.3)
+	get_tree().create_timer(0.16).timeout.connect(_bottle_hit)
+
+
+func _bottle_hit() -> void:
+	if phase != "play":
+		return
+	var from := cam.global_position
+	var fwd := -cam.global_transform.basis.z
+	var best := {}
+	var bd := 2.3
+	for z in zombies:
+		if z["dead"]:
+			continue
+		var zp: Vector3 = (z["body"] as Node3D).global_position + Vector3(0, 1.0, 0)
+		var d := zp - from
+		if d.length() < bd and fwd.angle_to(d) < 0.7:
+			bd = d.length()
+			best = z
+	if best.is_empty():
+		sfx.play("snap", -10.0, 1.8)   # fendente a vuoto
+		return
+	sfx.play("molotov", -10.0, 1.6)   # vetro che lacera
+	_damage(best, 32.0, false)
+	_burst((best["body"] as Node3D).global_position + Vector3(0, 1.2, 0), 28, Color(0.5, 0.02, 0.02), 3.0, 8.0, 0.6, 1)
+	if not best["boss"] and not best["dead"]:
+		var push := fwd
+		push.y = 0
+		best["body"].velocity = push.normalized() * 5.0
+		best["hurt_t"] = 0.6

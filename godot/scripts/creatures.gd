@@ -1,0 +1,450 @@
+extends RefCounted
+## Zombie (scheletro procedurale con animazione da codice) e gambero pistola del filmato.
+
+const Gen = preload("res://scripts/gen.gd")
+const Viewmodel = preload("res://scripts/viewmodel.gd")
+
+const TYPES := {
+	"contadino": {"hp": 70.0, "speed": 0.95, "dmg": 16.0, "reach": 1.35},
+	"annegato": {"hp": 110.0, "speed": 0.7, "dmg": 20.0, "reach": 1.4},
+	"corridore": {"hp": 45.0, "speed": 3.4, "dmg": 11.0, "reach": 1.25},
+	"strisciante": {"hp": 40.0, "speed": 0.6, "dmg": 10.0, "reach": 1.15},
+	"gonfio": {"hp": 90.0, "speed": 0.6, "dmg": 14.0, "reach": 1.3},
+	# boss: scale = dimensione, name = nome a schermo
+	"bufalaro": {"hp": 650.0, "speed": 2.2, "dmg": 28.0, "reach": 2.6, "scale": 1.9, "name": "Il Bufalaro"},
+	"signora": {"hp": 520.0, "speed": 2.0, "dmg": 24.0, "reach": 2.2, "scale": 1.6, "name": "La Signora della Villa"},
+	"campanaro": {"hp": 800.0, "speed": 1.6, "dmg": 34.0, "reach": 3.0, "scale": 2.3, "name": "Il Campanaro"},
+}
+
+
+static func _plaid(a: Color, b: Color, c: Color) -> ImageTexture:
+	var img := Image.create_empty(64, 64, false, Image.FORMAT_RGBA8)
+	for y in 64:
+		for x in 64:
+			var sx := (x / 8) % 2 == 0
+			var sy := (y / 8) % 2 == 0
+			var col := a
+			if sx and sy:
+				col = c
+			elif sx or sy:
+				col = a.lerp(c, 0.45)
+			if x % 16 == 3 or y % 16 == 3:
+				col = col.lerp(b, 0.6)
+			img.set_pixel(x, y, col)
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
+
+
+static func _cloth(base: Color, tex: Texture2D = null) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = base
+	if tex:
+		m.albedo_texture = tex
+		m.uv1_scale = Vector3(3, 3, 1)
+	m.roughness = 0.95
+	m.detail_enabled = true
+	m.detail_mask = Gen.noise_tex(0.05, 128, false, Gen.ramp([Color(0, 0, 0), Color(0, 0, 0), Color(1, 1, 1)], [0.0, 0.62, 0.75]), 3, randi())
+	m.detail_albedo = Gen.noise_tex(0.08, 64, false, Gen.ramp([Color(0.25, 0.02, 0.02), Color(0.12, 0.01, 0.01)], [0.0, 1.0]))
+	m.detail_blend_mode = BaseMaterial3D.BLEND_MODE_MIX
+	return m
+
+
+static func _skin(base: Color, rough: float) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = Gen.noise_tex(0.06, 128, false, Gen.ramp([base.darkened(0.35), base, base.lightened(0.08), Color(0.3, 0.12, 0.1)], [0.0, 0.45, 0.8, 1.0]), 4, randi())
+	m.roughness = rough
+	return m
+
+
+static func _part(parent: Node3D, mesh: Mesh, mat: Material, pos: Vector3, scale: Vector3 = Vector3.ONE, rot: Vector3 = Vector3.ZERO) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = mat
+	mi.position = pos
+	mi.scale = scale
+	mi.rotation = rot
+	parent.add_child(mi)
+	return mi
+
+
+static func _joint(parent: Node3D, pos: Vector3) -> Node3D:
+	var n := Node3D.new()
+	n.position = pos
+	parent.add_child(n)
+	return n
+
+
+static func _capsule(r: float, h: float) -> CapsuleMesh:
+	var c := CapsuleMesh.new()
+	c.radius = r
+	c.height = h
+	c.radial_segments = 12
+	c.rings = 4
+	return c
+
+
+## Restituisce un dizionario con i nodi dello scheletro e i materiali (per il lampo quando è colpito).
+static func build_zombie(kind: String, seed_: int) -> Dictionary:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_
+	var root := Node3D.new()
+	var skin_c := Color(0.45, 0.48, 0.4)
+	var shirt: StandardMaterial3D
+	var pants: StandardMaterial3D
+	var skin: StandardMaterial3D
+	match kind:
+		"annegato":
+			skin = _skin(Color(0.56, 0.6, 0.6), 0.25)
+			shirt = _cloth(Color(0.62, 0.62, 0.58))
+			pants = _cloth(Color(0.12, 0.2, 0.3))
+		"gonfio", "bufalaro":
+			skin = _skin(Color(0.42, 0.5, 0.36), 0.3)
+			shirt = _cloth(Color(0.3, 0.33, 0.25))
+			pants = _cloth(Color(0.2, 0.18, 0.14))
+		"signora":
+			skin = _skin(Color(0.7, 0.7, 0.68), 0.4)
+			shirt = _cloth(Color(0.86, 0.84, 0.78))
+			pants = _cloth(Color(0.86, 0.84, 0.78))
+		"campanaro":
+			skin = _skin(Color(0.4, 0.42, 0.42), 0.5)
+			shirt = _cloth(Color(0.07, 0.065, 0.06))
+			pants = _cloth(Color(0.12, 0.1, 0.1))
+		"corridore":
+			skin = _skin(Color(0.5, 0.47, 0.42), 0.55)
+			shirt = _cloth(Color(1, 1, 1), _plaid(Color(0.1, 0.12, 0.18), Color(0.8, 0.8, 0.8), Color(0.12, 0.14, 0.22)))
+			pants = _cloth(Color(0.1, 0.11, 0.15))
+		_:
+			skin = _skin(skin_c, 0.55)
+			var tints := [[Color(0.5, 0.08, 0.06), Color(0.05, 0.05, 0.05), Color(0.35, 0.05, 0.04)], [Color(0.18, 0.28, 0.16), Color(0.85, 0.8, 0.6), Color(0.12, 0.2, 0.1)], [Color(0.55, 0.45, 0.2), Color(0.1, 0.1, 0.1), Color(0.4, 0.3, 0.12)]]
+			var t: Array = tints[rng.randi_range(0, 2)]
+			shirt = _cloth(Color(1, 1, 1), _plaid(t[0], t[1], t[2]))
+			pants = _cloth(Color(0.17, 0.22, 0.33))
+	var dark := Gen.mat(Color(0.03, 0.02, 0.02), 0.4)
+	var eye := Gen.mat(Color(0.75, 0.74, 0.62), 0.15)
+	var teeth := Gen.mat(Color(0.7, 0.62, 0.45), 0.3)
+	var hair := Gen.mat(Color(0.1, 0.08, 0.06).lightened(rng.randf() * 0.25), 0.9)
+	var hips := _joint(root, Vector3(0, 0.95, 0))
+	_part(hips, _capsule(0.15, 0.36), pants, Vector3(0, 0, 0), Vector3(1.15, 1, 0.8), Vector3(0, 0, PI / 2))
+	var spine := _joint(hips, Vector3(0, 0.05, 0))
+	_part(spine, _capsule(0.17, 0.6), shirt, Vector3(0, 0.27, 0), Vector3(1.12, 1, 0.72))
+	var chest := _joint(spine, Vector3(0, 0.5, 0))
+	var neck := _joint(chest, Vector3(0, 0.07, 0))
+	_part(neck, _capsule(0.045, 0.14), skin, Vector3(0, 0.05, 0))
+	var head := _joint(neck, Vector3(0, 0.15, 0))
+	var sm := SphereMesh.new()
+	sm.radius = 0.11
+	sm.height = 0.22
+	_part(head, sm, skin, Vector3(0, 0.03, 0), Vector3(0.92, 1.1, 1.0))
+	_part(head, sm, hair, Vector3(0, 0.07, 0.015), Vector3(0.97, 0.75, 1.02))
+	_part(head, sm, skin, Vector3(0, -0.06, -0.035), Vector3(0.62, 0.42, 0.62))
+	_part(head, sm, dark, Vector3(0, -0.055, -0.085), Vector3(0.32, 0.2, 0.12))
+	_part(head, sm, teeth, Vector3(0, -0.035, -0.088), Vector3(0.27, 0.05, 0.08))
+	for s in [-1, 1]:
+		_part(head, sm, dark, Vector3(s * 0.04, 0.035, -0.088), Vector3(0.2, 0.17, 0.1))
+		_part(head, sm, eye, Vector3(s * 0.04, 0.035, -0.097), Vector3(0.07, 0.07, 0.05))
+	var arms := []
+	var forearms := []
+	for s in [-1, 1]:
+		var sh := _joint(chest, Vector3(s * 0.22, 0.0, 0))
+		_part(sh, _capsule(0.055, 0.32), shirt, Vector3(0, -0.14, 0))
+		var el := _joint(sh, Vector3(0, -0.29, 0))
+		_part(el, _capsule(0.045, 0.29), skin, Vector3(0, -0.13, 0))
+		_part(el, sm, skin, Vector3(0, -0.29, -0.01), Vector3(0.38, 0.5, 0.25))
+		arms.append(sh)
+		forearms.append(el)
+	var legs := []
+	var shins := []
+	for s in [-1, 1]:
+		var th := _joint(hips, Vector3(s * 0.1, -0.04, 0))
+		_part(th, _capsule(0.075, 0.48), pants, Vector3(0, -0.22, 0))
+		var kn := _joint(th, Vector3(0, -0.44, 0))
+		_part(kn, _capsule(0.058, 0.46), pants, Vector3(0, -0.21, 0))
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.11, 0.08, 0.26)
+		_part(kn, bm, dark, Vector3(0, -0.45, -0.05))
+		legs.append(th)
+		shins.append(kn)
+	if kind == "annegato":
+		var algae := Gen.mat(Color(0.12, 0.22, 0.1), 0.3)
+		for k in 5:
+			_part(spine, _capsule(0.012, rng.randf_range(0.2, 0.4)), algae, Vector3(rng.randf_range(-0.15, 0.15), rng.randf_range(0.1, 0.45), rng.randf_range(-0.13, 0.13)))
+	var glowm := Gen.glow(Color(0.5, 1.0, 0.3), 2.2)
+	match kind:
+		"strisciante":
+			for l in legs:
+				(l as Node3D).visible = false
+		"gonfio":
+			spine.get_child(0).scale = Vector3(1.7, 1.15, 1.5)
+			for k in 6:
+				_part(spine, sm, glowm, Vector3(rng.randf_range(-0.2, 0.2), rng.randf_range(0.1, 0.45), rng.randf_range(-0.16, 0.16)), Vector3.ONE * rng.randf_range(0.2, 0.4))
+		"bufalaro":
+			spine.get_child(0).scale = Vector3(1.6, 1.1, 1.3)
+			_part(chest, sm, skin, Vector3(0, 0.05, 0.16), Vector3(1.9, 1.4, 1.5))
+			_part(chest, sm, glowm, Vector3(0.05, 0.12, 0.3), Vector3.ONE * 0.75)
+			var pole := CylinderMesh.new()
+			pole.top_radius = 0.02
+			pole.bottom_radius = 0.025
+			pole.height = 1.6
+			var wood := Gen.mat(Color(0.3, 0.2, 0.1), 0.8)
+			_part(forearms[1], pole, wood, Vector3(0, -0.3, -0.2), Vector3.ONE, Vector3(1.2, 0, 0))
+			for k in 3:
+				var prong := CylinderMesh.new()
+				prong.top_radius = 0.0
+				prong.bottom_radius = 0.015
+				prong.height = 0.35
+				_part(forearms[1], prong, Gen.mat(Color(0.35, 0.33, 0.3), 0.4, 0.7), Vector3((k - 1) * 0.06, -0.18, -0.95), Vector3.ONE, Vector3(-PI / 2 + 1.2, 0, 0))
+		"signora":
+			var dress := CylinderMesh.new()
+			dress.top_radius = 0.18
+			dress.bottom_radius = 0.6
+			dress.height = 1.0
+			_part(hips, dress, shirt, Vector3(0, -0.45, 0))
+			_part(head, sm, shirt, Vector3(0, 0.06, 0.03), Vector3(1.3, 1.2, 1.3))
+			for a in arms:
+				(a as Node3D).scale = Vector3(1, 1.45, 1)
+			for l in legs:
+				(l as Node3D).visible = false
+		"campanaro":
+			# il campanaro della Torre Civica: tonaca a brandelli, una campana di bronzo al posto della testa,
+			# il cuore acceso dentro uno squarcio nel petto, il battacchio di ferro come mazza
+			var bronze := Gen.mat(Color(0.58, 0.42, 0.18), 0.32, 0.85)
+			var iron := Gen.mat(Color(0.17, 0.16, 0.15), 0.55, 0.8)
+			var rope := Gen.mat(Color(0.33, 0.27, 0.17), 0.95)
+			var ember := Gen.glow(Color(1.0, 0.3, 0.08), 2.0)
+			# tonaca: corpo lungo fino a terra e brandelli irregolari sull'orlo
+			var robe := CylinderMesh.new()
+			robe.top_radius = 0.2
+			robe.bottom_radius = 0.37
+			robe.height = 1.0
+			robe.radial_segments = 10
+			_part(hips, robe, shirt, Vector3(0, -0.45, 0))
+			for k in 12:
+				var a := TAU * k / 12.0 + rng.randf_range(-0.12, 0.12)
+				var st := BoxMesh.new()
+				st.size = Vector3(0.13, rng.randf_range(0.18, 0.42), 0.02)
+				_part(hips, st, shirt, Vector3(sin(a) * 0.41, -0.98, cos(a) * 0.41), Vector3.ONE, Vector3(rng.randf_range(-0.25, 0.25), a, rng.randf_range(-0.2, 0.2)))
+			# pieghe della tonaca e stola che continua fino all'orlo
+			for sx in [-1, 1]:
+				var st2 := BoxMesh.new()
+				st2.size = Vector3(0.05, 0.85, 0.012)
+				_part(hips, st2, Gen.mat(Color(0.2, 0.05, 0.07), 0.9), Vector3(sx * 0.14, -0.42, -0.27), Vector3.ONE, Vector3(-0.17, 0, 0))
+			var belt := TorusMesh.new()
+			belt.inner_radius = 0.17
+			belt.outer_radius = 0.2
+			_part(hips, belt, rope, Vector3(0, 0.04, 0), Vector3(1.1, 1, 0.8))
+			# mantellina da sacrestano sulle spalle, con orlo sfilacciato
+			var cape := CylinderMesh.new()
+			cape.top_radius = 0.15
+			cape.bottom_radius = 0.38
+			cape.height = 0.2
+			cape.radial_segments = 12
+			_part(chest, cape, shirt, Vector3(0, 0.02, 0.06), Vector3(1.0, 1.0, 0.75))
+			for k in 7:
+				var a := PI * 0.35 + PI * 1.3 * k / 6.0   # solo dietro e sui fianchi: il petto squarciato resta in vista
+				var fr := BoxMesh.new()
+				fr.size = Vector3(0.07, rng.randf_range(0.06, 0.14), 0.012)
+				_part(chest, fr, shirt, Vector3(sin(a) * 0.36, -0.12, 0.06 + cos(a) * 0.27), Vector3.ONE, Vector3(0, a, 0))
+			# stola sbiadita, due strisce porpora giù per il davanti
+			var stole := Gen.mat(Color(0.2, 0.05, 0.07), 0.9)
+			for sx in [-1, 1]:
+				var stp := BoxMesh.new()
+				stp.size = Vector3(0.05, 0.75, 0.012)
+				_part(spine, stp, stole, Vector3(sx * 0.15, 0.05, -0.155), Vector3.ONE, Vector3(0.06, 0, sx * -0.04))
+				_part(spine, sm, Gen.mat(Color(0.6, 0.5, 0.25), 0.4, 0.8), Vector3(sx * 0.15, -0.28, -0.165), Vector3(0.18, 0.18, 0.06))
+			# gobba e spalle larghe
+			_part(chest, sm, shirt, Vector3(0, 0.0, 0.13), Vector3(2.0, 1.4, 1.4))
+			# petto squarciato: buco scuro, costole, brace
+			_part(chest, sm, dark, Vector3(0, -0.24, -0.15), Vector3(1.0, 1.1, 0.35))
+			_part(chest, sm, ember, Vector3(0, -0.25, -0.145), Vector3(0.75, 0.85, 0.45))
+			for k in 4:
+				_part(chest, _capsule(0.008, 0.2), skin, Vector3(0, -0.31 + k * 0.045, -0.18), Vector3.ONE, Vector3(0, 0, PI / 2))
+			# testa: via la faccia, dentro una campana
+			for c in head.get_children():
+				(c as Node3D).visible = false
+			var bell := CylinderMesh.new()
+			bell.top_radius = 0.15
+			bell.bottom_radius = 0.31
+			bell.height = 0.33
+			bell.radial_segments = 16
+			_part(head, bell, bronze, Vector3(0, 0.02, 0))
+			_part(head, sm, bronze, Vector3(0, 0.18, 0), Vector3(1.4, 0.6, 1.4))
+			var lip := TorusMesh.new()
+			lip.inner_radius = 0.29
+			lip.outer_radius = 0.34
+			_part(head, lip, Gen.mat(Color(0.25, 0.36, 0.3), 0.6, 0.5), Vector3(0, -0.15, 0))
+			_part(head, _capsule(0.02, 0.1), iron, Vector3(0, 0.26, 0), Vector3.ONE, Vector3(0, 0, PI / 2))
+			# due occhi accesi che filtrano da sotto l'orlo
+			for sx in [-1, 1]:
+				_part(head, sm, ember, Vector3(sx * 0.075, -0.2, -0.19), Vector3(0.28, 0.12, 0.12))
+			# la corda della campana, spezzata, che pende dietro
+			_part(head, _capsule(0.018, 1.1), rope, Vector3(0.05, -0.35, 0.22), Vector3.ONE, Vector3(0.15, 0, 0.1))
+			# braccia lunghe; a destra il battacchio di ferro
+			for ar in arms:
+				(ar as Node3D).scale = Vector3(1.15, 1.3, 1.15)
+			_part(forearms[1], _capsule(0.03, 0.75), iron, Vector3(0, -0.55, -0.05))
+			var knob := SphereMesh.new()
+			knob.radius = 0.12
+			knob.height = 0.26
+			_part(forearms[1], knob, iron, Vector3(0, -0.95, -0.05), Vector3(1, 1.25, 1))
+			# fascia di ferro sul battacchio e chiodi
+			var band := TorusMesh.new()
+			band.inner_radius = 0.1
+			band.outer_radius = 0.14
+			_part(forearms[1], band, iron, Vector3(0, -0.92, -0.05))
+			for k in 5:
+				var a := TAU * k / 5.0
+				var nail := CylinderMesh.new()
+				nail.top_radius = 0.0
+				nail.bottom_radius = 0.018
+				nail.height = 0.09
+				_part(forearms[1], nail, iron, Vector3(sin(a) * 0.13, -1.0, -0.05 + cos(a) * 0.13), Vector3.ONE, Vector3(cos(a) * PI / 2, 0, -sin(a) * PI / 2))
+			# a sinistra una catena (maglie piccole, alternate) con un campanello
+			var link := TorusMesh.new()
+			link.inner_radius = 0.012
+			link.outer_radius = 0.026
+			for k in 7:
+				_part(forearms[0], link, iron, Vector3(0, -0.33 - k * 0.042, 0), Vector3(1, 1, 1.6), Vector3(PI / 2, (k % 2) * PI / 2, 0))
+			var hb := CylinderMesh.new()
+			hb.top_radius = 0.035
+			hb.bottom_radius = 0.085
+			hb.height = 0.11
+			_part(forearms[0], hb, bronze, Vector3(0, -0.66, 0))
+			_part(forearms[0], sm, iron, Vector3(0, -0.73, 0), Vector3.ONE * 0.2)
+			# corona della campana: borchie tutt'intorno
+			for k in 8:
+				var a := TAU * k / 8.0
+				_part(head, sm, iron, Vector3(sin(a) * 0.2, 0.1, cos(a) * 0.2), Vector3.ONE * 0.12)
+			# sangue colato da sotto l'orlo sulla tonaca
+			var blood := Gen.mat(Color(0.22, 0.02, 0.02), 0.3)
+			for k in 4:
+				var dr := BoxMesh.new()
+				dr.size = Vector3(0.025, rng.randf_range(0.18, 0.4), 0.01)
+				_part(chest, dr, blood, Vector3(-0.12 + k * 0.08, -0.02 - dr.size.y * 0.5 + 0.12, -0.185))
+			# bottoni della tonaca giù per il davanti
+			for k in 6:
+				_part(spine, sm, dark, Vector3(0, 0.05 + k * 0.075, -0.13), Vector3.ONE * 0.12)
+			# capi della corda della cintura che pendono
+			for sx in [-1, 1]:
+				_part(hips, _capsule(0.014, 0.5), rope, Vector3(sx * 0.07, -0.25, -0.17), Vector3.ONE, Vector3(0, 0, sx * 0.12))
+			# moccoli di cera accesi sulla gobba, come un altare che cammina
+			var wax := Gen.mat(Color(0.82, 0.78, 0.66), 0.6)
+			var flame := Gen.glow(Color(1.0, 0.6, 0.2), 3.0)
+			for k in 3:
+				var cdl := CylinderMesh.new()
+				cdl.top_radius = 0.025
+				cdl.bottom_radius = 0.03
+				cdl.height = rng.randf_range(0.08, 0.16)
+				var cp := Vector3(-0.12 + k * 0.12, 0.17 + cdl.height * 0.5, 0.2)
+				_part(chest, cdl, wax, cp)
+				_part(chest, sm, flame, cp + Vector3(0, cdl.height * 0.5 + 0.025, 0), Vector3(0.12, 0.25, 0.12))
+	for mi in root.find_children("*", "MeshInstance3D", true, false):
+		# ombre solo per i boss: per gli zombie comuni nella nebbia non si vedono e costano il doppio
+		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if TYPES[kind].has("name") else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var sc: float = TYPES[kind].get("scale", rng.randf_range(0.94, 1.06))
+	root.scale = Vector3.ONE * sc
+	return {"root": root, "hips": hips, "spine": spine, "chest": chest, "neck": neck, "head": head, "arms": arms, "forearms": forearms, "legs": legs, "shins": shins, "mats": [skin, shirt, pants], "phase": rng.randf() * TAU, "drag": rng.randi_range(0, 1), "tilt": rng.randf_range(-0.45, 0.45), "kind": kind, "crawl": kind == "strisciante"}
+
+
+## Anima lo scheletro. s: velocità attuale, atk (0..1 durante il morso), hurt (0..1), dead_t, t
+static func animate_zombie(z: Dictionary, s: float, atk: float, hurt: float, dead_t: float, dt: float, run: bool) -> void:
+	var r: Dictionary = z["rig"]
+	var ph: float = r["phase"]
+	var rate := 7.0 if run else 3.2
+	ph += dt * (0.6 + s * rate)
+	r["phase"] = ph
+	var t: float = Time.get_ticks_msec() / 1000.0
+	var amp := clampf(s / (3.0 if run else 0.9), 0.0, 1.0)
+	var drag: int = r["drag"]
+	var legs: Array = r["legs"]
+	var shins: Array = r["shins"]
+	var arms: Array = r["arms"]
+	var fore: Array = r["forearms"]
+	for i in 2:
+		var side_amp := amp * (0.45 if (i == drag and not run) else (1.0 if run else 0.7))
+		var sw := sin(ph + i * PI)
+		legs[i].rotation = Vector3(sw * 0.55 * side_amp, 0, 0)
+		shins[i].rotation = Vector3(-maxf(0.0, sin(ph + i * PI + 1.2)) * (1.1 if run else 0.7) * side_amp - (0.0 if run else 0.08), 0, 0)
+	var hips: Node3D = r["hips"]
+	hips.position.y = 0.95 - absf(sin(ph)) * 0.04 * amp
+	hips.rotation = Vector3(0, sin(ph) * 0.12 * amp, sin(ph) * 0.06 * amp)
+	var spine: Node3D = r["spine"]
+	var lean := -0.42 if run else -0.2
+	spine.rotation = Vector3(lean + sin(t * 1.3 + ph) * 0.04 - atk * 0.35 + hurt * 0.6, 0, sin(ph) * 0.05)
+	var head: Node3D = r["head"]
+	head.rotation = Vector3(sin(t * 0.9) * 0.15 - atk * 0.3 + hurt * 0.5, sin(t * 0.7 + ph) * 0.25, r["tilt"] + sin(t * 1.1) * 0.08)
+	for i in 2:
+		var reach := 1.35 if not run else 0.45
+		var sway := sin(t * 1.7 + i * 1.3) * 0.12
+		if run:
+			arms[i].rotation = Vector3(-sin(ph + i * PI) * 0.9, 0, (i * 2 - 1) * -0.15)
+			fore[i].rotation = Vector3(1.2, 0, 0)
+		else:
+			arms[i].rotation = Vector3(reach + sway + atk * 0.35 - (0.9 if i == drag else 0.0) * 0.4, 0, (i * 2 - 1) * -0.1 * (1.0 - atk))
+			fore[i].rotation = Vector3(0.25 + atk * 0.2 + sin(t * 2.3 + i) * 0.08, 0, 0)
+	if r.get("crawl", false):
+		# strisciante: corpo orizzontale, si tira avanti con le braccia
+		hips.position.y = 0.3
+		hips.rotation = Vector3(0, sin(ph) * 0.15, 0)
+		spine.rotation = Vector3(-1.45 + sin(ph * 2.0) * 0.05, 0, sin(ph) * 0.1)
+		head.rotation = Vector3(1.15 - atk * 0.4, sin(t * 0.7) * 0.2, float(r["tilt"]) * 0.5)
+		for i in 2:
+			arms[i].rotation = Vector3(0.3 + sin(ph + i * PI) * 0.6 * maxf(amp, 0.3) - atk * 0.4, 0, (i * 2 - 1) * -0.25)
+			fore[i].rotation = Vector3(0.4 + maxf(0.0, sin(ph + i * PI + 1.0)) * 0.6, 0, 0)
+	var root: Node3D = r["root"]
+	if dead_t > 0.0:
+		var k := clampf(dead_t / 0.7, 0.0, 1.0)
+		k = k * k
+		root.rotation.x = k * (PI / 2.0) * float(r.get("fall_dir", 1.0))
+		root.position.y = 0.0
+		for i in 2:
+			arms[i].rotation = arms[i].rotation.lerp(Vector3(0.4, 0, (i * 2 - 1) * -0.9), k)
+			legs[i].rotation = legs[i].rotation.lerp(Vector3(0.1 * (i * 2 - 1), 0, 0), k)
+	var flash := hurt * 0.8
+	for m in r["mats"]:
+		(m as StandardMaterial3D).emission_enabled = flash > 0.01
+		(m as StandardMaterial3D).emission = Color(0.6, 0.05, 0.03) * flash
+
+
+static func set_layers(n: Node, layer: int) -> void:
+	if n is VisualInstance3D:
+		(n as VisualInstance3D).layers = layer
+	for c in n.get_children():
+		set_layers(c, layer)
+
+
+## Gambero pistola gigante, per il filmato sott'acqua (guarda verso +Z, cioè verso la camera).
+static func build_shrimp() -> Dictionary:
+	var g := Node3D.new()
+	var shell := StandardMaterial3D.new()
+	shell.albedo_color = Color(0.85, 0.48, 0.3)
+	shell.roughness = 0.3
+	shell.emission_enabled = true
+	shell.emission = Color(0.1, 0.25, 0.05)
+	var sm := SphereMesh.new()
+	sm.radius = 1.0
+	sm.height = 2.0
+	_part(g, sm, shell, Vector3.ZERO, Vector3(0.35, 0.3, 0.6))
+	for s in [[0.5, -0.02, 0.3], [0.8, -0.07, 0.27], [1.05, -0.14, 0.23], [1.25, -0.24, 0.19], [1.4, -0.36, 0.15]]:
+		_part(g, sm, shell, Vector3(0, s[1], s[0]), Vector3(s[2], s[2] * 0.85, s[2] * 0.8))
+	for k in [-1, 0, 1]:
+		_part(g, sm, shell, Vector3(k * 0.12, -0.45, 1.55), Vector3(0.12, 0.03, 0.18), Vector3(0, k * 0.4, 0))
+	var glow := Gen.glow(Color(0.5, 1.0, 0.3), 2.5)
+	for k in 9:
+		_part(g, sm, glow, Vector3(randf_range(-0.25, 0.25), randf_range(0.1, 0.25), randf_range(-0.45, 0.45)), Vector3.ONE * randf_range(0.025, 0.05))
+	var head := _joint(g, Vector3(0, 0.03, -0.55))
+	_part(head, sm, shell, Vector3(0, 0, -0.1), Vector3(0.25, 0.2, 0.3))
+	var blk := Gen.mat(Color(0.02, 0.02, 0.02), 0.1)
+	for s in [-1, 1]:
+		_part(head, sm, blk, Vector3(s * 0.13, 0.13, -0.28), Vector3.ONE * 0.065)
+		var ant := _capsule(0.012, 1.8)
+		_part(head, ant, shell, Vector3(s * 0.5, 0.35, -1.0), Vector3.ONE, Vector3(-1.1, 0, -s * 0.9))
+	var big: Dictionary = Viewmodel.build_claw(false)
+	big["g"].scale = Vector3.ONE * 3.4
+	big["g"].position = Vector3(0.38, -0.12, -0.7)
+	g.add_child(big["g"])
+	var small: Dictionary = Viewmodel.build_claw(false)
+	small["g"].scale = Vector3.ONE * 1.4
+	small["g"].position = Vector3(-0.32, -0.15, -0.6)
+	g.add_child(small["g"])
+	g.rotation.y = PI
+	return {"g": g, "head": head, "big": big}

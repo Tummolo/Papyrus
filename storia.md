@@ -1,0 +1,826 @@
+---
+title: "PAPYRUS — Bibbia di storia, design e produzione"
+version: "1.4"
+updated: "2026-11-23"
+engine: "Godot 4.7 (renderer Compatibility)"
+language: "it"
+genre: "Survival horror indie in prima persona"
+scope: "Prologo sul litorale del Circeo + 3 capitoli (Bella Farnia, Colle Piuccio, Sabaudia) + 2 interludi al Conad Superstore di Sabaudia"
+status: "Documento unico. Parte I per lo sceneggiatore, Parte II per il game design, Parte III per chi sviluppa (persone e agenti)."
+---
+
+# PAPYRUS — La maledizione di Uekenbahr
+
+> **In una riga:** un pescatore del Circeo legge un papiro maledetto e si risveglia in un Agro Pontino da incubo, con una chela al posto della mano destra, per spezzare i tre sigilli che tengono prigionieri lui e i suoi antenati.
+>
+> **Regola d'oro:** l'ambientazione è assurda, ma i personaggi la vivono con assoluta serietà. Anche la tiella da portare in tempo, anche il diadema nel vaso.
+>
+> **È un gioco indie:** pochi luoghi veri resi bene, una chela memorabile, segreti che fanno rigiocare e correre (speedrun), umorismo asciutto che non rompe mai la paura.
+
+## Come usare questo documento
+
+| Se sei… | Leggi | Cosa trovi |
+|---|---|---|
+| **Sceneggiatore / direzione artistica** | Parte I (cap. 1–9) | Mito, personaggi, capitoli, boss, finale, domande aperte. Tutto ciò che va scritto o messo in scena. |
+| **Game designer** | Parte II (cap. 10–19) | Comandi, chela e armi, magia, sfide a tempo, crafting, nemici, segreti, bilanciamento. |
+| **Sviluppatore o agente AI** | Parte III (cap. 20–26) | Regole di lavoro, avvio su Mac e Windows, mappa del codice, stato reale, cosa manca, backlog con criteri di verifica, registro dei playtest. |
+
+**Etichette:**
+- **[CANONE]**: deciso dall'autore, non si cambia senza chiedere.
+- **[NUOVO DESIGN]**: proposta da sviluppare.
+- **[APERTO]**: da decidere.
+- **[FATTO]**: presente nel gioco e verificato.
+- **[PROTOTIPO]**: esiste nel gioco ma va adattato alla storia attuale.
+
+Gli ID (`NAR-`, `LVL-`, `INT-`, `BOSS-`, `SYS-`, `ITM-`, `ENM-`, `EGG-`, `TASK-`) collegano storia, design e codice: chi scrive codice li cita nei commenti e nei messaggi.
+
+---
+
+# PARTE I — LA STORIA (per lo sceneggiatore)
+
+## 1. Il gioco in una pagina
+
+**Genere:** survival horror in prima persona, tra *Resident Evil* e *Silent Hill* (atmosfera, non copia). Il loot e il crafting sono leggeri; si esplorano veri interni. [CANONE]
+
+**Tono:** cupo, fisico, grottesco, locale. Il comico nasce dalla serietà con cui si vivono cose assurde: un tic della mano sinistra, una commissione al supermercato in mezzo all'apocalisse, una doppietta "ammazza-lupi-mannari" in un mondo senza lupi mannari. Mai battute continue, mai interfaccia arcade.
+
+**Luoghi veri (dalle mappe OpenStreetMap e dalla vista satellitare):**
+- il litorale del **Parco Nazionale del Circeo**;
+- **Bella Farnia**;
+- il comprensorio di **Colle Piuccio**;
+- la **Piazza del Comune di Sabaudia** con la Torre Civica;
+- il **Conad Superstore** di Via del Parco Nazionale.
+
+**Il protagonista e le sue armi:** Aniele, detto Papyrus. La destra è una **chela viva** con tre modalità che si sbloccano battendo i boss: bolle di cavitazione, doppietta ammazza-lupi-mannari, lanciafiamme. La sinistra resta umana: dà pugni, impugna una bottiglia di Peroni rotta, lancia molotov e, più avanti, fa **giochi di magia con le carte** che danno una forza telecinetica.
+
+**Obiettivo:** non uccidere ogni zombie, ma sopravvivere dentro il sogno-prigione, ricostruire il passato di Uekenbahr, spezzare i tre sigilli custoditi da **Maze**, **Mattew** e **Lino** e liberare gli antenati.
+
+### Pilastri
+
+| ID | Pilastro | Cosa significa nel gioco |
+|---|---|---|
+| CORE-01 | Horror dell'Agro Pontino | Nebbia, alba grigia, poderi, bonifica, eucalipti, canali, architetture riconoscibili. |
+| CORE-02 | Survival dinamico | Risorse limitate, percorsi alternativi, pericoli che reagiscono a luce e rumore. |
+| CORE-03 | Interni veri | Case, ville e il supermercato hanno stanze, porte e oggetti da esaminare. |
+| CORE-04 | La chela protagonista | Sempre visibile; cambia forma, ma resta **sempre una chela**. |
+| CORE-05 | Tre capitoli compiuti | Bella Farnia → Colle Piuccio → Sabaudia, con due interludi al Conad Superstore. |
+| CORE-06 | Solo zombie come nemici ordinari | Varianti umane, niente fauna mutante ricorrente. La "doppietta ammazza-lupi-mannari" è un nome, non un indizio di lupi mannari. |
+| CORE-07 | Incubo con regole | Un solo ingresso nel sogno; il passato si ricostruisce per indizi; causa ed effetto sempre chiari. |
+| CORE-08 | Circeo come origine | Spiaggia, dune, lago di Paola e promontorio sono le àncore visive del sogno. |
+| CORE-09 | Indie da rigiocare | Easter egg, collezionabili inutili ma leggendari, sfide a tempo, modalità speedrun. |
+| CORE-10 | Serietà assurda | Il gioco non strizza mai l'occhio: l'assurdo è trattato come una questione di vita o di morte. |
+
+## 2. Il mito: Uekenbahr e il papiro [CANONE]
+
+### NAR-00 — Prima della maledizione
+
+Molto prima della Sabaudia moderna, una **civiltà fittizia e scomparsa**, legata al culto delle acque e della memoria, raggiunse le coste del Circeo. Non è archeologia: è il mito originale di *Papyrus*.
+- **Uekenbahr**, faraone-stregone di quella civiltà, tentò di sottrarre alla morte le coscienze dei suoi sudditi e fallì.
+- Imprigionò le anime dei custodi che lo avevano contrastato e condannò i loro discendenti a rivivere lo stesso incubo. Gli antenati di Aniele erano tra quei custodi.
+
+### NAR-ART-01 — Il papiro è la prigione (regola non negoziabile)
+
+- **Il papiro è l'artefatto maledetto:** cattura chi ne attiva le iscrizioni. Non è una mappa, una profezia o un semplice documento.
+- **Il cilindro è solo la custodia** e non ha poteri.
+- **La lettura attiva il papiro anche senza capirlo:** basta seguire con lo sguardo i geroglifici, che si accendono.
+- Lo svenimento è l'istante della cattura. Il corpo resta sulla spiaggia vera; la chela esiste solo nel sogno.
+- **Tre sigilli onirici** tengono chiusa la prigione. Si proiettano nella geografia familiare di Aniele e sono difesi da tre boss: Maze, Mattew e Lino.
+  - Ogni sigillo spezzato libera una parte degli antenati.
+  - Dopo il terzo il papiro si spegne per sempre. Non serve recuperare il rotolo nel sogno.
+- La bonifica, i canali e Sabaudia **non hanno causato** la maledizione: le danno solo luoghi in cui manifestarsi.
+- Uekenbahr non viaggia nel tempo: è il sogno a mescolare immagini di epoche diverse. Per questo una **badessa di Uruk** (vedi EGG-01) può stare in un vaso di Colle Piuccio.
+
+**Coerenza dei piani:**
+
+| Elemento | Che cos'è |
+|---|---|
+| Cilindro | Custodia |
+| Papiro | Artefatto e prigione |
+| Geroglifici luminosi | Attivazione |
+| Svenimento | Cattura |
+| Agro Pontino | Scenografia del sogno |
+| Tre sigilli | Serrature della prigione |
+| Antenati liberati | Rottura del vincolo |
+| Risveglio sulla spiaggia | Uscita reale |
+
+## 3. Personaggi
+
+### CHAR-01 — Aniele, detto Papyrus [CANONE]
+- **Chi è:** pescatore del litorale di Sabaudia. Pratico, taciturno, ironico senza volerlo.
+- **Il corpo:**
+  - nel mondo reale ha due mani umane;
+  - nel sogno ha la sinistra umana e la destra trasformata in una **chela gigante viva**: rosso scuro sopra, arancio sotto, punte nere, setole, tubercoli, vene verdi luminose e un bagliore azzurro tra le pinze;
+  - l'innesto al polso è rozzo, con un anello di carne cucito; la chela respira e a volte schiocca da sola.
+- **Tic [CANONE]:** ogni tanto la mano sinistra gli scappa nel dito medio e lui biascica qualcosa. Non è una battuta rivolta al giocatore: è un nervo del sogno. Serve anche come animazione d'attesa.
+- **Soprannome:** "Papyrus" nasce dai papiri del litorale e, più avanti, dai canneti del lago.
+- **Arco:** dal "che cosa mi è successo?" al "sono qui per liberare i miei".
+
+### CHAR-02 — Uekenbahr [CANONE]
+È la presenza dietro il sogno, **non un quarto boss**. Parla poco, attraverso radio, geroglifici e la voce distorta della visione del lago ("Ti ho dato una storia per la tua ferita").
+
+### CHAR-03 — Gli antenati custodi [CANONE]
+Sono le coscienze imprigionate. Si liberano a gruppi, uno per sigillo. Dopo ogni liberazione alcuni compaiono come **figure gentili e consumate** al Conad Superstore (vedi gli interludi).
+
+### CHAR-04 — I Ricordi del Superstore [NUOVO DESIGN]
+Sono figure della memoria di Aniele: gente vista ogni settimana al supermercato. Gli zombie le ignorano, come se non esistessero.
+- Propongono **sfide a tempo** con un tono serissimo: andare a prendere la tiella o le birre "prima che chiudano".
+- Ricompensano con potenziamenti della chela o con più salute (stamina).
+- Nomi provvisori, tutti inventati [APERTO, da scrivere]:
+  - la **Sora Ida**, anziana con il carrello vuoto;
+  - **Rocco**, bagnino fuori stagione;
+  - il **Prestigiatore**, ex animatore dei villaggi turistici, che insegna la magia delle carte.
+
+### CHAR-05 — Mauro, la voce [CANONE]
+La voce di `Mauro.m4a` apre il gioco e accompagna ogni morte con la scritta **«SEI MORTO»**. [APERTO] Si può decidere se Mauro sia anche un personaggio, per esempio la voce alla radio degli interludi.
+
+### CHAR-06 — La Badessa di Uruk [NUOVO DESIGN, segreto]
+Una figura che non si vede quasi mai, legata al collezionabile segreto e alla scena dopo i titoli di coda (vedi EGG-01).
+
+## 4. Struttura: prologo, tre capitoli, due interludi, epilogo
+
+| # | Parte | Luogo | Cuore drammatico | Boss / sfida | Sblocchi |
+|---|---|---|---|---|---|
+| 0 | **Prologo** | Litorale del Circeo (vero, poi sogno) | Ritrovamento, cattura, falso risveglio con la chela | — | Chela a bolle (modalità 1) |
+| 1 | **Capitolo 1 — «Il fango si muove»** | Bella Farnia | Il lago e la falsa origine della chela; i morti si alzano | **Maze, il Soverchiatore** (1° sigillo) | Chela-doppietta (modalità 2) |
+| I | **Interludio I — «La spesa»** | Conad Superstore, Sabaudia | Le prime sfide a tempo dei Ricordi | Sfide: tiella, birre | +salute massima, potenziamento chela |
+| 2 | **Capitolo 2 — «Le case chiuse»** | Colle Piuccio | La rivelazione: è un sogno, e lui è un discendente dei custodi | **Mattew, l'Immondo** (2° sigillo) | Chela lanciafiamme (modalità 3) |
+| II | **Interludio II — «Il mazzo»** | Conad Superstore, di notte | Il Prestigiatore insegna la magia delle carte | Sfida del carrello + prova di magia | **Magia delle carte** |
+| 3 | **Capitolo 3 — «La piazza dei morti»** | Sabaudia, Piazza del Comune | L'orda sotto la Torre Civica | **Lino, il Divoratore di Mondi** (3° sigillo) | Fine del sogno |
+| E | **Epilogo** | Litorale del Circeo (vero) | Il vero risveglio | — | Titoli di coda; scena segreta se hai il diadema |
+
+### NAR-01 — Prologo: il ritrovamento (mondo reale) [CANONE]
+- **Quando e dove:** presente, all'alba, sull'arenile del Parco del Circeo dal lato delle dune di Sabaudia. Si vedono il promontorio e il lago di Paola alle spalle.
+- Aniele controlla la riva dopo una mareggiata e trova un **cilindro** incrostato di sale. Dentro c'è un **papiro** intatto in modo impossibile.
+- Lo apre e i segni gli sembrano geroglifici. Mentre li segue con gli occhi si accendono uno dopo l'altro: il papiro riconosce il discendente dei custodi e lo cattura.
+- Una luce bianca, e Aniele sviene sulla sabbia.
+
+### NAR-00b — Splash d'avvio, stile trailer [FATTO 23/11]
+- **Quando:** all'avvio, prima del menu, dura circa 32 s e si salta con un tasto qualsiasi o un clic. La voce di Mauro parte insieme.
+- **Immagine:** disegnata in shader. Alba sul litorale, la sagoma del Circeo, il mare che si muove, la schiuma, il papiro sulla sabbia accanto al cilindro. In più bande nere da cinema, grana e una lenta carrellata in avanti.
+- **Didascalie, una alla volta:**
+  1. «LITORALE DEL CIRCEO · ALBA»
+  2. «Dopo la mareggiata, Aniele controlla la riva.»
+  3. «Tra le alghe, un cilindro incrostato di sale.»
+  4. «Dentro, un papiro. Intatto. Impossibile.»
+  5. «Non sa leggerlo.»
+  6. «Non serve.»
+- **Finale:** i geroglifici si accendono di azzurro-verde uno dopo l'altro, poi un lampo bianco e il titolo **PAPYRUS — La maledizione di Uekenbahr**.
+- **Da fare:** lo sceneggiatore può riscrivere le didascalie (sono in `scripts/splash.gd`, costante `CARDS`). Il prologo giocabile 1.2 (TASK-NAR) riprenderà da qui.
+
+### NAR-02 — Il falso risveglio [CANONE]
+- Aniele **crede** di riaprire gli occhi sullo stesso arenile, ma le onde hanno un ritmo sbagliato e il sole non sorge.
+- Al posto del braccio destro pulsa una chela. Nel panico la stringe: fra le pinze nasce una bolla rovente che esplode in uno schiocco di cavitazione e distrugge un relitto. Le bolle sono un fenomeno fantastico.
+- La sabbia si copre di papiri e il mare diventa il fruscio di un campo: Aniele si ritrova nel **campo di cocomeri tra Bella Farnia e Colle Piuccio**. È la prima frattura del sogno, non un teletrasporto.
+- **Titolo:** PAPYRUS — La maledizione di Uekenbahr.
+- **Obiettivi:** «Che cosa mi è successo?» → «Prova la chela» → «Segui il bagliore verde».
+
+### LVL-01 — Capitolo 1, Bella Farnia: «Il fango si muove»
+- **Ambiente:** il campo di cocomeri e le villette fitte a tetti rossi, ognuna chiusa nel suo lotto con recinzione, siepe e cancello. Poi:
+  - le strade: Via Litoranea con i suoi eucalipti, la Strada Diversivo Nocchia lungo il canale, Via Migliara 47;
+  - la campagna: serre e campi a strisce, rotoballe, il Podere O.N.C. 1 e i casali ocra;
+  - il laghetto verde inventato, con il Circeo all'orizzonte.
+- **Verso il lago, tre momenti di tensione [FATTO]:** una figura attraversa la nebbia; una radiolina nel fango dice di non bere l'acqua; qualcosa respira alle spalle di Aniele.
+- **NAR-03, la visione del lago [PROTOTIPO, da rimontare]:**
+  - Il gambero pistola gigante attacca. Prima che lo mutili, la chela sanguina e torna braccio umano per un istante.
+  - Aniele lo uccide e "si innesta" la chela, ma è un ricordo imposto da Uekenbahr per dargli una causa materiale. Ne riemerge con la stessa chela, più forte.
+  - Il gambero è un'apparizione unica.
+- **Missione:** raccogliere gli indizi del primo sigillo (un disegno del cilindro nella rimessa, la radio che pronuncia un nome in una lingua sconosciuta), abbattere **Maze**, liberare il primo gruppo di antenati, raggiungere il cartello «Colle Piuccio».
+- **Interni:**
+  - un casale (cucina, dispensa, camera);
+  - una rimessa agricola (primo banco di lavoro);
+  - una serra con magazzino (risorse rare e zombie tra i filari);
+  - la villa del capitolo.
+- **Sblocco:** alla morte di Maze il primo sigillo brucia e la chela impara la **forma a doppietta** (vedi SYS-CLAW-03).
+
+### INT-01 — Interludio I, «La spesa» (Conad Superstore) [NUOVO DESIGN]
+- **Come ci si arriva:** uscendo da Bella Farnia la nebbia si chiude e Aniele si ritrova nel **parcheggio del Conad Superstore** di Sabaudia, tra carrelli rovesciati. Il sogno ha pescato un luogo della sua settimana.
+- **Il luogo vero:** Via del Parco Nazionale, a circa 1,25 km a est della Piazza del Comune (41.30005 N, 13.04022 E).
+  - È un grande capannone a tetto piano coperto di pannelli solari, tra Via del Parco Nazionale (a ovest) e Via Claudio Villa (a est).
+  - Ha il parcheggio con la colonnina di ricarica sul lato di Via Fortunato Cortese, Via Enea a nord e terreni sterrati intorno.
+  - Il sogno lo rende un rifugio ambiguo: luci al neon che ronzano, musica di sottofondo rallentata, scaffali in parte svuotati.
+- **Chi c'è:** la Sora Ida e Rocco, i primi Ricordi, e gli antenati appena liberati, silenziosi vicino alle casse.
+- **Sfide a tempo** (le regole sono in SYS-CHAL-01):
+  - **«La tiella»:** la Sora Ida vuole la tiella di Gaeta dal banco gastronomia "prima che si freddi", in 3 minuti. Il percorso passa tra i reparti, con zombie tra gli scaffali e la cella frigorifera buia. Premio: **+10 salute massima**.
+  - **«Le birre»:** Rocco vuole le Peroni gelate dal frigo bevande in fondo al magazzino, in 2 minuti e 30 secondi, ma le porte del magazzino sono bloccate dai carrelli. Premio: **ricarica rapida della chela**.
+- **Fuori dalle sfide:** si possono comprare (raccogliere) risorse di base. Il supermercato è anche il primo **punto di salvataggio sicuro**.
+- **Uscita:** dalle porte scorrevoli dell'ingresso merci si entra nella nebbia di Colle Piuccio.
+
+### LVL-02 — Capitolo 2, Colle Piuccio: «Le case chiuse»
+- **Ambiente:** il comprensorio chiuso di villette con le vie dello zodiaco ad anello (Via dell'Ariete, Via dello Scorpione e le altre).
+  - I giardini sono così pieni di alberi da sembrare un bosco con i tetti; a nord c'è una fascia boscosa lungo un canale.
+  - Intorno serre grandi, vigneti e campi a righe, e un circolo di padel.
+- **NAR-04, la rivelazione [CANONE]:** tre testimonianze indipendenti riconducono il cognome di Aniele ai custodi:
+  - un registro di famiglia;
+  - una trasmissione radio temporalmente impossibile;
+  - una stele con il simbolo del papiro.
+
+  Aniele capisce di essere prigioniero di un sogno e che il suo compito è spezzare i sigilli, non fuggire.
+- **Missione:** i tre indizi, poi la villa di **Mattew** (la chiave del retro è in un'altra casa), il secondo sigillo e un varco verso Sabaudia.
+- **Interni:**
+  - la villetta dello Zodiaco;
+  - un deposito di quartiere;
+  - un garage-officina con un banco chela;
+  - la casa con la radio accesa;
+  - la villa di Mattew.
+- **Sblocco:** alla morte di Mattew la chela impara la **forma lanciafiamme**.
+
+### INT-02 — Interludio II, «Il mazzo» (Conad Superstore, di notte) [NUOVO DESIGN]
+- Il supermercato torna, ma è notte: metà dei neon sono spenti e le casse suonano da sole.
+- Il **Prestigiatore** aspetta al banco del pesce con un mazzo di carte. Dice di essere lì "da prima che costruissero il supermercato".
+- **Sfida «Il carrello»:** prima della lezione, Aniele deve riportargli un carrello intero dal parcheggio prima che i lampioni si spengano, in 2 minuti. Il carrello va spinto e fa rumore: attira gli zombie e si può usare come ariete.
+- **Lezione di magia:** tre trucchi insegnati in uno spazio sicuro, il magazzino tra i bancali, come tutorial. Sbloccano la **magia delle carte** (SYS-MAGIC-01).
+- Gli antenati del secondo gruppo indicano a gesti la Torre Civica.
+
+### LVL-03 — Capitolo 3, Sabaudia: «La piazza dei morti»
+- **Ambiente:** il centro razionalista anni '30, con il Palazzo Comunale e la **Torre Civica** (circa 46 m).
+  - Gli edifici sono chiari, in travertino e intonaco bianco, con tetti piani e **portici**; la piazza è **lastricata** in pietra.
+  - Ci sono il Palazzo delle Poste, la Chiesa della Santissima Annunziata e il Corso Vittorio Emanuele III con i pini domestici.
+  - Il parco ha pini enormi e il Campo di Marte è sterrato.
+- **Missione:** entrare nel centro e reperire risorse. Un documento nel Palazzo delle Poste collega il rintocco al terzo sigillo. Poi raggiungere la Torre, reggere l'**orda**, abbattere **Lino** e spezzare il terzo sigillo.
+- **Climax:** si esplora la piazza e si preparano le difese (portici, molotov, magia), poi arrivano le ondate. La battaglia è vincibile con la chela base; esplorazione e potenziamenti danno vantaggi, non obblighi.
+
+### NAR-05 — Epilogo: il vero risveglio [CANONE]
+- Il cielo si apre e Aniele si risveglia **davvero** sul litorale, nel punto in cui era svenuto.
+- Ha di nuovo il braccio umano. Il papiro è sulla sabbia con i geroglifici spenti e il cilindro è spaccato.
+- Una sola riga, per la prima volta leggibile: «I nomi sono liberi».
+- La campana di Sabaudia risuona debolmente, troppo lontana per essere sentita. È un'eco inquietante, ma **la liberazione è vera** e il finale non la annulla.
+- **Dopo i titoli:** solo con il diadema della badessa (EGG-01) parte una scena in più.
+
+## 5. I tre boss [CANONE: nomi e titoli; NUOVO DESIGN: dettagli]
+
+Ogni boss custodisce un sigillo, sbarra l'uscita della sua zona e ha una barra della vita a schermo con il suo **nome e titolo** e un punto debole luminoso. Ispirazione di atmosfera: *Resident Evil 4*, *The Evil Within*.
+
+**Nota per la produzione:** nel prototipo i tre boss si chiamano ancora con i nomi provvisori (Bufalaro, Signora della Villa, Campanaro). Modelli e meccaniche restano validi e vanno rinominati e adattati come descritto qui. **[APERTO]** Lo sceneggiatore decide se i vecchi nomi sopravvivono come soprannomi in gioco ("lo chiamavano il Bufalaro").
+
+### BOSS-01 — Maze, il Soverchiatore (Bella Farnia, 1° sigillo)
+- **Aspetto:** un bracciante colossale e gonfio, alto il doppio di un uomo, con un forcone piantato nella schiena come una pinna. Il prototipo ha questo modello.
+- **Idea:** "soverchiare" vuol dire sopraffare con la massa. Maze non insegue: **travolge**.
+- **Mosse:**
+  - carica a testa bassa (prototipo: ogni 4–6 s a 10 m/s);
+  - colpo a terra che fa tremare il suolo;
+  - fase 2: strappa le rotoballe e le scaglia; schiaccia le recinzioni dei lotti, aprendo nuovi percorsi.
+- **Punto debole:** la pustola verde sulla schiena e la testa. Si colpisce la schiena schivando la carica.
+- **Arena:** lo spiazzo vicino al lago, con le rotoballe come coperture che lui distrugge.
+- **Ricompensa:** primo sigillo, primo gruppo di antenati, **chela-doppietta**, kit e celle.
+
+### BOSS-02 — Mattew, l'Immondo (Colle Piuccio, 2° sigillo)
+- **Aspetto:** una figura altissima e scarna, coperta della melma delle piscine abbandonate del comprensorio, con una vestaglia da villa a brandelli. Mosche intorno e unghie lunghissime.
+  - Il prototipo ha un modello femminile (abito da sposa) da rifare.
+- **Idea:** "immondo" vuol dire sporco e contaminante. Mattew sporca tutto ciò che tocca.
+- **Mosse:**
+  - sparisce nel buio della villa e riappare vicino (prototipo);
+  - lascia **pozze immonde** che rallentano e da cui escono striscianti;
+  - uno sciame di mosche gli copre la faccia e **spegne la torcia** per qualche secondo.
+- **Punto debole:** il volto, quando si avvicina. Il fuoco brucia la melma e lo rende vulnerabile più a lungo.
+- **Arena:** la villa (due stanze più il retro chiuso a chiave) e il giardino con la piscina verde.
+- **Ricompensa:** secondo sigillo, secondo gruppo di antenati, **chela lanciafiamme**. Il fuoco che purifica l'immondo è il motivo narrativo dello sblocco.
+
+### BOSS-03 — Lino, il Divoratore di Mondi (Sabaudia, 3° sigillo)
+- **Aspetto:** un gigante uscito dalla Torre Civica. Il prototipo ha questo modello [FATTO]:
+  - la tonaca nera a brandelli e la gobba con tre moccoli accesi;
+  - una campana di bronzo al posto della testa, con l'orlo verderame e due occhi di brace sotto l'orlo;
+  - il petto squarciato con costole e brace al posto del cuore;
+  - il battacchio di ferro chiodato come mazza e una catena con campanello.
+- **Idea:** "divoratore di mondi" vuol dire che il suo rintocco **mangia la realtà**. A ogni colpo la piazza perde pezzi: un portico svanisce, la nebbia inghiotte una strada.
+- **Mosse:**
+  - rintocco ad area che ferisce e respinge (prototipo: 14 danni entro 9 m);
+  - richiama zombie;
+  - fase 2: la bocca della campana **aspira** Aniele verso di sé e divora gli zombie dell'orda per curarsi. Bisogna tenerlo lontano dai propri morti.
+- **Punto debole:** il cuore di brace nel petto.
+- **Arena:** la Piazza del Comune ai piedi della Torre, dopo l'orda.
+- **Ricompensa:** terzo sigillo, fine della prigione, epilogo.
+
+### ENM-ELITE — Zombie di difficoltà intermedia [NUOVO DESIGN]
+Tra i comuni e i boss: uno per capitolo, 3–4 esemplari per zona, più resistenti, con un attacco proprio e un segno visivo (occhi accesi, un oggetto in mano).
+
+| Capitolo | Élite | Comportamento |
+|---|---|---|
+| Bella Farnia | **Il Mietitore**, bracciante con il falcetto | Fendente ad arco, para i colpi al corpo. |
+| Colle Piuccio | **Il Custode del cancello**, guardiano del comprensorio con la torcia | Acceca con la luce e chiama gli altri. |
+| Sabaudia | **Il Vigile**, con la paletta e il fischietto | Fischia e fa correre l'orda verso di te. |
+
+Abbattere le élite lascia **frammenti di sigillo**: tre frammenti sbloccano la modalità successiva della chela **prima** del boss (vedi SYS-CLAW-03). È un premio per chi esplora e una scorciatoia per gli speedrunner.
+
+## 6. Cronologia e regole di scrittura [CANONE]
+
+| Ordine | Quando | Piano | Evento |
+|---|---|---|---|
+| 1 | Antichità mitica | Passato fittizio | Uekenbahr crea il papiro-prigione e vi incatena i custodi, antenati di Aniele. |
+| 2 | Secoli dopo | Mondo reale | Il cilindro resta nascosto; arrivano la bonifica e la Sabaudia moderna. |
+| 3 | Presente, alba | Mondo reale | Aniele trova il cilindro, legge, viene catturato; il corpo sviene sulla spiaggia. |
+| 4 | Subito dopo | Sogno | Falso risveglio, la chela. |
+| 5 | Poi | Sogno, capitolo 1 | Bella Farnia, la visione del lago, Maze, il primo sigillo. |
+| 6 | Poi | Sogno, interludio I | Il Conad Superstore e le prime sfide. |
+| 7 | Poi | Sogno, capitolo 2 | Colle Piuccio, la rivelazione, Mattew, il secondo sigillo. |
+| 8 | Poi | Sogno, interludio II | Il Conad di notte e la magia delle carte. |
+| 9 | Infine | Sogno, capitolo 3 | Sabaudia, l'orda, Lino, il terzo sigillo. |
+| 10 | Un attimo dopo | Mondo reale | Il vero risveglio. |
+
+**Regole:**
+1. I fatti antichi si raccontano al passato, come eventi precedenti al ritrovamento.
+2. L'azione giocata segue sempre l'ordine 3→10, senza salti temporali reali.
+3. Visioni e interludi non cambiano il calendario.
+4. Ogni rivelazione è preceduta da un indizio.
+5. Solo l'epilogo mostra senza ambiguità il risveglio vero.
+6. Nessuno sostiene come fatto che la radioattività abbia creato la chela o Uekenbahr: la "radioattività" è un falso indizio del sogno.
+7. Gli interludi al supermercato sono **dentro** il sogno: nessun personaggio vi fa la spesa davvero.
+
+**Da evitare:**
+- il papiro come semplice mappa;
+- il cilindro come fonte della maledizione;
+- il lago come vera causa della chela;
+- distruggere il cilindro per uscire;
+- un finale che annulli la liberazione;
+- umorismo che ammicca al giocatore.
+
+## 7. Indizi minimi per capitolo [CANONE]
+- **Bella Farnia:**
+  - un disegno del cilindro nella rimessa;
+  - la radio pronuncia un nome in una lingua sconosciuta;
+  - il primo sigillo brucia quando muore Maze.
+
+  Aniele sospetta soltanto.
+- **Interludio I:** un Ricordo parla di Aniele "da piccolo, con il nonno"; il nonno non è mai stato al Conad.
+- **Colle Piuccio:** il registro di famiglia, la radio impossibile, la stele con il simbolo del papiro. È la rivelazione.
+- **Interludio II:** le carte del Prestigiatore hanno sul dorso lo stesso simbolo del papiro.
+- **Sabaudia:** il documento nel Palazzo delle Poste lega il rintocco della Torre al terzo sigillo.
+
+## 8. Linee guida di scrittura
+- **Lingua:** italiano asciutto. **[APERTO]** Quanto dialetto pontino e quanto romanesco mettere nei Ricordi e nelle radio.
+- **Appunti negli interni:** creano domande, non spiegano. Massimo 4–5 righe ciascuno.
+- **Ricordi del supermercato:** frasi brevi, quotidiane, dette come se fosse un normale martedì ("La tiella fredda non la voglio, eh").
+- **Boss:** non parlano. Il loro nome compare solo nella barra della vita e nel titolo d'ingresso.
+- **Aniele:** parla pochissimo. Il tic della sinistra sostituisce le battute.
+
+## 9. Questioni aperte per lo sceneggiatore [APERTO]
+1. Quanta memoria familiare recupera Aniele nella rivelazione.
+2. Come rendere leggibile che gli zombie siano custodi imprigionati e paure di Aniele.
+3. Il gambero del lago è davvero unico?
+4. Chi sono davvero i Ricordi del Superstore (nomi, volti, battute) e se Mauro ne fa parte.
+5. Il dialetto: pontino, romanesco, italiano standard o un misto.
+6. Quanto fedeli devono essere gli interni dei luoghi veri, Superstore compreso.
+7. La scena dopo i titoli della Badessa di Uruk (proposta in EGG-01).
+8. I vecchi nomi dei boss (Bufalaro, Signora, Campanaro): spariscono o restano come soprannomi?
+9. Il bilanciamento tra tensione survival e azione, ora che ci sono doppietta, lanciafiamme e magia.
+
+---
+
+# PARTE II — GAME DESIGN
+
+## 10. Comandi
+
+| Tasto | Azione | Stato |
+|---|---|---|
+| W A S D | Muoversi | [FATTO] |
+| Mouse | Guardare | [FATTO] |
+| Shift | Correre | [FATTO] |
+| Clic sinistro | Sparare con la modalità attiva della chela | [FATTO] solo bolle |
+| Clic destro | Pugno sinistro (o colpo di bottiglia rotta) | [FATTO] pugno |
+| **Rotella del mouse** | Cambiare modalità della chela tra quelle sbloccate | [NUOVO DESIGN] |
+| **1 / 2 / 3** | Bolle / doppietta / lanciafiamme | [NUOVO DESIGN] |
+| **Q** | Magia delle carte (tenere premuto per mirare, rilasciare per lanciare) | [NUOVO DESIGN] |
+| **C** | Creare una molotov | [FATTO] |
+| **G** | Lanciare una molotov | [FATTO] |
+| E | Interagire: porte, mobili, appunti, oggetti delle sfide | [FATTO] |
+| F | Guardare la chela da vicino | [FATTO] |
+| T | Torcia | [FATTO] |
+| Spazio | Saltare (SYS-MOVE-01); nei filmati, saltarli | Filmati [FATTO], salto da fare |
+| Esc | Pausa, mappa, salvataggio, qualità | [FATTO] |
+
+## 11. Chela, armi e combattimento
+
+### SYS-COMBAT-01 — Basi
+- Pugno sinistro sempre disponibile. Colpi alla testa molto più forti. [FATTO]
+- **Bottiglia di Peroni rotta** [NUOVO DESIGN]: si trova nei casali e nei bar e sostituisce il pugno per 10 colpi (più danno, sanguinamento). Si può rompere apposta (E su una bottiglia piena).
+- Spinta ravvicinata e schivata breve con la resistenza [NUOVO DESIGN].
+
+### SYS-CLAW-03 — Le tre modalità della chela [NUOVO DESIGN, MVP]
+
+La chela cambia forma ma **resta sempre una chela**. Il cambio dura 0,4 s: la chela si contorce, scricchiola e si riforma, e in quel momento non si spara. Ogni modalità ha una silhouette e una luce diverse, riconoscibili anche nella nebbia.
+
+| Tasto | Modalità | Aspetto | Funzionamento | Munizioni | Sblocco |
+|---|---|---|---|---|---|
+| 1 | **Chela a bolle di cavitazione** | Quella di sempre: rosso e arancio, vene verdi, bagliore azzurro tra le pinze | Colpo singolo a distanza, preciso; testa = 62, corpo = 25 [FATTO] | Celle radioattive (bolle) | Prologo |
+| 2 | **Chela-doppietta "ammazza-lupi-mannari"** | Il guscio si scurisce fino al bruno-nero; le due pinze si allungano in **due canne di guscio** affiancate, borchie d'argento sulle giunture, vene rosse | Due colpi a rosa larga, devastanti da vicino, che sbalzano indietro; poi ricarica lunga (la chela "mastica" due cartucce) | Cartucce d'argento, nei poderi e negli armadi dei casali. Sulla scatola c'è scritto "per i lupi mannari": i vecchi ci credevano | Maze **oppure** 3 frammenti di sigillo a Bella Farnia |
+| 3 | **Chela lanciafiamme** | Il guscio è annerito e crepato, le punte incandescenti, le vene arancio; sotto il polso si gonfia una sacca, la pinza si apre a becco | Getto continuo di 6–8 m che incendia: lo stesso fuoco delle molotov, si propaga tra zombie vicini e brucia la melma di Mattew | Benzina: è la stessa risorsa delle molotov, quindi bisogna scegliere | Mattew **oppure** 3 frammenti di sigillo a Colle Piuccio |
+
+**Regole:**
+- Le modalità sbloccate restano per tutta la partita e nel New Game+.
+- La rotella cicla solo tra le modalità sbloccate; i tasti 1/2/3 di una modalità bloccata fanno un piccolo schiocco a vuoto.
+- L'HUD mostra la modalità attiva e le sue munizioni (bolle, cartucce, benzina).
+- Ogni modalità ha un suono proprio (schiocco, doppio boato, ruggito del gas) e un'animazione d'inattività (le canne che sbuffano, la fiammella pilota).
+
+### SYS-CLAW-02 — Potenziamenti [NUOVO DESIGN]
+
+Si installano ai banchi di lavoro con **frammenti di guscio** e **moduli di risonanza**, e si vincono anche nelle sfide a tempo.
+
+| Nodo | Effetto | Dove |
+|---|---|---|
+| C-01 Carica rapida | Meno attesa tra i colpi (tutte le modalità) | Bella Farnia / sfida «Le birre» |
+| C-02 Guscio capiente | Più munizioni trasportabili | Bella Farnia |
+| C-03 Colpo caricato | Le bolle caricate rompono barriere segnalate | Colle Piuccio |
+| C-04 Onda d'urto | Schiocco ad area che respinge | Colle Piuccio |
+| C-05 Canne lunghe | La doppietta ha una rosa più stretta e una portata maggiore | Interludio II |
+| C-06 Fiamma azzurra | Il lanciafiamme consuma meno e brucia più a lungo | Sabaudia |
+
+**Regola artistica:** ogni potenziamento cambia un dettaglio visibile della chela (guscio, vene, luce).
+
+**Bilanciamento iniziale [FATTO, da tarare]:**
+- salute 100 e 15 bolle all'inizio;
+- una cella vale +5 bolle (+3 se lasciata da uno zombie), fino a 60;
+- il kit vale +40, il finocchietto +20.
+
+## 12. Magia delle carte [NUOVO DESIGN]
+
+### SYS-MAGIC-01 — La forza del mazzo
+- **Sblocco:** nell'Interludio II, dal Prestigiatore.
+- **Chi la usa:** la mano sinistra, quella umana; la destra resta la chela. Questa divisione è la regola visiva.
+- **Come funziona:** Aniele fa un vero gioco di prestigio (mescola, fa scegliere una carta all'aria, la fa sparire) e il trucco diventa una **forza telecinetica**, alla maniera di un cavaliere Jedi (è un riferimento di tono, il nome non compare nel gioco).
+- **Risorsa:** la **concentrazione**, una barra che si ricarica lentamente e più in fretta stando fermi. Le carte rare trovate nel mondo sbloccano trucchi nuovi.
+
+| Trucco | Effetto | Costo | Note |
+|---|---|---|---|
+| **La carta scelta** | Segna un nemico, che per 8 s prende +50% di danno ed è più lento | Basso | Funziona anche sui boss: è l'unico trucco che li tocca |
+| **Spinta** | Respinge gli zombie in un cono davanti a te (contro muri, nel fuoco, giù dai portici) | Medio | Il primo trucco insegnato |
+| **Presa** | Solleva uno zombie o un oggetto (carrello, bidone, auto piccola) e lo scaglia | Alto | Non funziona sui boss |
+| **Il mazzo che vola** | Le carte girano intorno ad Aniele e stordiscono il gruppo vicino per 3 s | Molto alto | Sbloccato con l'Asso di Picche nascosto a Sabaudia |
+
+**Bilanciamento:** la magia non sostituisce la chela; serve a **controllare** la folla e a indebolire, non a uccidere da sola. In vista di Lino il trucco "La carta scelta" è la chiave per chi ha poche munizioni.
+
+## 13. Sfide a tempo
+
+### SYS-CHAL-01 — Regole [NUOVO DESIGN, MVP]
+- **Come partono:** un Ricordo propone una sfida e tu accetti o rifiuti. Le sfide sono facoltative e la storia va avanti comunque.
+- **Durante la sfida:**
+  - un timer grande in alto e la freccia dell'obiettivo verso l'oggetto, poi verso il ritorno (la freccia segue le strade e i corridoi, vedi TASK-NAV);
+  - l'oggetto da portare (la tiella, le birre, il carrello) occupa la mano sinistra: niente pugni né magia finché non lo consegni;
+  - se ti colpiscono non lo perdi, ma una birra può rompersi.
+- **Esito:**
+  - **in tempo:** premio pieno (potenziamento della chela o +salute massima, la "stamina");
+  - **con un margine sopra il 30%:** anche una medaglia d'oro per lo speedrun;
+  - **in ritardo:** la consegna vale comunque, con una battuta ("È fredda.") ma senza premio. Si può ritentare al prossimo passaggio nel Superstore, o dal menu **Sfide** dopo aver finito il gioco.
+- **Il luogo:** il Superstore va ricostruito da OSM e dalla vista satellitare (capannone, parcheggio, ingresso merci). Gli interni sono procedurali ma credibili:
+  - corsie e reparti: ortofrutta, gastronomia con la tiella, frigo bevande, surgelati, casse;
+  - dietro: il magazzino con i bancali e la cella frigorifera buia.
+
+| ID | Sfida | Chi | Tempo | Premio |
+|---|---|---|---|---|
+| CHAL-01 | La tiella | Sora Ida | 3:00 | +10 salute massima |
+| CHAL-02 | Le birre | Rocco | 2:30 | C-01 Carica rapida |
+| CHAL-03 | Il carrello | Prestigiatore | 2:00 | Si accede alla lezione di magia; con l'oro, +1 carta rara |
+| CHAL-04 | La spesa di Lino [proposta] | Un antenato | 1:30 | Prima del capitolo 3, il supermercato svanisce mentre corri: è un'idea di regia, da decidere |
+
+## 14. Crafting e ordigni (solo per finta)
+
+### SYS-CRAFT-01 — Regole [CANONE]
+Le ricette sono **astratte**: nessuna dose, miscela o procedura riproducibile nella realtà. Gli oggetti comuni si creano dall'inventario, quelli avanzati ai banchi di lavoro.
+
+| ID | Oggetto | Costo di gioco | Effetto | Limite | Stato |
+|---|---|---|---|---|---|
+| CR-01 | Benda da campo | 2 scorte mediche | Poca salute | Meno di un kit | Da fare |
+| CR-02 | Richiamo sonoro | Componente sonoro + involucro | Attira gli zombie in un punto | Attira anche quelli fuori vista | Da fare |
+| CR-03 | Bomba a impulsi | Carica instabile + involucro | Esplosione fantastica ad area | Rara e rumorosa | Da fare |
+| CR-04 | Ordigno di risonanza | Nucleo di risonanza + modulo di recupero | Respinge e stordisce | Schema da trovare a Colle Piuccio | Da fare |
+| CR-05 | Trappola sonora | Componente sonoro + supporto | Distrae quando gli zombie si avvicinano | Massimo 2 attive | Da fare |
+| **CR-06** | **Molotov** | Bottiglia + benzina | Pozza di fuoco per 8 s; chi la attraversa brucia e incendia i vicini | Massimo 3; scotta anche Papyrus | **[FATTO]** |
+| CR-07 | Carica da cantiere | Carica instabile + involucro + miccia | Si piazza a terra e dopo 4 s apre le **barricate** | 1–2 per zona, rumorosissima | Da fare |
+| CR-08 | Bomba a chiodi | Carica instabile + chiodi | Esplode all'impatto e ferma i corridori | Dopo lo schema del garage | Da fare |
+
+**Farsi strada:** ogni zona ha 2–3 **barricate** (auto incastrate, cancelli di villette, macerie della piazza, carrelli ammassati al Superstore) che chiudono la via più corta. Con una carica da cantiere si apre la scorciatoia; senza, si fa il giro lungo e la freccia lo segue. Molotov e lanciafiamme servono per vicoli, portici e corsie del supermercato.
+
+## 15. Inventario, oggetti, edifici
+
+### SYS-INV-01 — Inventario [NUOVO DESIGN]
+- 18 slot e 4 rapidi; la chela non occupa slot.
+- Categorie: cura, munizioni (celle, cartucce, benzina), crafting, carte, oggetti delle sfide, chiavi e appunti, collezionabili.
+- Gli oggetti di missione e i collezionabili non si possono buttare.
+
+### SYS-EXPLORE-01 / SYS-LOOT-01 — Edifici e bottino
+- **Interazione [FATTO]:** E apre porte, perquisisce mobili e legge appunti; una porta chiusa si apre con una chiave trovata in un'altra casa della stessa zona.
+- **Persistenza [FATTO]:** un mobile perquisito resta vuoto e un oggetto raccolto non torna.
+- **Bottino:** in posti logici (medicine negli armadietti, cartucce nei poderi, benzina nei garage e vicino alle auto). Il bottino principale è garantito; quello facoltativo in parte varia.
+- **Oggetti distruggibili [NUOVO DESIGN]:** vasi, bottiglie, vetrine. Servono per l'easter egg e per il rumore.
+
+### Oggetti
+
+| ID | Nome | Uso | Stato |
+|---|---|---|---|
+| ITM-01 | Cella radioattiva | Munizioni della chela a bolle | [FATTO] |
+| ITM-02 | Kit di pronto soccorso | +40 salute | [FATTO] |
+| ITM-03 | Finocchietto selvatico | +20 salute | [FATTO] |
+| ITM-04 | Frammento di guscio | Potenziamenti | Da fare |
+| ITM-05 | Modulo di risonanza | Potenziamenti rari | Da fare |
+| ITM-06…09 | Involucro, carica instabile, componente sonoro, scorte mediche | Crafting | Da fare |
+| ITM-10 | Chiavi, appunti, schemi | Percorsi e storia | [FATTO] chiavi e appunti |
+| ITM-11 | Bottiglia vuota | Molotov | [FATTO] |
+| ITM-12 | Benzina | Molotov e lanciafiamme | [FATTO] per le molotov |
+| ITM-13 | Cartucce d'argento | Doppietta | Da fare |
+| ITM-14 | Bottiglia di Peroni | Arma della sinistra (rotta) | Da fare |
+| ITM-15 | Carte rare (Asso di Picche…) | Trucchi di magia nuovi | Da fare |
+| ITM-16 | Frammento di sigillo | 3 frammenti sbloccano la modalità successiva | Da fare |
+| ITM-17 | Tiella, birre Peroni, carrello | Oggetti delle sfide | Da fare |
+| ITM-18 | Diadema della badessa di Uruk | Collezionabile segreto | Da fare |
+
+## 16. Nemici e intelligenza artificiale
+
+### ENM-01/02 — Zombie comuni [FATTO]
+- **Contadino:** lento, con scatti improvvisi.
+- **Annegato:** lento e resistente.
+- **Corridore:** veloce e fragile.
+- **Strisciante:** basso, sbuca da sotto i tavoli.
+- **Gonfio:** scoppia e ferisce chi è vicino, zombie compresi.
+
+Tutti mordono a distanza ravvicinata e la radio gracchia quando sono vicini. In più ci sono le élite (vedi ENM-ELITE) e i boss (cap. 5).
+
+### SYS-AI-01 — Comportamento
+- **Oggi [FATTO]:** gli zombie sono fermi, inseguono quando ti vedono, attaccano e scivolano lungo gli ostacoli. Quelli lontani e fermi "dormono".
+- **Da fare:**
+  - un ciclo vaga → sospetta → indaga → insegue → perde traccia;
+  - il rumore conta: schiocchi, doppietta, vetri, carrello, molotov;
+  - una navmesh per inseguire anche dentro le case;
+  - un budget per l'orda;
+  - nessuno spawn in faccia senza avviso.
+
+## 17. Atmosfera e luoghi veri
+
+### SYS-ATM-01 — Direzione artistica [CANONE]
+- Alba grigia, nebbia, torcia, strade bianche, eucalipti.
+- Il lago verde irreale; il Circeo all'orizzonte anche da punti dove non si vedrebbe (è un errore voluto del sogno).
+- Grilli, schiocchi organici, passi nel brecciolino, gemiti, radio.
+- **Superstore:** neon che ronzano, musica di sottofondo rallentata, annunci all'altoparlante distorti, il bip delle casse vuote.
+
+### SYS-ATM-03 — Fedeltà dei luoghi: confronto con il satellite (23/11) [NUOVO DESIGN]
+
+**Verdetto:** strade e piante delle case sono giuste (vengono da OSM); tutto il resto oggi è generico, cioè case a scatola su un prato uniforme di erba alta.
+
+| Luogo | Com'è davvero | Nel gioco oggi |
+|---|---|---|
+| Bella Farnia | Villette fitte a tetti rossi in lotti chiusi da recinzione, siepe e cancello; piscine; il residence a schiera "Isola di Circe"; Via Litoranea con gli eucalipti; il canale Diversivo Nocchia; serre e campi a strisce a est; il lago di Paola a sud-ovest | Case marroni sparse nel prato, senza lotti né recinzioni |
+| Colle Piuccio | Vie dello zodiaco ad anello; giardini pieni di alberi; una fascia boscosa lungo il canale a nord; serre, vigneti, padel | Vie giuste, ma niente alberi nei giardini e bordi vuoti |
+| Sabaudia, piazza | Città razionalista; travertino e intonaco bianco, tetti piani, portici, piazza lastricata, Torre di circa 46 m, pini domestici | La piazza è **erba alta** (sbagliato), edifici grigi tutti uguali, torre a blocco |
+| Conad Superstore | Capannone a tetto piano con pannelli solari; parcheggio a sud; strade e terreni sterrati intorno | Assente: è una zona nuova, fuori dalla mappa attuale di Sabaudia (che copre 420 m intorno alla piazza) |
+
+**Interventi, in ordine di resa:**
+1. **Suolo giusto:** pietra e asfalto in piazza e nei parcheggi; erba alta solo nei campi incolti; prato rasato nei giardini.
+2. **Lotti delle villette:** recinzioni, siepi e cancelli. Creano il labirinto di giardini e le coperture.
+3. **Dettagli dei lotti:** piscine, gazebo, auto nel vialetto, alberi da giardino.
+4. **Sabaudia razionalista:** travertino, portici, una Torre vera con la loggia campanaria, i pini sul Corso.
+5. **Campagna:** serre in fila, vigne, canneti lungo i canali (che con il fuoco bruciano).
+6. **Import OSM più ricco:** recinzioni e siepi (`barrier`), piscine, numero di piani, forma dei tetti; dove OSM tace, regole procedurali tarate sul satellite.
+
+Recinzioni e siepi vanno disegnate come le erbe e gli alberi, con una sola mesh ripetuta (MultiMesh), senza ombre; i dettagli compaiono solo entro 60 m. Dopo ogni passo si ricontrollano gli FPS con il bot.
+
+## 18. Segreti, collezionabili, speedrun
+
+> "Easter egg fondamentali: i nerd ci vanno pazzi, soprattutto sugli indie. Spingono a rigiocarlo e a speedrunnarlo." (richiesta dell'autore, 23/11)
+
+### EGG-01 — Il diadema della badessa di Uruk [NUOVO DESIGN]
+- **Dove:** dentro **un certo vaso**. Proposta: il vaso cinerario sul camino della villa di Mattew, l'unico con un geroglifico graffiato. Si rompe con un pugno o una bolla; tutti gli altri vasi si rompono a vuoto.
+- **A che serve:** a niente. Non dà potere né cura e lo si può solo guardare nell'inventario, che lo descrive come "Diadema della badessa di Uruk. Non dovrebbe essere qui."
+- **Cosa sblocca:** se lo possiedi alla fine, **dopo i titoli di coda** parte una scena in più.
+- **Proposta per la scena [APERTO]:** spiaggia vera, sera. Una figura incappucciata raccoglie il papiro spento accanto ad Aniele che dorme. Gli sfiora la fronte con il diadema e il papiro si riaccende per un attimo. Lei sorride: «Uno».
+- **Regola:** il diadema non si trova per caso. Gli indizi sono un appunto ("la badessa nascose la corona dove si tengono i morti di casa") e la radio che pronuncia "Uruk" una sola volta.
+
+### EGG-02 — Altri segreti (proposte) [NUOVO DESIGN]
+- **Le dodici tessere dello zodiaco:** una per via a Colle Piuccio. Completate, il cancello del comprensorio si apre su una scorciatoia.
+- **I tappi delle Peroni:** dieci, nascosti nelle tre zone. Raccolti tutti, Rocco ti chiama "campione" e la bottiglia rotta diventa dorata, solo estetica.
+- **Il dito medio:** se fai il tic davanti a Lino durante il suo ingresso, lui si ferma un secondo e gli cade un moccolo.
+- **Mauro:** in un punto preciso della mappa la radio, invece dei disturbi, trasmette la voce di Mauro.
+- **Il Circeo impossibile:** in tre punti il promontorio appare dove non dovrebbe; guardarlo con F (la chela da vicino) fa brillare le vene.
+
+### SYS-SPEED-01 — Speedrun e rigiocabilità [NUOVO DESIGN]
+- **Timer di gioco:** sempre registrato, già calcolato nel salvataggio come tempo di gioco. Una modalità speedrun lo mostra a schermo con i **tempi parziali** per sigillo e per sfida.
+- **Categorie:**
+  - **Any%:** finire il gioco;
+  - **100%:** tutti i sigilli, tutte le sfide d'oro, tutti i collezionabili, il diadema;
+  - **Senza magia;**
+  - **Solo bolle.**
+- **Scorciatoie volute:** i frammenti di sigillo delle élite sbloccano le modalità prima; le cariche da cantiere aprono le barricate; i filmati si saltano con Spazio.
+- **Sfide dal menu:** dopo i titoli le sfide del Superstore si rigiocano con il record personale.
+- **New Game+:** si ricomincia con chela e magia sbloccate, più élite e boss più duri.
+- **Seme fisso:** il mondo è già generato con un seme fisso per zona, quindi i percorsi sono uguali tra una partita e l'altra (e si possono imparare).
+
+## 19. Interfaccia, salvataggio, accessibilità
+
+- **HUD [FATTO]:**
+  - in basso a sinistra **solo la barra della vita**, che si accorcia e diventa verde, gialla o rossa, senza scritte (tolte "STATO", "Bene/Attenzione/Pericolo" e "100/100" il 23/11);
+  - in basso a destra le bolle e la riga arancione delle molotov;
+  - in alto l'obiettivo con la distanza e la freccia, e la barra del boss con il suo nome.
+- **Da aggiungere all'HUD:** l'icona della modalità della chela, la concentrazione della magia, il timer delle sfide.
+- **Salvataggio [FATTO]:**
+  - automatico ogni 60 s e dopo i boss, più quello manuale dalla pausa;
+  - conserva zona, posizione, salute, bolle, molotov e materiali, oggetti presi, mobili perquisiti, chiavi e fase del finale;
+  - i Superstore saranno punti di salvataggio sicuri.
+- **Salto (SYS-MOVE-01) [da fare]:** Spazio fa saltare solo da terra, niente doppio salto, niente salto nei menu; superi ostacoli bassi, non muri.
+- **Accessibilità [da fare]:** sottotitoli, tasti rimappabili, dimensione del testo, indicatori visivi della radio, intensità della nebbia.
+
+---
+
+# PARTE III — PRODUZIONE (per sviluppatori e agenti)
+
+## 20. Regole di lavoro
+
+1. **Questo file è la fonte unica.** Prima di cambiare qualcosa nel gioco si legge la sezione interessata; dopo si aggiornano lo stato (cap. 22) e il registro (cap. 25). Le etichette [CANONE] non si cambiano senza l'autore.
+2. **Motore e macchina:** Godot 4.7.2, renderer *Compatibility* (gl_compatibility), su un MacBook con Intel Iris Plus. Tutto è **procedurale in GDScript** (mesh, materiali, suoni): non ci sono asset importati tranne `audio/mauro.wav` e i dati OSM. Le dipendenze tra script usano `preload`.
+3. **Stile del codice:** modifiche minime, codice semplice; commenti in italiano solo dove serve spiegare il perché.
+4. **Prestazioni:** l'obiettivo è circa 30 FPS a qualità Bassa nei combattimenti.
+   - niente ombre tranne quelle dei boss;
+   - MultiMesh per le cose ripetute;
+   - mesh e materiali riusati;
+   - gli zombie lontani dormono.
+5. **Il Mac va protetto.** Il gioco ha già bloccato due volte il WindowServer con lo schermo spento. Quindi:
+   - si prova sempre con `caffeinate -d -i`;
+   - partite brevi e pause tra una prova e l'altra;
+   - tetto di 60 FPS, e 10 FPS a finestra in secondo piano (30 se gira il bot).
+6. **Prove automatiche:** con `--auto=…` il gioco **non scrive mai il salvataggio vero**, che sta in `~/Library/Application Support/Godot/app_userdata/Papyrus/papyrus_salvataggio.json`. I file da buttare vanno nel Cestino, non si cancellano.
+7. **Foto mentre il Mac è in uso:** macOS non disegna una finestra coperta, quindi si usa `--ontop` (una finestrella in un angolo, sempre sopra, che non prende la tastiera).
+8. **Dati personali:** non mettere nomi o dati dell'autore nelle richieste a servizi esterni (OSM, mappe).
+
+### Avviare il gioco su Mac e Windows [FATTO 23/11]
+- **Mac:** doppio clic su `Avvia Papyrus (Mac).command`, nella cartella principale.
+- **Windows:** doppio clic su `Avvia Papyrus (Windows).bat`, che lancia `godot/tools/avvia_windows.ps1`.
+- **Cosa fanno:** cercano Godot 4.7 o più recente: prima in `.godot-motore/`, poi in `/Applications` (Mac) o nel PATH. Se non lo trovano, scaricano Godot 4.7.2 ufficiale da GitHub una volta sola (circa 170 MB per Mac, 86 MB per Windows) dentro `.godot-motore/` e avviano il gioco.
+- **Variabili per le prove:**
+  - `PAPYRUS_SCARICA=1` forza il download;
+  - `PAPYRUS_MOTORE=cartella` sceglie dove mettere Godot;
+  - `PAPYRUS_SOLO_PROVA=1` trova o scarica Godot senza aprire il gioco.
+- **Provato:** lo script Mac in tutti e due i casi (Godot già installato e download forzato).
+- **Non provato:** lo script Windows, perché su questo Mac non c'è PowerShell. Va provato su un PC Windows copiando tutta la cartella `papyrus`.
+- **Più avanti:** per chi non deve vedere il codice servono gli eseguibili esportati (TASK-EXPORT).
+
+### Comandi utili
+```bash
+cd ~/Desktop/papyrus/godot
+/Applications/Godot.app/Contents/MacOS/Godot --headless --path . --check-only --script res://scripts/main.gd
+caffeinate -d -i /Applications/Godot.app/Contents/MacOS/Godot --path . --resolution 1280x720 -- --auto=monkey --zone=colle_piuccio --q=0 --time=180 --dir=/percorso/foto
+```
+- **Opzioni del bot** (`--auto=monkey`):
+  - `--zone=bella_farnia|colle_piuccio|sabaudia`: zona di partenza;
+  - `--boss` (con `--far` parte a 15 m dal boss);
+  - `--molo`: parte con 3 molotov e accende un fuoco di prova;
+  - `--q=0..2`: qualità grafica;
+  - `--time=S` e `--dir=CARTELLA`: durata e cartella delle foto;
+  - `--ontop`: la finestrella sempre sopra;
+  - con `--auto=splash`, `--shot=FILE.png` e `--wait=S` fotografa lo splash dopo S secondi;
+  - `--nopath`: senza incontri sul percorso.
+- **Altre modalità** `--auto=`: intro, cut, play, zombie, inside, map, boss, dead. Con `--shot=FILE.png` scattano una foto singola.
+
+## 21. Mappa del codice (`godot/`)
+
+| File | Righe | Cosa contiene |
+|---|---|---|
+| `scripts/main.gd` | ~2300 | Ciclo di gioco e fasi (menu, prologo, filmato, gioco, pausa, lettura, morte, vittoria); zone e spawn; zombie e boss (IA, `_boss_special`); combattimento (`fire`, `punch`, `_damage`, `_kill`, `_hurt`); oggetti (`_make_pickup`); interazione (`_interact`); obiettivo e freccia sulle strade (`_objective`); molotov e fuoco (`craft_molotov`, `throw_molotov`, `_ignite`, `_update_molotov`); salvataggi (`_snapshot`, `save_game`); argomenti di prova (`_handle_args`, `_test_boss`) |
+| `scripts/world.gd` | ~1000 | Mondo da OSM: suolo, edifici e tetti, Torre Civica, acqua, alberi, erba, auto, cartelli; grafo delle strade e `route()` (A*); `near_building`, `road_dist` |
+| `scripts/interiors.gd` | ~390 | Case e ville visitabili: stanze, porte, mobili con il bottino, appunti, chiave della villa |
+| `scripts/creatures.gd` | ~450 | Modelli e animazioni di zombie e boss (`TYPES`: hp, velocità, nomi dei boss) |
+| `scripts/viewmodel.gd` | ~420 | Le mani in prima persona: chela, sinistra, animazioni (sparo, pugno, ispezione, tic) |
+| `scripts/ui.gd` | ~415 | HUD (barra della vita, bolle, molotov, obiettivo, boss), menu, appunti, mappa, comandi |
+| `scripts/sfx.gd` | ~310 | Tutti i suoni sintetizzati (spari, colpi, zombie, fuoco, musica di suspense, vento) |
+| `scripts/splash.gd` | ~200 | Lo splash d'avvio stile trailer (shader dell'alba sul Circeo, didascalie `CARDS`) |
+| `scripts/bot.gd` | ~440 | Il bot di prova: gioca, fotografa, registra FPS ed eventi |
+| `scripts/gen.gd`, `shaders.gd`, `atmosphere.gd` | | Materiali e texture procedurali, shader (acqua, post-effetti), nebbia e luce |
+| `tools/osm_import.mjs` | ~230 | Scarica e converte i dati OSM in `data/<zona>.json` e nell'immagine del suolo |
+| `data/*.json` | | Edifici, strade, acque, alberi, punti d'interesse per zona (centro e mezzo lato in metri) |
+
+**Convenzioni sugli indici degli oggetti:**
+
+| Indici | Che cosa sono | Salvati come presi? |
+|---|---|---|
+| sotto 100 | Oggetti del mondo (`ITEM_KINDS`) | Sì |
+| 100–999 | Lasciati da zombie o boss | No |
+| 1000+ | Oggetti lungo i percorsi | Sì |
+| 1100–1103 | Scorta prima del boss | Sì |
+
+## 22. Stato di sviluppo (23/11/2026)
+
+Legenda: ✅ fatto e provato · 🟡 parziale o da adattare · ❌ da fare.
+
+| Area | Stato | Note |
+|---|---|---|
+| Prologo nel campo, tre momenti di tensione, lago, filmato del gambero, titolo | 🟡 | Funziona, ma segue la storia vecchia: mancano spiaggia, papiro e falso risveglio (TASK-NAR) |
+| Tre zone da OSM, nebbia, torcia, radio | ✅ | Fedeltà dei luoghi da migliorare (SYS-ATM-03) |
+| Zombie comuni (5 tipi), colpi alla testa | ✅ | IA semplice, senza navmesh |
+| Boss con barra della vita, punto debole, uscita bloccata | 🟡 | Hanno ancora i nomi e l'aspetto provvisori; vanno rinominati Maze, Mattew e Lino (TASK-BOSS) |
+| Interazione E, porte, mobili, appunti, chiavi, case e ville | ✅ | |
+| Audio di Mauro all'avvio e alla morte, SEI MORTO | ✅ | |
+| Mappa nella pausa | ✅ | |
+| Freccia dell'obiettivo lungo le strade | ✅ | 23/11; dentro le case la distanza può saltare |
+| Incontri sul percorso, scorta prima del boss | ✅ | |
+| Molotov (C crea, G lancia), fuoco, zombie che bruciano | ✅ | 23/11; l'erba non prende fuoco |
+| HUD: solo la barra della vita | ✅ | 23/11 |
+| Splash d'avvio stile trailer | ✅ | 23/11, NAR-00b |
+| Script di avvio Mac e Windows (scaricano Godot se manca) | 🟡 | 23/11: Mac provato, Windows da provare su un PC |
+| Bagliore più forte a qualità Alta | ✅ | 23/11: intensità 0,45 / 0,55 / 0,85 per Bassa / Media / Alta |
+| Salvataggi, qualità grafica, tetto FPS | ✅ | |
+| Bot di prova | ✅ | |
+| Tre modalità della chela (rotella, 1/2/3) | ❌ | SYS-CLAW-03 |
+| Élite e frammenti di sigillo | ❌ | ENM-ELITE |
+| Magia delle carte | ❌ | SYS-MAGIC-01 |
+| Conad Superstore e sfide a tempo | ❌ | INT-01, INT-02, SYS-CHAL-01 |
+| Easter egg, vasi distruggibili, modalità speedrun | ❌ | EGG-01, SYS-SPEED-01 |
+| Salto con Spazio | ❌ | SYS-MOVE-01 |
+| Inventario a slot, banchi di lavoro, altri ordigni | ❌ | SYS-INV-01, SYS-CRAFT-01 |
+| IA a rumore e navmesh | ❌ | SYS-AI-01 |
+| Sottotitoli e tasti rimappabili | ❌ | |
+
+## 23. Cosa manca al gioco (analisi del 23/11)
+
+> È una fotografia onesta: il prototipo è giocabile dall'inizio alla fine, ma molti sistemi della Parte II esistono solo sulla carta.
+
+### Logiche di gioco
+- **Missioni:** l'obiettivo è una frase calcolata dalla fase di gioco. Mancano un sistema di missioni con passi, condizioni e ricompense, i sigilli e la liberazione degli antenati, e il diario (TASK-DIARY).
+- **Personaggi e dialoghi:** non c'è nessuno con cui parlare. Per i Ricordi del Superstore e il Prestigiatore servono dialoghi brevi con sottotitoli e accetta/rifiuta.
+- **Filmati:** c'è un solo filmato scritto a mano (il lago). Serve un piccolo sistema di sequenze (camera, testo, suono, attese) per il prologo 1.2, i sigilli, l'epilogo e la scena dopo i titoli.
+- **Progressione:** nulla si sblocca oggi (modalità della chela, magia, potenziamenti). Serve un registro degli sblocchi salvato con la partita.
+- **Morte:** si riprende dall'ultimo salvataggio automatico. Mancano i checkpoint prima del boss e prima dell'orda, e una scelta di difficoltà.
+
+### Combattimento e dinamiche
+- **Armi:** ci sono solo bolle, pugno e molotov. Mancano doppietta, lanciafiamme, bottiglia rotta, spinta e schivata, salto, e una resistenza per la corsa (oggi si corre all'infinito).
+- **Zombie:** non sentono i rumori, non usano le porte per inseguirti dentro casa (manca la navmesh), non c'è un regista che dosi orde ed eventi. Non reagiscono ai colpi sulle gambe e non si possono smembrare.
+- **Ambiente:** niente oggetti distruggibili (vasi, vetri, barricate); il fuoco non si propaga su erba e canneti.
+
+### Inventario ed economia
+- **Niente inventario:** le risorse sono solo contatori (bolle, molotov, bottiglie, benzina, chiavi). Mancano zaino a slot, slot rapidi, esame degli oggetti e documenti.
+- **Crafting:** solo la molotov, con C. Mancano banchi di lavoro, ricette da scoprire e gli altri ordigni.
+- **Munizioni:** non bilanciate. Il bot finisce le bolle in un minuto; da tarare con un giocatore vero.
+
+### Mondo e contenuti
+- **Luoghi:** la fedeltà al satellite è bassa (SYS-ATM-03). Gli interni sono ripetitivi: case a un piano con due stanze, niente scale né piani superiori. Mancano il Conad Superstore e la spiaggia del Circeo giocabile.
+- **Testi:** pochi appunti, e scritti sulla storia vecchia.
+- **Audio:** niente doppiaggio, poca musica (suspense e boss), niente suoni d'ambiente diversi per luogo.
+
+### Interfaccia e opzioni
+- **Impostazioni:** c'è solo la qualità. Mancano volume (musica, effetti, voce), sensibilità del mouse, asse Y invertito, campo visivo, schermo intero, tasti rimappabili, sottotitoli.
+- **Comandi:** niente gamepad.
+- **HUD:** mancano l'icona della modalità della chela, le munizioni per tipo, la concentrazione della magia e il timer delle sfide.
+- **Salvataggi:** un solo slot.
+
+### Strumenti per lo sviluppo
+- **Controllo di versione:** la cartella **non è un repository git**. Una modifica sbagliata non si può annullare con sicurezza. È la prima cosa da sistemare (TASK-GIT).
+- **Menu di debug in gioco** (oggi ci sono solo le opzioni da riga di comando): teletrasporto tra zone, dare oggetti, invulnerabilità, far comparire i boss, mostrare gli FPS per zona.
+- **Prove automatiche con esito sì/no:** il bot gioca e fotografa, ma non dice "passato" o "fallito". Servono scenari brevi (entrare in casa, battere un boss, salvare e caricare) da lanciare a ogni modifica.
+- **Piazzamento dei contenuti:** oggi tutto (oggetti, eventi, élite) è nel codice. Un file di dati per zona permetterebbe allo sceneggiatore di spostare appunti e oggetti senza programmare.
+- **Import OSM:** lo script va reso parametrico per le zone nuove (Superstore, spiaggia del Circeo).
+- **Esportazione:** mancano gli eseguibili per Mac e Windows (modelli di esportazione, icona, firma per macOS).
+
+## 24. Backlog con criteri di verifica
+
+| Priorità | ID | Lavoro | Fatto quando… |
+|---|---|---|---|
+| P0 | TASK-GIT | Mettere il progetto sotto git, con un primo commit e un `.gitignore` che escluda `.godot/` e `.godot-motore/` | `git log` mostra il primo commit; i file generati non sono tracciati |
+| P0 | TASK-WIN | Provare `Avvia Papyrus (Windows).bat` su un PC Windows | Su un PC senza Godot scarica, avvia e mostra lo splash |
+| P0 | TASK-BOSS | Rinominare i boss: Maze il Soverchiatore, Mattew l'Immondo, Lino il Divoratore di Mondi (nomi in `creatures.gd`, testi in `main.gd`); rifare il modello di Mattew; aggiungere le fasi 2 | La barra e il titolo d'ingresso mostrano i nomi nuovi; nessun testo cita più i vecchi nomi, salvo scelta contraria dello sceneggiatore |
+| P0 | TASK-CLAW | Tre modalità della chela: rotella e 1/2/3, sblocco dopo Maze e Mattew, munizioni (cartucce, benzina), aspetto diverso in `viewmodel.gd`, suoni | Il bot cambia modalità e uccide con tutte e tre; le modalità sbloccate restano dopo il caricamento |
+| P0 | TASK-NAR | Prologo 1.2: spiaggia, papiro, svenimento, falso risveglio con la chela, frattura verso il campo; rimontare il filmato del lago | La chela si usa prima del lago; nessun testo dice che il gambero è la vera origine |
+| P0 | TASK-MOVE | Salto con Spazio | Un solo salto da terra; niente salto nei menu |
+| P1 | TASK-CONAD | Zona "conad_superstore" da OSM (centro 41.30005, 13.04022, mezzo lato di circa 250 m), interno procedurale del supermercato, Ricordi, sfide CHAL-01…03 con timer e premi | Le tre sfide si completano in tempo e fuori tempo; i premi si salvano |
+| P1 | TASK-MAGIC | Magia delle carte: concentrazione, quattro trucchi, animazione della sinistra | La spinta respinge un gruppo; la carta scelta fa +50% di danno su un boss |
+| P1 | TASK-ELITE | Tre élite e frammenti di sigillo | Tre frammenti sbloccano la modalità prima del boss |
+| P1 | TASK-PLACE | Fedeltà dei luoghi, passi 1–2 (suolo, lotti con recinzioni) | Foto di confronto con il satellite; FPS medi al massimo -3 |
+| P1 | TASK-EGG | Vasi distruggibili, diadema, scena dopo i titoli, modalità speedrun con i tempi parziali | Con il diadema la scena parte dopo i titoli; senza, no |
+| P1 | TASK-DIARY | Diario nella pausa diviso in «Fatti», «Visioni», «Antenati», con gli obiettivi dei sigilli; ogni sigillo spezzato aggiorna il diario | La cronologia del cap. 6 si ricostruisce leggendo il diario |
+| P2 | TASK-CIRCEO | Profilo del Circeo, dune e acqua costiera come motivi ricorrenti nei tre capitoli; finale sul vero arenile, diverso a vista dal falso risveglio | Il promontorio si vede da tutte e tre le zone; i due risvegli non si confondono |
+| P1 | TASK-OPTIONS | Menu impostazioni: volumi, sensibilità, asse Y, campo visivo, schermo intero | I valori restano dopo il riavvio |
+| P1 | TASK-DEBUG | Menu di debug (tasto F1, solo nelle prove): zone, oggetti, invulnerabilità, boss | Da F1 si arriva da Lino in meno di 10 s |
+| P2 | TASK-EXPORT | Eseguibili per Mac e Windows (modelli di esportazione, icona) | Si avviano senza Godot installato |
+| P2 | TASK-NAV | Navmesh per gli zombie e distanza della freccia stabile dentro le case | Uno zombie entra in casa dalla porta; la distanza non salta |
+| P2 | TASK-FIRE | Il fuoco incendia erba secca e canneti | Una molotov sull'erba si allarga in modo controllato, senza crolli di FPS |
+| P2 | TASK-INV | Inventario a slot, banchi di lavoro, CR-01…05, 07, 08 | Il crafting non duplica materiali tra salvataggio e caricamento |
+
+## 25. Registro dei playtest (bot `--auto=monkey`)
+
+- **22/11, prestazioni:** circa 57 FPS a qualità Bassa e 52 a Media; cali brevi al caricamento. Due blocchi del WindowServer a schermo spento, risolti con il tetto agli FPS e il rallentamento in secondo piano.
+- **22/11, prologo:** era lungo e vuoto, poi sono stati aggiunti i tre momenti di tensione. Gli appunti hanno titoli più piccoli e non si ripropongono.
+- **22/11, mappa di Sabaudia:** un edificio OSM non valido mandava in errore il disegno; ora viene saltato.
+- **22/11, boss:** prima morivano in 15–18 s senza colpire. Ora prendono il 60% del danno:
+  - Bufalaro (futuro Maze): più veloce, carica ogni 4–6 s a 10 m/s; battuto in circa 24 s con il giocatore a 40/100;
+  - Signora (futuro Mattew): battuta in circa 27 s, giocatore a 28/100;
+  - Campanaro (futuro Lino): 800 HP, rintocco da 14 danni entro 9 m; battuto in circa 27 s, giocatore a 44/100.
+- **22/11, Campanaro rifatto:** campana al posto della testa, tonaca, gobba con moccoli, cuore di brace, battacchio, catena.
+- **22/11, percorsi:** troppo lunghi e vuoti; aggiunti gruppetti di 2–3 zombie ogni circa 55 m e la scorta prima del boss. Gli zombie lontani dormono e solo i boss fanno ombra.
+- **22/11, partita intera:** il bot arriva al Bufalaro dopo circa 7,5 min con 5 bolle e muore; la morte e la ripresa funzionano.
+  - Corretti: la raccolta degli oggetti (contava l'altezza); le celle del percorso che tornavano dopo un caricamento; le prove automatiche che scrivevano il salvataggio.
+- **23/11, freccia sulle strade:** il bot attraversa Colle Piuccio fino alla villa in circa 200 s (prima restava bloccato per minuti).
+  - Corretti anche: gli alberi in mezzo agli incroci; il bot senza bolle che non tirava mai pugni.
+- **23/11, molotov:** 3 molotov sul Bufalaro lo portano da 650 a circa 460 HP in 12 s. Il primo fuoco causa un piccolo scatto.
+- **23/11, HUD:** resta solo la barra della vita.
+- **23/11, splash e script di avvio:** splash fotografato a 10, 23 e 28 s (didascalia, geroglifici accesi, titolo), 60 FPS. Lo script Mac funziona con Godot installato e con il download forzato; quello Windows non è provato.
+- **Non ancora provato dal bot:** una partita intera dall'inizio alla fine; la strada con la chiave fino al boss di Colle Piuccio.
+
+## 26. Archivio del primo prototipo [PROTOTIPO]
+
+> Questi sono i testi di una versione precedente, ancora in parte nel gioco. **Non sono la storia attuale** e vanno sostituiti secondo NAR-01–NAR-05.
+
+1. «Aniele si sveglia in un campo di cocomeri tra Bella Farnia e Colle Piuccio. Ha mal di testa e intorno c'è solo nebbia.»
+2. «Aniele scivola nel lago. L'acqua brilla di un verde che non è normale.»
+3. «Il gambero pistola schiocca la chela e gli mozza la mano!» — «Ma Aniele non ci sta.» — «Gli mozza la testa.»
+4. «Poi stacca la chela gigante e se la innesta al posto della mano.»
+5. Titolo: «Dal fango del lago, tra i papiri, Aniele è diventato Papyrus.»
+
+La prima versione web (`chela-mutante.html`, poi `papyrus.html`, rimossa il 23/11) aveva nutrie e zanzaroni mutanti: non è più canone.
+
+**Fonti per i luoghi:**
+- OpenStreetMap (© contributori OSM, in `godot/data/ATTRIBUTION.txt`);
+- Google Maps, vista satellitare (solo come riferimento visivo);
+- https://www.parcocirceo.it/ ;
+- https://comune.sabaudia.lt.it/vivere-il-comune/luoghi/parco-nazionale-del-circeo/ .

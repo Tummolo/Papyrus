@@ -1,0 +1,311 @@
+extends Node
+## Suoni sintetizzati all'avvio (nessun file audio): colpi, gemiti degli zombie, radio, battito.
+
+const SR := 22050
+var streams := {}
+var players := []
+var idx := 0
+var radio: AudioStreamPlayer
+var heart: AudioStreamPlayer
+var wind: AudioStreamPlayer
+var rng := RandomNumberGenerator.new()
+
+
+func _ready() -> void:
+	rng.seed = 99
+	_build()
+	for i in 12:
+		var p := AudioStreamPlayer.new()
+		add_child(p)
+		players.append(p)
+	radio = _loop_player("radio", -80.0)
+	heart = _loop_player("heart", -80.0)
+	wind = _loop_player("wind", -16.0)
+	suspense = _loop_player("suspense", -80.0)
+	boss_music = _loop_player("boss", -80.0)
+	mauro = AudioStreamPlayer.new()
+	mauro.stream = load("res://audio/mauro.wav")
+	add_child(mauro)
+
+
+var suspense: AudioStreamPlayer
+var boss_music: AudioStreamPlayer
+var mauro: AudioStreamPlayer
+var sus_lvl := 0.0
+var boss_lvl := 0.0
+
+
+## La voce di Mauro: all'avvio e quando si muore.
+func play_mauro() -> void:
+	mauro.play()
+
+
+## Musica: dissolvenza verso i livelli richiesti (0..1).
+func set_music(sus: float, boss: float, dt: float) -> void:
+	sus_lvl = move_toward(sus_lvl, sus, dt * 0.5)
+	boss_lvl = move_toward(boss_lvl, boss, dt * 0.8)
+	suspense.volume_db = linear_to_db(maxf(sus_lvl * 0.55, 0.0001))
+	boss_music.volume_db = linear_to_db(maxf(boss_lvl * 0.7, 0.0001))
+	wind.volume_db = -16.0 - sus_lvl * 10.0
+
+
+func _loop_player(name: String, db: float) -> AudioStreamPlayer:
+	var p := AudioStreamPlayer.new()
+	p.stream = streams[name]
+	p.volume_db = db
+	add_child(p)
+	p.play()
+	return p
+
+
+func play(name: String, db: float = 0.0, pitch: float = 1.0) -> void:
+	if not streams.has(name):
+		return
+	var p: AudioStreamPlayer = players[idx]
+	idx = (idx + 1) % players.size()
+	p.stream = streams[name]
+	p.volume_db = db
+	p.pitch_scale = pitch
+	p.play()
+
+
+func set_radio(level: float) -> void:
+	radio.volume_db = lerpf(-60.0, -9.0, clampf(level, 0.0, 1.0)) if level > 0.01 else -80.0
+
+
+func set_heart(level: float) -> void:
+	heart.volume_db = lerpf(-40.0, -4.0, clampf(level, 0.0, 1.0)) if level > 0.01 else -80.0
+	heart.pitch_scale = 1.0 + level * 0.4
+
+
+# ------------------------------------------------------------------ sintesi
+
+func _buf(dur: float) -> PackedFloat32Array:
+	var b := PackedFloat32Array()
+	b.resize(int(dur * SR))
+	return b
+
+
+func _tone(b: PackedFloat32Array, kind: String, f0: float, f1: float, dur: float, vol: float, delay: float = 0.0, vib: float = 0.0) -> void:
+	var ph := 0.0
+	var n := int(dur * SR)
+	var off := int(delay * SR)
+	for i in n:
+		if off + i >= b.size():
+			break
+		var t := float(i) / n
+		var f := f0 * pow(f1 / f0, t) * (1.0 + sin(i * 0.0016) * vib)
+		ph += f / SR
+		var s := 0.0
+		match kind:
+			"sine":
+				s = sin(ph * TAU)
+			"square":
+				s = 1.0 if fmod(ph, 1.0) < 0.5 else -1.0
+			"saw":
+				s = fmod(ph, 1.0) * 2.0 - 1.0
+		b[off + i] += s * vol * exp(-t * 5.0)
+
+
+func _noise(b: PackedFloat32Array, dur: float, vol: float, lp: float, hp: float = 0.0, delay: float = 0.0, attack: float = 0.0) -> void:
+	var n := int(dur * SR)
+	var off := int(delay * SR)
+	var a := 1.0 - exp(-TAU * lp / SR)
+	var ah := 1.0 - exp(-TAU * maxf(hp, 1.0) / SR)
+	var y := 0.0
+	var yh := 0.0
+	for i in n:
+		if off + i >= b.size():
+			break
+		var t := float(i) / n
+		y += a * (rng.randf_range(-1.0, 1.0) - y)
+		yh += ah * (y - yh)
+		var s := y - yh if hp > 0.0 else y
+		var env := exp(-t * 5.0)
+		if attack > 0.0:
+			env *= minf(1.0, t / attack)
+		b[off + i] += s * vol * env * 2.0
+
+
+func _wav(b: PackedFloat32Array, loop: bool = false) -> AudioStreamWAV:
+	var data := PackedByteArray()
+	data.resize(b.size() * 2)
+	for i in b.size():
+		data.encode_s16(i * 2, int(clampf(b[i], -1.0, 1.0) * 32000.0))
+	var w := AudioStreamWAV.new()
+	w.format = AudioStreamWAV.FORMAT_16_BITS
+	w.mix_rate = SR
+	w.stereo = false
+	w.data = data
+	if loop:
+		w.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		w.loop_end = b.size()
+	return w
+
+
+func _build() -> void:
+	var b := _buf(0.45)
+	_noise(b, 0.05, 0.5, 9000.0, 2200.0, 0.045)
+	_tone(b, "sine", 95.0, 40.0, 0.2, 0.45, 0.045)
+	_tone(b, "sine", 280.0, 1500.0, 0.14, 0.08, 0.07)
+	streams["shot"] = _wav(b)
+	b = _buf(0.1)
+	_noise(b, 0.06, 0.3, 5000.0, 1800.0)
+	_tone(b, "square", 320.0, 120.0, 0.04, 0.08)
+	streams["snap"] = _wav(b)
+	b = _buf(0.06)
+	_noise(b, 0.03, 0.12, 8000.0, 3000.0)
+	streams["click"] = _wav(b)
+	b = _buf(0.9)
+	_noise(b, 0.15, 0.9, 9000.0, 1500.0)
+	_tone(b, "sine", 70.0, 30.0, 0.6, 0.7)
+	_noise(b, 0.7, 0.35, 900.0, 0.0, 0.05)
+	streams["big_snap"] = _wav(b)
+	b = _buf(0.2)
+	_noise(b, 0.12, 0.35, 700.0)
+	_tone(b, "sine", 150.0, 60.0, 0.14, 0.3)
+	streams["punch"] = _wav(b)
+	b = _buf(0.25)
+	_noise(b, 0.18, 0.4, 1200.0, 200.0)
+	_tone(b, "sine", 110.0, 70.0, 0.12, 0.2)
+	streams["hit"] = _wav(b)
+	b = _buf(0.35)
+	_noise(b, 0.25, 0.6, 2500.0, 300.0)
+	_tone(b, "sine", 90.0, 40.0, 0.3, 0.3)
+	streams["headshot"] = _wav(b)
+	b = _buf(0.6)
+	_noise(b, 0.5, 0.4, 600.0, 0.0, 0.0, 0.1)
+	_tone(b, "saw", 120.0, 70.0, 0.5, 0.15)
+	streams["fall"] = _wav(b)
+	b = _buf(0.35)
+	_tone(b, "square", 160.0, 80.0, 0.2, 0.15)
+	_noise(b, 0.2, 0.35, 600.0)
+	streams["hurt"] = _wav(b)
+	b = _buf(0.4)
+	_tone(b, "sine", 600.0, 1300.0, 0.15, 0.15)
+	_tone(b, "sine", 900.0, 1800.0, 0.15, 0.08, 0.06)
+	streams["pick"] = _wav(b)
+	b = _buf(0.3)
+	_tone(b, "sine", 880.0, 1320.0, 0.15, 0.08)
+	streams["saved"] = _wav(b)
+	b = _buf(1.4)
+	_noise(b, 1.3, 0.55, 3000.0, 150.0)
+	_tone(b, "sine", 200.0, 60.0, 0.7, 0.2)
+	streams["splash"] = _wav(b)
+	b = _buf(1.2)
+	_tone(b, "saw", 520.0, 1200.0, 0.7, 0.08)
+	_noise(b, 0.4, 0.2, 1500.0, 400.0)
+	_tone(b, "sine", 700.0, 1400.0, 0.35, 0.08, 0.45)
+	streams["attach"] = _wav(b)
+	b = _buf(0.1)
+	_noise(b, 0.08, 0.12, 900.0)
+	streams["step"] = _wav(b)
+	b = _buf(0.1)
+	_noise(b, 0.08, 0.16, 2000.0, 400.0)
+	streams["step_hard"] = _wav(b)
+	# gemiti: dente di sega basso con vibrato, filtrato, che cresce e cala
+	for k in 3:
+		b = _buf(1.5)
+		var f := 70.0 + k * 18.0
+		var ph := 0.0
+		var y := 0.0
+		for i in b.size():
+			var t := float(i) / b.size()
+			ph += f * (1.0 + sin(i * 0.0009 * (k + 1)) * 0.08 - t * 0.2) / SR
+			var s := fmod(ph, 1.0) * 2.0 - 1.0 + rng.randf_range(-0.6, 0.6)
+			y += 0.12 * (s - y)
+			b[i] = y * sin(t * PI) * 0.9
+		streams["groan%d" % k] = _wav(b)
+	b = _buf(0.7)
+	_noise(b, 0.6, 0.5, 1400.0, 250.0, 0.0, 0.15)
+	_tone(b, "saw", 140.0, 90.0, 0.5, 0.25)
+	streams["bite"] = _wav(b)
+	# radio: fruscio con scariche, in loop
+	b = _buf(1.6)
+	var y2 := 0.0
+	for i in b.size():
+		y2 += 0.5 * (rng.randf_range(-1.0, 1.0) - y2)
+		var crack := 1.0 if rng.randf() < 0.002 else 0.0
+		b[i] = y2 * (0.35 + 0.25 * sin(i * 0.0021)) + crack * rng.randf_range(-0.9, 0.9)
+	streams["radio"] = _wav(b, true)
+	# battito cardiaco in loop
+	b = _buf(0.9)
+	_tone(b, "sine", 60.0, 40.0, 0.12, 0.7)
+	_tone(b, "sine", 55.0, 38.0, 0.12, 0.55, 0.22)
+	streams["heart"] = _wav(b, true)
+	# porte, mobili, ruggito, scoppio
+	b = _buf(0.9)
+	_tone(b, "saw", 180.0, 140.0, 0.8, 0.05, 0.0, 0.4)
+	_noise(b, 0.3, 0.2, 900.0, 0.0, 0.5)
+	streams["door"] = _wav(b)
+	b = _buf(0.5)
+	for k in 4:
+		_noise(b, 0.08, 0.25, 2500.0, 500.0, k * 0.1)
+	streams["search"] = _wav(b)
+	b = _buf(0.3)
+	_tone(b, "square", 900.0, 600.0, 0.05, 0.08)
+	_noise(b, 0.1, 0.2, 3000.0, 1000.0, 0.05)
+	streams["locked"] = _wav(b)
+	b = _buf(2.2)
+	_tone(b, "saw", 60.0, 38.0, 2.0, 0.6, 0.0, 0.3)
+	_noise(b, 1.8, 0.5, 700.0, 80.0, 0.0, 0.2)
+	streams["roar"] = _wav(b)
+	b = _buf(1.0)
+	_noise(b, 0.9, 0.9, 1800.0, 60.0)
+	_tone(b, "sine", 80.0, 30.0, 0.7, 0.6)
+	streams["explode"] = _wav(b)
+	b = _buf(0.7)   # bottiglia che si rompe + vampata
+	_noise(b, 0.12, 0.6, 12000.0, 4000.0)
+	_tone(b, "sine", 2400.0, 1800.0, 0.08, 0.12, 0.01)
+	_tone(b, "sine", 3100.0, 2600.0, 0.06, 0.08, 0.04)
+	_noise(b, 0.6, 0.5, 900.0, 60.0, 0.08, 0.05)
+	streams["molotov"] = _wav(b)
+	b = _buf(2.0)   # crepitio del fuoco (loop)
+	_noise(b, 2.0, 0.25, 700.0, 80.0)
+	for k in 40:
+		_noise(b, 0.015, rng.randf_range(0.2, 0.5), 6000.0, 1500.0, rng.randf() * 1.98)
+	streams["fire"] = _wav(b, true)
+	# musica di suspense: bordone basso, cluster dissonante, note di pianoforte isolate (loop 8 s)
+	b = _buf(8.0)
+	var n := b.size()
+	var ph1 := 0.0
+	var ph2 := 0.0
+	var yl := 0.0
+	for i in n:
+		var t := float(i) / SR
+		ph1 += 55.0 / SR
+		ph2 += 58.3 / SR
+		var saw := (fmod(ph1, 1.0) + fmod(ph2, 1.0)) - 1.0
+		yl += 0.02 * (saw - yl)
+		var sw := 0.5 + 0.5 * sin(TAU * t / 8.0)
+		var cl := (sin(TAU * 1046.5 * t) + sin(TAU * 1108.7 * t)) * 0.02 * sw
+		b[i] = yl * 0.55 + cl
+	for k in 6:
+		var f: float = [233.1, 246.9, 220.0, 311.1, 207.7, 233.1][k]
+		_tone(b, "sine", f, f, 1.3, 0.22, 0.4 + k * 1.27)
+		_tone(b, "sine", f * 2.0, f * 2.0, 0.8, 0.06, 0.4 + k * 1.27)
+	streams["suspense"] = _wav(b, true)
+	# musica dei boss: pulsazione bassa e colpi (loop 4 s)
+	b = _buf(4.0)
+	n = b.size()
+	ph1 = 0.0
+	yl = 0.0
+	for i in n:
+		var t := float(i) / SR
+		ph1 += 46.0 / SR
+		var pulse := 1.0 if fmod(t, 0.25) < 0.16 else 0.25
+		yl += 0.05 * ((fmod(ph1, 1.0) * 2.0 - 1.0) - yl)
+		b[i] = yl * 0.6 * pulse
+	for k in 4:
+		_noise(b, 0.35, 0.6, 500.0, 40.0, k * 1.0)
+		_tone(b, "square", 110.0, 104.0, 0.4, 0.12, k * 1.0 + 0.5)
+		_tone(b, "square", 116.5, 110.0, 0.4, 0.1, k * 1.0 + 0.5)
+	streams["boss"] = _wav(b, true)
+	# vento nella nebbia
+	b = _buf(4.0)
+	var y3 := 0.0
+	for i in b.size():
+		y3 += 0.02 * (rng.randf_range(-1.0, 1.0) - y3)
+		var t := float(i) / b.size()
+		b[i] = y3 * (2.2 + 1.4 * sin(t * TAU)) * 1.2
+	streams["wind"] = _wav(b, true)

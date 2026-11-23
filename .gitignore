@@ -1,0 +1,16 @@
+# Godot: cache e file importati, si ricreano da soli al primo avvio
+godot/.godot/
+.godot/
+# Godot scaricato dagli script di avvio (circa 170 MB): ogni PC ha il suo
+.godot-motore/
+# eseguibili esportati
+godot/export/
+build/
+# file di sistema
+.DS_Store
+Thumbs.db
+desktop.ini
+# impostazioni locali degli strumenti
+.claude/
+.vscode/
+*.tmp

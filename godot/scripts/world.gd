@@ -1,0 +1,1000 @@
+extends Node3D
+## Costruisce una zona di gioco dai dati OpenStreetMap salvati in res://data.
+## Coordinate: metri, x verso est, z verso sud, origine al centro della zona.
+
+const Gen = preload("res://scripts/gen.gd")
+const Shaders = preload("res://scripts/shaders.gd")
+
+const ZONES := {
+	"bella_farnia": {"name": "Bella Farnia", "next": "colle_piuccio", "prev": "", "lat": 41.36879, "lon": 12.97607},
+	"colle_piuccio": {"name": "Colle Piuccio", "next": "sabaudia", "prev": "bella_farnia", "lat": 41.33126, "lon": 13.01618},
+	"sabaudia": {"name": "Sabaudia", "next": "", "prev": "colle_piuccio", "lat": 41.30010, "lon": 13.02520},
+}
+const LAYER_WORLD := 1
+
+var zone_id := ""
+var data := {}
+var half := 400.0
+var ground_img: Image
+var map_tex: ImageTexture
+var noise_t: NoiseTexture2D
+var nrm_t: NoiseTexture2D
+var bcent := []            # [Vector2 centro, raggio]
+var start_pos := Vector3.ZERO
+var start_yaw := 0.0
+var exit_pos := Vector3.ZERO
+var has_exit := false
+var exit_label := ""
+var landmark_pos := Vector3.ZERO
+var landmark_name := ""
+var spawns := []           # Vector3: punti per gli zombie
+var items := []            # Vector3: punti per gli oggetti
+var lake_c := Vector2(99999, 99999)
+var lake_r := 0.0
+var lake_body: StaticBody3D
+var field_rect := Rect2()
+var grass_mat: ShaderMaterial
+var grass_mm: MultiMesh
+var statics: StaticBody3D
+var rng := RandomNumberGenerator.new()
+var enter := []            # edifici visitabili scelti da Interiors.choose
+var inter := {}            # risultato di Interiors.build: inter, rooms, spawns, boss_spot, lights
+const Interiors = preload("res://scripts/interiors.gd")
+
+
+func build(id: String) -> void:
+	zone_id = id
+	rng.seed = hash(id)
+	var f := FileAccess.open("res://data/%s.json" % id, FileAccess.READ)
+	data = JSON.parse_string(f.get_as_text())
+	half = float(data["half"])
+	var tex: Texture2D = load("res://data/%s_ground.png" % id)
+	ground_img = tex.get_image()
+	if ground_img.is_compressed():
+		ground_img.decompress()
+	ground_img.convert(Image.FORMAT_RGBA8)
+	noise_t = Gen.noise_tex(0.02, 256, false, null, 5, 11)
+	nrm_t = Gen.noise_tex(0.05, 256, true, null, 4, 12, 4.0)
+	statics = StaticBody3D.new()
+	statics.collision_layer = LAYER_WORLD
+	add_child(statics)
+	_index_buildings()
+	_build_nav()
+	_choose_points()
+	if id == "bella_farnia":
+		_make_field_and_lake()
+	enter = Interiors.choose(self)
+	for e in enter:
+		_paint_poly(PackedVector2Array(e["pts"]))
+	map_tex = ImageTexture.create_from_image(ground_img)
+	_build_ground()
+	_build_buildings()
+	inter = Interiors.build(self, enter)
+	_build_water()
+	_build_trees()
+	_build_grass()
+	_build_props()
+
+
+# ---------------------------------------------------------------- utilità
+
+func _v2(a) -> Vector2:
+	return Vector2(float(a[0]), float(a[1]))
+
+
+# grafo delle strade per la freccia dell'obiettivo
+var nav := AStar2D.new()
+
+
+func _build_nav() -> void:
+	var ids := {}
+	for r in data["roads"]:
+		var prev := -1
+		var pts: Array = r["p"]
+		for j in pts.size():
+			var b := _v2(pts[j])
+			# segmenti spezzati ogni ~8 m: il nodo più vicino è davvero sulla strada vicina
+			var n := 1 if j == 0 else maxi(1, ceili(_v2(pts[j - 1]).distance_to(b) / 8.0))
+			for s in n:
+				var p := b if j == 0 else _v2(pts[j - 1]).lerp(b, float(s + 1) / n)
+				var k := Vector2i(roundi(p.x * 2.0), roundi(p.y * 2.0))
+				if not ids.has(k):
+					ids[k] = ids.size()
+					nav.add_point(ids[k], p)
+				if prev >= 0 and prev != ids[k]:
+					nav.connect_points(prev, ids[k])
+				prev = ids[k]
+
+
+# punti da seguire sulle strade da a verso b (vuoto se non c'è strada)
+func route(a: Vector2, b: Vector2) -> PackedVector2Array:
+	if nav.get_point_count() == 0:
+		return PackedVector2Array()
+	return nav.get_point_path(nav.get_closest_point(a), nav.get_closest_point(b))
+
+
+func _index_buildings() -> void:
+	for b in data["buildings"]:
+		var c := Vector2.ZERO
+		for p in b["p"]:
+			c += _v2(p)
+		c /= b["p"].size()
+		var r := 0.0
+		for p in b["p"]:
+			r = maxf(r, c.distance_to(_v2(p)))
+		bcent.append([c, r])
+
+
+func near_building(p: Vector2, clearance: float) -> bool:
+	for bc in bcent:
+		if p.distance_to(bc[0]) < bc[1] + clearance:
+			return true
+	return false
+
+
+func road_dist(p: Vector2) -> float:
+	var best := 1e9
+	for r in data["roads"]:
+		var pts: Array = r["p"]
+		for i in pts.size() - 1:
+			var a := _v2(pts[i])
+			var b := _v2(pts[i + 1])
+			var q := Geometry2D.get_closest_point_to_segment(p, a, b)
+			best = minf(best, p.distance_to(q) - float(r["w"]) * 0.5)
+	return best
+
+
+func _dir_to(other: String) -> Vector2:
+	var a: Dictionary = ZONES[zone_id]
+	var b: Dictionary = ZONES[other]
+	var c := cos(deg_to_rad(float(a["lat"])))
+	return Vector2((float(b["lon"]) - float(a["lon"])) * c, -(float(b["lat"]) - float(a["lat"]))).normalized()
+
+
+func _paint(rect: Rect2, circle_c: Vector2, circle_r: float, col: Color) -> void:
+	var N := ground_img.get_width()
+	var to_px := func(v: float) -> int: return int((v + half) / (2.0 * half) * N)
+	if circle_r > 0.0:
+		rect = Rect2(circle_c - Vector2(circle_r, circle_r), Vector2(circle_r, circle_r) * 2.0)
+	for y in range(maxi(0, to_px.call(rect.position.y)), mini(N - 1, to_px.call(rect.end.y)) + 1):
+		for x in range(maxi(0, to_px.call(rect.position.x)), mini(N - 1, to_px.call(rect.end.x)) + 1):
+			if circle_r > 0.0:
+				var wx := (x + 0.5) / N * 2.0 * half - half
+				var wy := (y + 0.5) / N * 2.0 * half - half
+				if Vector2(wx, wy).distance_to(circle_c) > circle_r:
+					continue
+			ground_img.set_pixel(x, y, col)
+
+
+## Pavimento degli interni: niente erba (classe "pietra" = nero).
+func _paint_poly(poly: PackedVector2Array) -> void:
+	var N := ground_img.get_width()
+	var bb := Rect2(poly[0], Vector2.ZERO)
+	for p in poly:
+		bb = bb.expand(p)
+	var k := N / (2.0 * half)
+	for y in range(int((bb.position.y + half) * k), int((bb.end.y + half) * k) + 1):
+		for x in range(int((bb.position.x + half) * k), int((bb.end.x + half) * k) + 1):
+			var wpt := Vector2((x + 0.5) / k - half, (y + 0.5) / k - half)
+			if x >= 0 and y >= 0 and x < N and y < N and Geometry2D.is_point_in_polygon(wpt, poly):
+				ground_img.set_pixel(x, y, Color(0, 0, 0, 1))
+
+
+# ---------------------------------------------------------------- punti chiave
+
+func _choose_points() -> void:
+	var z: Dictionary = ZONES[zone_id]
+	var ends := []
+	for r in data["roads"]:
+		if not bool(r["paved"]) and String(r["kind"]) in ["footway", "path", "steps", "cycleway"]:
+			continue
+		var pts: Array = r["p"]
+		for e in [pts[0], pts[pts.size() - 1]]:
+			var p := _v2(e)
+			if maxf(absf(p.x), absf(p.y)) > half - 20.0:
+				ends.append(p)
+	var pick := func(dir: Vector2) -> Vector2:
+		var best := dir * (half - 20.0)
+		var bd := -2.0
+		for p in ends:
+			var d: float = (p as Vector2).normalized().dot(dir)
+			if d > bd:
+				bd = d
+				best = p
+		return best
+	if String(z["prev"]) != "":
+		var e: Vector2 = pick.call(_dir_to(z["prev"]))
+		var inward := -e.normalized()
+		var s := e + inward * 12.0
+		start_pos = Vector3(s.x, 0, s.y)
+		start_yaw = atan2(inward.y, inward.x)
+	else:
+		start_pos = Vector3.ZERO
+	if String(z["next"]) != "":
+		var e2: Vector2 = pick.call(_dir_to(z["next"]))
+		var x := e2 - e2.normalized() * 6.0
+		exit_pos = Vector3(x.x, 0, x.y)
+		has_exit = true
+		exit_label = String(ZONES[z["next"]]["name"])
+	landmark_name = ""
+	for b in data["buildings"]:
+		if String(b["name"]) == "Torre Civica":
+			var c := Vector2.ZERO
+			for p in b["p"]:
+				c += _v2(p)
+			c /= b["p"].size()
+			landmark_pos = Vector3(c.x, 0, c.y)
+			landmark_name = "Torre Civica"
+	# punti lungo le strade per zombie e oggetti
+	var along := []
+	for r in data["roads"]:
+		var pts: Array = r["p"]
+		var acc := 0.0
+		for i in pts.size() - 1:
+			var a := _v2(pts[i])
+			var b := _v2(pts[i + 1])
+			var L := a.distance_to(b)
+			var t := 0.0
+			while t < L:
+				acc += 1.0
+				var p := a.lerp(b, t / L)
+				if maxf(absf(p.x), absf(p.y)) < half - 25.0:
+					along.append([p, (b - a).normalized(), float(r["w"])])
+				t += 6.0
+	for i in along.size():
+		var j := rng.randi_range(0, along.size() - 1)
+		var tmp = along[i]
+		along[i] = along[j]
+		along[j] = tmp
+	for a in along:
+		var p: Vector2 = a[0]
+		if p.distance_to(Vector2(start_pos.x, start_pos.z)) < 45.0:
+			continue
+		if spawns.size() < 60:
+			spawns.append(Vector3(p.x, 0, p.y))
+		elif items.size() < 24:
+			var side: Vector2 = Vector2(-a[1].y, a[1].x) * (float(a[2]) * 0.5 + 1.2)
+			var q := p + side
+			if not near_building(q, 1.0):
+				items.append(Vector3(q.x, 0, q.y))
+
+
+func _make_field_and_lake() -> void:
+	var podere := Vector2.ZERO
+	for b in data["buildings"]:
+		if String(b["name"]).begins_with("Podere"):
+			var c := Vector2.ZERO
+			for p in b["p"]:
+				c += _v2(p)
+			podere = c / b["p"].size()
+	var cands := []
+	for gx in range(-300, 301, 15):
+		for gy in range(-300, 301, 15):
+			var p := Vector2(gx, gy)
+			if not near_building(p, 30.0) and road_dist(p) > 12.0:
+				cands.append(p)
+	var field := podere + Vector2(40, 0)
+	var bd := 1e9
+	for p in cands:
+		var d: float = p.distance_to(podere)
+		if d > 30.0 and d < bd:
+			bd = d
+			field = p
+	var lake := field + Vector2(90, 0)
+	bd = 1e9
+	for p in cands:
+		var d: float = absf(p.distance_to(field) - 95.0) + p.length() * 0.05
+		if d < bd and p.distance_to(field) > 60.0:
+			bd = d
+			lake = p
+	field_rect = Rect2(field - Vector2(22, 15), Vector2(44, 30))
+	lake_c = lake
+	lake_r = 13.0
+	_paint(field_rect.grow(2.0), Vector2.ZERO, 0.0, Color(0, 1, 0, 1))
+	_paint(Rect2(), lake_c, lake_r + 4.0, Color(0.25, 0.5, 0, 1))
+	start_pos = Vector3(field.x, 0, field.y)
+	var to_lake := (lake - field).normalized()
+	start_yaw = atan2(to_lake.y, to_lake.x) + 0.5
+
+
+# ---------------------------------------------------------------- terreno
+
+func _build_ground() -> void:
+	var m := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(half * 2.0 + 900.0, half * 2.0 + 900.0)
+	m.mesh = pm
+	var mat := Gen.shader_mat(Shaders.GROUND)
+	mat.set_shader_parameter("map_tex", map_tex)
+	mat.set_shader_parameter("noise_tex", noise_t)
+	mat.set_shader_parameter("nrm_tex", nrm_t)
+	mat.set_shader_parameter("half_size", half)
+	m.material_override = mat
+	add_child(m)
+	var cs := CollisionShape3D.new()
+	cs.shape = WorldBoundaryShape3D.new()
+	statics.add_child(cs)
+
+
+# ---------------------------------------------------------------- edifici
+
+func _build_buildings() -> void:
+	var walls := SurfaceTool.new()
+	walls.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var flat := SurfaceTool.new()
+	flat.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var tiles := SurfaceTool.new()
+	tiles.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var glass := SurfaceTool.new()
+	glass.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var faces := PackedVector3Array()
+	var town := zone_id == "sabaudia"
+	var pal_town := [Color(0.8, 0.76, 0.68), Color(0.74, 0.7, 0.62), Color(0.84, 0.81, 0.74), Color(0.62, 0.4, 0.3), Color(0.77, 0.66, 0.5)]
+	var pal_country := [Color(0.6, 0.35, 0.26), Color(0.75, 0.6, 0.42), Color(0.79, 0.75, 0.67), Color(0.55, 0.5, 0.44)]
+	var n_walls := 0
+	var n_glass := 0
+	var n_tiles := 0
+	var n_flat := 0
+	var skip := {}
+	for e in enter:
+		skip[e["i"]] = true
+	for bi in data["buildings"].size():
+		if skip.has(bi):
+			continue
+		var b: Dictionary = data["buildings"][bi]
+		var pts := []
+		for p in b["p"]:
+			pts.append(_v2(p))
+		var poly := PackedVector2Array(pts)
+		var fp := absf(_area(poly))
+		var h := float(b["h"])
+		var name := String(b["name"])
+		var kind := String(b["type"])
+		var greenhouse := kind == "greenhouse" or (not town and kind == "yes" and fp > 380.0 and h <= 8.5)
+		var style := 1.0 if town else 0.0
+		var col: Color = (pal_town if town else pal_country)[rng.randi_range(0, (pal_town if town else pal_country).size() - 1)]
+		if name == "Torre Civica":
+			style = 3.0
+			col = Color(0.85, 0.82, 0.75)
+		elif kind == "church" or kind == "townhall" or kind == "civic":
+			col = Color(0.83, 0.79, 0.71)
+		if greenhouse:
+			h = 3.4
+		var seed := rng.randf() * 10.0
+		var target := glass if greenhouse else walls
+		var per := 0.0
+		for i in pts.size():
+			var a: Vector2 = pts[i]
+			var c: Vector2 = pts[(i + 1) % pts.size()]
+			var L := a.distance_to(c)
+			var e := (c - a) / maxf(L, 0.001)
+			var nrm := Vector3(e.y, 0, -e.x)
+			var q := [Vector3(a.x, 0, a.y), Vector3(c.x, 0, c.y), Vector3(c.x, h, c.y), Vector3(a.x, h, a.y)]
+			var uv := [Vector2(per, 0), Vector2(per + L, 0), Vector2(per + L, h), Vector2(per, h)]
+			_emit(target, [q[0], q[1], q[2]], [uv[0], uv[1], uv[2]], nrm, col, Vector2(style, seed))
+			_emit(target, [q[0], q[2], q[3]], [uv[0], uv[2], uv[3]], nrm, col, Vector2(style, seed))
+			for k in [0, 1, 2, 0, 2, 3]:
+				faces.append(q[k])
+			per += L
+		if greenhouse:
+			n_glass += 1
+		else:
+			n_walls += 1
+		# tetto
+		var pitched := not town and not greenhouse and pts.size() == 4 and fp < 320.0
+		if pitched:
+			_gable_roof(pts, h, tiles, walls, col, seed, faces)
+			n_tiles += 1
+		else:
+			var idx := Geometry2D.triangulate_polygon(poly)
+			var dst := glass if greenhouse else flat
+			for t in range(0, idx.size() - 2, 3):
+				var tv := []
+				var tu := []
+				for k in 3:
+					var p: Vector2 = pts[idx[t + k]]
+					tv.append(Vector3(p.x, h, p.y))
+					tu.append(p * 0.25)
+					faces.append(Vector3(p.x, h, p.y))
+				_emit(dst, tv, tu, Vector3.UP)
+			if not greenhouse:
+				n_flat += 1
+	var wm := Gen.shader_mat(Shaders.FACADE)
+	wm.set_shader_parameter("noise_tex", noise_t)
+	wm.set_shader_parameter("nrm_tex", nrm_t)
+	if n_walls > 0:
+		walls.generate_tangents()
+		_add_mesh(walls.commit(), wm, true)
+	if n_flat > 0:
+		var fm := StandardMaterial3D.new()
+		fm.albedo_texture = Gen.noise_tex(0.03, 256, false, Gen.ramp([Color(0.32, 0.31, 0.29), Color(0.5, 0.48, 0.45)], [0.0, 1.0]))
+		fm.roughness = 0.95
+		fm.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_add_mesh(flat.commit(), fm, true)
+	if n_tiles > 0:
+		var tm := StandardMaterial3D.new()
+		tm.albedo_texture = Gen.noise_tex(0.08, 256, false, Gen.ramp([Color(0.3, 0.11, 0.07), Color(0.55, 0.24, 0.15), Color(0.42, 0.18, 0.11)], [0.0, 0.6, 1.0]))
+		tm.uv1_scale = Vector3(0.6, 0.6, 1)
+		tm.roughness = 0.85
+		tm.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_add_mesh(tiles.commit(), tm, true)
+	if n_glass > 0:
+		var gm := StandardMaterial3D.new()
+		gm.albedo_color = Color(0.82, 0.88, 0.84, 0.42)
+		gm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		gm.cull_mode = BaseMaterial3D.CULL_DISABLED
+		gm.roughness = 0.25
+		gm.albedo_texture = Gen.noise_tex(0.04, 128, false, Gen.ramp([Color(1, 1, 1, 1), Color(0.75, 0.72, 0.62, 1)], [0.0, 1.0]))
+		var gmi := _add_mesh(glass.commit(), gm, false)
+		gmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if faces.size() > 0:
+		var shape := ConcavePolygonShape3D.new()
+		shape.backface_collision = true
+		shape.set_faces(faces)
+		var cs := CollisionShape3D.new()
+		cs.shape = shape
+		statics.add_child(cs)
+
+
+func _gable_roof(pts: Array, h: float, tiles: SurfaceTool, walls: SurfaceTool, col: Color, seed: float, faces: PackedVector3Array) -> void:
+	var l01: float = pts[0].distance_to(pts[1])
+	var l12: float = pts[1].distance_to(pts[2])
+	var o := 0 if l01 < l12 else 1
+	var a: Vector2 = pts[o]
+	var b: Vector2 = pts[o + 1]
+	var c: Vector2 = pts[(o + 2) % 4]
+	var d: Vector2 = pts[(o + 3) % 4]
+	var rh := h + clampf(minf(l01, l12) * 0.32, 1.2, 3.0)
+	var m1 := (a + b) * 0.5
+	var m2 := (c + d) * 0.5
+	var A := Vector3(a.x, h, a.y)
+	var B := Vector3(b.x, h, b.y)
+	var C := Vector3(c.x, h, c.y)
+	var D := Vector3(d.x, h, d.y)
+	var M1 := Vector3(m1.x, rh, m1.y)
+	var M2 := Vector3(m2.x, rh, m2.y)
+	for tri in [[B, C, M2], [B, M2, M1], [D, A, M1], [D, M1, M2]]:
+		var n: Vector3 = (tri[1] - tri[0]).cross(tri[2] - tri[0]).normalized()
+		if n.y < 0.0:
+			n = -n
+		var tu := []
+		for v in tri:
+			tu.append(Vector2(v.x + v.z, v.y * 1.6))
+			faces.append(v)
+		_emit(tiles, tri, tu, n)
+	for tri in [[A, B, M1], [C, D, M2]]:
+		var e: Vector3 = (tri[1] - tri[0]).normalized()
+		var n2 := Vector3(e.z, 0, -e.x)
+		var tu2 := []
+		for v in tri:
+			tu2.append(Vector2(v.x + v.z, v.y))
+		_emit(walls, tri, tu2, n2, col, Vector2(9.0, seed))
+
+
+## Aggiunge un triangolo con la faccia anteriore rivolta verso n
+## (Godot considera anteriori le facce in senso orario viste da davanti).
+func _emit(st: SurfaceTool, v: Array, uv: Array, n: Vector3, col = null, uv2 = null) -> void:
+	var o := [0, 1, 2]
+	if (v[1] - v[0]).cross(v[2] - v[0]).dot(n) > 0.0:
+		o = [0, 2, 1]
+	for k in o:
+		st.set_normal(n)
+		if col != null:
+			st.set_color(col)
+		if uv2 != null:
+			st.set_uv2(uv2)
+		st.set_uv(uv[k])
+		st.add_vertex(v[k])
+
+
+func _add_mesh(mesh: Mesh, mat: Material, shadows: bool) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	return mi
+
+
+func _area(p: PackedVector2Array) -> float:
+	var s := 0.0
+	for i in p.size():
+		var a := p[i]
+		var b := p[(i + 1) % p.size()]
+		s += a.x * b.y - b.x * a.y
+	return s * 0.5
+
+
+# ---------------------------------------------------------------- acqua
+
+func _water_mat() -> ShaderMaterial:
+	var m := Gen.shader_mat(Shaders.WATER)
+	m.set_shader_parameter("nrm1", Gen.noise_tex(0.04, 256, true, null, 3, 21, 3.0))
+	m.set_shader_parameter("nrm2", Gen.noise_tex(0.07, 256, true, null, 3, 22, 2.0))
+	m.set_shader_parameter("ripple", Gen.noise_tex(0.03, 256, false, null, 4, 23))
+	return m
+
+
+func _build_water() -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var any := false
+	var faces := PackedVector3Array()
+	var polys := []
+	for w in data["water"]:
+		var pts := []
+		for p in w:
+			pts.append(_v2(p))
+		polys.append(pts)
+	for pts in polys:
+		_poly_surface(pts, 0.05, st)
+		_wall_ring(pts, faces)
+		any = true
+	for ww in data["waterways"]:
+		var wd := float(ww["w"])
+		var line: Array = ww["p"]
+		for i in line.size() - 1:
+			var a := _v2(line[i])
+			var b := _v2(line[i + 1])
+			var e := (b - a).normalized()
+			var s := Vector2(-e.y, e.x) * wd * 0.5
+			var q := [a - s, b - s, b + s, a + s]
+			var q3 := []
+			for v in q:
+				q3.append(Vector3(v.x, 0.04, v.y))
+			_emit(st, [q3[0], q3[1], q3[2]], [q[0], q[1], q[2]], Vector3.UP)
+			_emit(st, [q3[0], q3[2], q3[3]], [q[0], q[2], q[3]], Vector3.UP)
+			any = true
+			if wd >= 4.0:
+				for side in [a - s, a + s]:
+					var o: Vector2 = side
+					var o2: Vector2 = o + (b - a)
+					for v in [Vector3(o.x, -1, o.y), Vector3(o2.x, -1, o2.y), Vector3(o2.x, 2, o2.y), Vector3(o.x, -1, o.y), Vector3(o2.x, 2, o2.y), Vector3(o.x, 2, o.y)]:
+						faces.append(v)
+	if any:
+		var mi := _add_mesh(st.commit(), _water_mat(), false)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if faces.size() > 0:
+		var shape := ConcavePolygonShape3D.new()
+		shape.backface_collision = true
+		shape.set_faces(faces)
+		var cs := CollisionShape3D.new()
+		cs.shape = shape
+		statics.add_child(cs)
+	if lake_r > 0.0:
+		_build_lake()
+
+
+func _poly_surface(pts: Array, y: float, st: SurfaceTool) -> void:
+	var idx := Geometry2D.triangulate_polygon(PackedVector2Array(pts))
+	for t in range(0, idx.size() - 2, 3):
+		var tv := []
+		var tu := []
+		for k in 3:
+			var p: Vector2 = pts[idx[t + k]]
+			tv.append(Vector3(p.x, y, p.y))
+			tu.append(p)
+		_emit(st, tv, tu, Vector3.UP)
+
+
+func _wall_ring(pts: Array, faces: PackedVector3Array) -> void:
+	for i in pts.size():
+		var a: Vector2 = pts[i]
+		var b: Vector2 = pts[(i + 1) % pts.size()]
+		for v in [Vector3(a.x, -1, a.y), Vector3(b.x, -1, b.y), Vector3(b.x, 2, b.y), Vector3(a.x, -1, a.y), Vector3(b.x, 2, b.y), Vector3(a.x, 2, a.y)]:
+			faces.append(v)
+
+
+func _build_lake() -> void:
+	var pts := []
+	var nz := FastNoiseLite.new()
+	nz.seed = 5
+	for i in 48:
+		var a := TAU * i / 48.0
+		var r := lake_r * (1.0 + nz.get_noise_1d(i * 9.0) * 0.25)
+		pts.append(lake_c + Vector2(cos(a), sin(a)) * r)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_poly_surface(pts, 0.06, st)
+	_add_mesh(st.commit(), _water_mat(), false)
+	var faces := PackedVector3Array()
+	_wall_ring(pts, faces)
+	lake_body = StaticBody3D.new()
+	lake_body.collision_layer = 0
+	var shape := ConcavePolygonShape3D.new()
+	shape.backface_collision = true
+	shape.set_faces(faces)
+	var cs := CollisionShape3D.new()
+	cs.shape = shape
+	lake_body.add_child(cs)
+	add_child(lake_body)
+	var l := OmniLight3D.new()
+	l.light_color = Color(0.35, 1.0, 0.45)
+	l.light_energy = 2.2
+	l.omni_range = 22.0
+	l.position = Vector3(lake_c.x, 1.2, lake_c.y)
+	add_child(l)
+	# canne e papiri sulla riva
+	var reeds := []
+	var tufts := []
+	for i in 260:
+		var a := rng.randf() * TAU
+		var r := lake_r * rng.randf_range(0.82, 1.18)
+		var p := lake_c + Vector2(cos(a), sin(a)) * r
+		var hgt := rng.randf_range(1.3, 2.6)
+		var tilt := Vector3(rng.randf_range(-0.12, 0.12), 0, rng.randf_range(-0.12, 0.12))
+		reeds.append(Transform3D(Basis.from_euler(tilt).scaled(Vector3(1, hgt, 1)), Vector3(p.x, 0, p.y)))
+		if rng.randf() < 0.55:
+			var top := Vector3(p.x, 0, p.y) + Basis.from_euler(tilt) * Vector3(0, hgt, 0)
+			tufts.append(Transform3D(Basis.from_euler(Vector3(0, rng.randf() * TAU, 0)).scaled(Vector3.ONE * rng.randf_range(0.8, 1.3)), top))
+	var rm := CylinderMesh.new()
+	rm.top_radius = 0.008
+	rm.bottom_radius = 0.02
+	rm.height = 1.0
+	rm.radial_segments = 4
+	rm.rings = 1
+	var rmesh := _shift_mesh(rm, 0.5)
+	_multimesh(rmesh, Gen.mat(Color(0.35, 0.42, 0.2), 0.8), reeds, false)
+	var tm := CylinderMesh.new()
+	tm.top_radius = 0.22
+	tm.bottom_radius = 0.0
+	tm.height = 0.22
+	tm.radial_segments = 9
+	tm.rings = 1
+	var tmat := Gen.mat(Color(0.45, 0.5, 0.25), 0.8)
+	tmat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_multimesh(tm, tmat, tufts, false)
+
+
+func set_lake_solid(on: bool) -> void:
+	if lake_body:
+		lake_body.collision_layer = LAYER_WORLD if on else 0
+
+
+func _shift_mesh(m: PrimitiveMesh, dy: float) -> ArrayMesh:
+	var arr := m.get_mesh_arrays()
+	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	for i in v.size():
+		v[i].y += dy
+	arr[Mesh.ARRAY_VERTEX] = v
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return out
+
+
+func _multimesh(mesh: Mesh, mat: Material, xforms: Array, shadows: bool, colors: Array = []) -> MultiMeshInstance3D:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = colors.size() > 0
+	mm.mesh = mesh
+	mm.instance_count = xforms.size()
+	for i in xforms.size():
+		mm.set_instance_transform(i, xforms[i])
+		if colors.size() > 0:
+			mm.set_instance_color(i, colors[i])
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	return mi
+
+
+# ---------------------------------------------------------------- alberi
+
+func _build_trees() -> void:
+	var town := zone_id == "sabaudia"
+	var trunks := []
+	var crowns := []
+	var crown_cols := []
+	var shapes := []
+	var start2 := Vector2(start_pos.x, start_pos.z)
+	var add_tree := func(p: Vector2, pine: bool) -> void:
+		if near_building(p, 2.5) or p.distance_to(lake_c) < lake_r + 5.0 or field_rect.grow(3.0).has_point(p):
+			return
+		if maxf(absf(p.x), absf(p.y)) > half + 60.0:
+			return
+		if maxf(absf(p.x), absf(p.y)) < half and road_dist(p) < 1.0:   # agli incroci finivano in mezzo alla strada
+			return
+		var hgt := rng.randf_range(10.0, 14.0) if pine else rng.randf_range(13.0, 20.0)
+		var rad := rng.randf_range(0.22, 0.32) if pine else rng.randf_range(0.2, 0.3)
+		var lean := Vector3(rng.randf_range(-0.07, 0.07), 0, rng.randf_range(-0.07, 0.07))
+		var basis := Basis.from_euler(lean)
+		trunks.append([Transform3D(basis.scaled(Vector3(rad, hgt, rad)), Vector3(p.x, 0, p.y)), pine])
+		var top := Vector3(p.x, 0, p.y) + basis * Vector3(0, hgt, 0)
+		var n := 5 if pine else 6
+		for k in n:
+			var off: Vector3
+			var sc: Vector3
+			if pine:
+				var a := TAU * k / n + rng.randf() * 0.6
+				off = Vector3(cos(a) * 2.4, rng.randf_range(-0.4, 0.4), sin(a) * 2.4) if k > 0 else Vector3(0, 0.5, 0)
+				sc = Vector3(3.6, 1.7, 3.6) * rng.randf_range(0.85, 1.15)
+			else:
+				off = Vector3(rng.randf_range(-1.6, 1.6), -hgt * rng.randf_range(0.0, 0.42), rng.randf_range(-1.6, 1.6))
+				sc = Vector3.ONE * rng.randf_range(2.6, 4.0) * Vector3(1, 1.25, 1)
+			crowns.append([Transform3D(Basis.from_euler(Vector3(0, rng.randf() * TAU, 0)).scaled(sc), top + off), pine])
+			crown_cols.append(Color(1, 1, 1).darkened(rng.randf() * 0.25))
+		shapes.append([Vector3(p.x, hgt * 0.5, p.y), rad, hgt])
+	if town:
+		for t in data["trees"]:
+			add_tree.call(Vector2(float(t[0]), float(t[1])), true)
+		for r in data["roads"]:
+			var nm := String(r["name"])
+			if not (nm.begins_with("Corso") or nm.begins_with("Viale") or nm.begins_with("Via Principessa")):
+				continue
+			_along(r["p"], 13.0, float(r["w"]) * 0.5 + 2.2, true, func(p): add_tree.call(p, true))
+	else:
+		var idx := 0
+		for r in data["roads"]:
+			var nm := String(r["name"])
+			var big := String(r["kind"]) in ["primary", "secondary", "tertiary", "unclassified"] or nm.contains("Migliara") or nm.contains("Strada") or nm.contains("Litoranea") or nm.contains("Diversivo")
+			if not big:
+				continue
+			idx += 1
+			_along(r["p"], 6.5, float(r["w"]) * 0.5 + 3.0, idx % 2 == 0, func(p): add_tree.call(p, false))
+		for ww in data["waterways"]:
+			_along(ww["p"], 7.0, float(ww["w"]) * 0.5 + 2.5, true, func(p): add_tree.call(p, false))
+		for row in data["treeRows"]:
+			_along(row, 6.0, 0.0, true, func(p): add_tree.call(p, false))
+	# file di eucalipti ai bordi, per chiudere l'orizzonte nella nebbia
+	if not town:
+		for k in 220:
+			var a := rng.randf() * TAU
+			var p := Vector2(cos(a), sin(a)) * (half + rng.randf_range(15.0, 55.0))
+			add_tree.call(p, false)
+	# tronchi
+	var pine_t := []
+	var euc_t := []
+	for t in trunks:
+		(pine_t if t[1] else euc_t).append(t[0])
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = 0.55
+	cyl.bottom_radius = 1.0
+	cyl.height = 1.0
+	cyl.radial_segments = 8
+	cyl.rings = 2
+	var trunk_mesh := _shift_mesh(cyl, 0.5)
+	if euc_t.size() > 0:
+		var bm := StandardMaterial3D.new()
+		bm.albedo_texture = Gen.noise_tex(0.06, 128, false, Gen.ramp([Color(0.55, 0.53, 0.47), Color(0.78, 0.75, 0.68), Color(0.62, 0.55, 0.45)], [0.0, 0.5, 1.0]))
+		bm.uv1_scale = Vector3(1, 4, 1)
+		bm.roughness = 0.9
+		_multimesh(trunk_mesh, bm, euc_t, true)
+	if pine_t.size() > 0:
+		var pm := StandardMaterial3D.new()
+		pm.albedo_texture = Gen.noise_tex(0.09, 128, false, Gen.ramp([Color(0.2, 0.13, 0.09), Color(0.38, 0.25, 0.17)], [0.0, 1.0]))
+		pm.uv1_scale = Vector3(1, 4, 1)
+		pm.roughness = 0.95
+		_multimesh(trunk_mesh, pm, pine_t, true)
+	# chiome
+	var euc_c := []
+	var euc_col := []
+	var pine_c := []
+	var pine_col := []
+	for i in crowns.size():
+		if crowns[i][1]:
+			pine_c.append(crowns[i][0])
+			pine_col.append(crown_cols[i])
+		else:
+			euc_c.append(crowns[i][0])
+			euc_col.append(crown_cols[i])
+	var cluster := Gen.crossed_quads(1.5, 1.4, 3, -0.7)
+	if euc_c.size() > 0:
+		var lm := Gen.shader_mat(Shaders.LEAVES)
+		lm.set_shader_parameter("leaf_tex", Gen.leaf_texture([Color(0.33, 0.42, 0.37), Color(0.4, 0.48, 0.42), Color(0.26, 0.34, 0.3), Color(0.47, 0.54, 0.47)], 80, 7))
+		_multimesh(cluster, lm, euc_c, true, euc_col)
+	if pine_c.size() > 0:
+		var pmat := Gen.shader_mat(Shaders.LEAVES)
+		pmat.set_shader_parameter("leaf_tex", Gen.leaf_texture([Color(0.12, 0.2, 0.1), Color(0.17, 0.26, 0.13), Color(0.1, 0.16, 0.08)], 140, 9))
+		pmat.set_shader_parameter("amp", 0.02)
+		_multimesh(cluster, pmat, pine_c, true, pine_col)
+	for s in shapes:
+		var cs := CollisionShape3D.new()
+		var cy := CylinderShape3D.new()
+		cy.radius = s[1] * 1.2
+		cy.height = s[2]
+		cs.shape = cy
+		cs.position = s[0]
+		statics.add_child(cs)
+
+
+func _along(line: Array, step: float, offset: float, left: bool, fn: Callable) -> void:
+	var carry := 0.0
+	for i in line.size() - 1:
+		var a := _v2(line[i])
+		var b := _v2(line[i + 1])
+		var L := a.distance_to(b)
+		if L < 0.01:
+			continue
+		var e := (b - a) / L
+		var n := Vector2(-e.y, e.x) * (offset if left else -offset)
+		var t := carry
+		while t < L:
+			fn.call(a + e * t + n + Vector2(rng.randf_range(-0.8, 0.8), rng.randf_range(-0.8, 0.8)))
+			t += step * rng.randf_range(0.8, 1.2)
+		carry = t - L
+
+
+# ---------------------------------------------------------------- erba
+
+func _build_grass() -> void:
+	grass_mat = Gen.shader_mat(Shaders.GRASS)
+	grass_mat.set_shader_parameter("map_tex", map_tex)
+	grass_mat.set_shader_parameter("half_size", half)
+	grass_mat.set_shader_parameter("hole_c", lake_c)
+	grass_mat.set_shader_parameter("hole_r", lake_r + 1.0)
+	grass_mm = MultiMesh.new()
+	grass_mm.transform_format = MultiMesh.TRANSFORM_3D
+	grass_mm.mesh = Gen.crossed_quads(0.6, 0.45, 3, 0.0)
+	grass_mm.instance_count = 140 * 140
+	for i in grass_mm.instance_count:
+		grass_mm.set_instance_transform(i, Transform3D.IDENTITY)
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = grass_mm
+	mi.material_override = grass_mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.custom_aabb = AABB(Vector3(-5000, -5, -5000), Vector3(10000, 10, 10000))
+	add_child(mi)
+	set_grass_quality(110)
+
+
+func set_grass_quality(side: int) -> void:
+	if grass_mm == null:
+		return
+	grass_mm.visible_instance_count = side * side
+	grass_mat.set_shader_parameter("side", side)
+	grass_mat.set_shader_parameter("fade_dist", side * 0.55 * 0.48)
+
+
+# ---------------------------------------------------------------- oggetti di scena
+
+func _build_props() -> void:
+	# auto abbandonate sulle strade asfaltate
+	var cars := 0
+	var tries := 0
+	var car_cols := [Color(0.35, 0.33, 0.3), Color(0.5, 0.12, 0.1), Color(0.15, 0.2, 0.3), Color(0.6, 0.58, 0.52), Color(0.2, 0.25, 0.18)]
+	var paved := []
+	for r in data["roads"]:
+		if bool(r["paved"]) and float(r["w"]) >= 5.0:
+			paved.append(r)
+	while cars < (12 if zone_id == "sabaudia" else 7) and tries < 400 and paved.size() > 0:
+		tries += 1
+		var r: Dictionary = paved[rng.randi_range(0, paved.size() - 1)]
+		var pts: Array = r["p"]
+		if pts.size() < 2:
+			continue
+		var i := rng.randi_range(0, pts.size() - 2)
+		var a := _v2(pts[i])
+		var b := _v2(pts[i + 1])
+		var p := a.lerp(b, rng.randf())
+		if p.distance_to(Vector2(start_pos.x, start_pos.z)) < 25.0 or maxf(absf(p.x), absf(p.y)) > half - 20.0:
+			continue
+		var e := (b - a).normalized()
+		p += Vector2(-e.y, e.x) * rng.randf_range(-1.5, 1.5)
+		var yaw := -atan2(e.y, e.x) + rng.randf_range(-0.5, 0.5)
+		_car(Vector3(p.x, 0, p.y), yaw, car_cols[cars % car_cols.size()])
+		cars += 1
+	# rotoballe nei prati di campagna
+	if zone_id != "sabaudia":
+		var straw := StandardMaterial3D.new()
+		straw.albedo_texture = Gen.noise_tex(0.15, 128, false, Gen.ramp([Color(0.45, 0.36, 0.17), Color(0.7, 0.6, 0.33)], [0.0, 1.0]))
+		straw.roughness = 1.0
+		var bale := CylinderMesh.new()
+		bale.top_radius = 0.75
+		bale.bottom_radius = 0.75
+		bale.height = 1.2
+		var placed := 0
+		for k in 300:
+			if placed >= 14:
+				break
+			var p := Vector2(rng.randf_range(-half + 30, half - 30), rng.randf_range(-half + 30, half - 30))
+			if near_building(p, 8.0) or road_dist(p) < 4.0 or p.distance_to(lake_c) < 25.0 or field_rect.grow(4).has_point(p):
+				continue
+			var mi := MeshInstance3D.new()
+			mi.mesh = bale
+			mi.material_override = straw
+			mi.position = Vector3(p.x, 0.75, p.y)
+			mi.rotation = Vector3(0, rng.randf() * TAU, PI / 2)
+			add_child(mi)
+			var cs := CollisionShape3D.new()
+			var cy := CylinderShape3D.new()
+			cy.radius = 0.75
+			cy.height = 1.2
+			cs.shape = cy
+			cs.transform = mi.transform
+			statics.add_child(cs)
+			placed += 1
+	# cocomeri
+	if field_rect.size.x > 0.0:
+		var melons := []
+		var leaves := []
+		var y := field_rect.position.y + 0.6
+		while y < field_rect.end.y:
+			var x := field_rect.position.x + rng.randf() * 0.5
+			while x < field_rect.end.x:
+				if rng.randf() < 0.55 and Vector2(x, y).distance_to(Vector2(start_pos.x, start_pos.z)) > 1.2:
+					var s := rng.randf_range(0.8, 1.2)
+					melons.append(Transform3D(Basis.from_euler(Vector3(0, rng.randf() * TAU, 0)).scaled(Vector3(1.3, 0.95, 1.0) * s), Vector3(x, 0.17 * s, y + rng.randf_range(-0.2, 0.2))))
+				for k in 2:
+					leaves.append(Transform3D(Basis.from_euler(Vector3(0, rng.randf() * TAU, 0)).scaled(Vector3(rng.randf_range(0.18, 0.3), 0.04, rng.randf_range(0.14, 0.24))), Vector3(x + rng.randf_range(-0.4, 0.4), 0.03, y + rng.randf_range(-0.3, 0.3))))
+				x += rng.randf_range(0.7, 1.1)
+			y += 1.25
+		var sm := SphereMesh.new()
+		sm.radius = 0.2
+		sm.height = 0.4
+		sm.radial_segments = 20
+		sm.rings = 12
+		_multimesh(sm, Gen.shader_mat(Shaders.MELON), melons, true)
+		var lm := SphereMesh.new()
+		lm.radius = 1.0
+		lm.height = 2.0
+		lm.radial_segments = 8
+		lm.rings = 4
+		_multimesh(lm, Gen.mat(Color(0.18, 0.3, 0.12), 0.7), leaves, false)
+	# cartelli
+	if has_exit:
+		_sign(exit_pos + Vector3(0, 2.2, 0), exit_label.to_upper() + "  →")
+	for b in data["buildings"]:
+		var nm := String(b["name"])
+		if nm.begins_with("Podere"):
+			var c := Vector2.ZERO
+			for p in b["p"]:
+				c += _v2(p)
+			c /= b["p"].size()
+			_sign(Vector3(c.x, float(b["h"]) + 0.8, c.y), nm.to_upper())
+
+
+func _sign(pos: Vector3, text: String) -> void:
+	var l := Label3D.new()
+	l.text = text
+	l.font_size = 64
+	l.pixel_size = 0.012
+	l.modulate = Color(0.92, 0.9, 0.85)
+	l.outline_size = 10
+	l.outline_modulate = Color(0.05, 0.05, 0.05)
+	l.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+	l.position = pos
+	add_child(l)
+
+
+func _car(pos: Vector3, yaw: float, col: Color) -> void:
+	var root := Node3D.new()
+	root.position = pos
+	root.rotation.y = yaw
+	add_child(root)
+	var paint := Gen.mat(col, 0.45, 0.4)
+	var dark := Gen.mat(Color(0.04, 0.045, 0.05), 0.2)
+	var rust := Gen.mat(Color(0.3, 0.16, 0.08), 0.9)
+	var body := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(4.1, 0.75, 1.75)
+	body.mesh = bm
+	body.material_override = paint
+	body.position.y = 0.62
+	root.add_child(body)
+	var cab := MeshInstance3D.new()
+	var cm := BoxMesh.new()
+	cm.size = Vector3(2.1, 0.62, 1.6)
+	cab.mesh = cm
+	cab.material_override = dark
+	cab.position = Vector3(-0.25, 1.28, 0)
+	root.add_child(cab)
+	for wx in [-1.3, 1.3]:
+		for wz in [-0.82, 0.82]:
+			var w := MeshInstance3D.new()
+			var wm := CylinderMesh.new()
+			wm.top_radius = 0.33
+			wm.bottom_radius = 0.33
+			wm.height = 0.24
+			w.mesh = wm
+			w.material_override = rust
+			w.position = Vector3(wx, 0.33, wz)
+			w.rotation.x = PI / 2
+			root.add_child(w)
+	var cs := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(4.1, 1.6, 1.8)
+	cs.shape = box
+	cs.transform = Transform3D(Basis.from_euler(Vector3(0, yaw, 0)), pos + Vector3(0, 0.8, 0))
+	statics.add_child(cs)

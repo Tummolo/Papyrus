@@ -1,0 +1,424 @@
+extends Node3D
+## Le mani in prima persona: sinistra umana, destra la chela del gambero pistola innestata al polso.
+## Vive in un mondo 3D separato (SubViewport), così non entra mai nei muri.
+
+const Gen = preload("res://scripts/gen.gd")
+
+const RELAX := [0.18, 0.28, 0.22]
+const FIST := [1.55, 1.7, 1.25]
+
+var cam: Camera3D
+var left := {}
+var right := {}
+var claw := {}
+var vein_mat: StandardMaterial3D
+var sp_p := Vector3(0.33, -0.3, -0.5)
+var sp_v := Vector3.ZERO
+var sp_r := Vector3(0.26, 0.92, -0.08)
+var sp_rv := Vector3.ZERO
+var yaw_lag := 0.0
+var yaw_v := 0.0
+var twitch_t := 5.0
+var twitch_age := 9.0
+var hsun: DirectionalLight3D
+
+
+static func shell_mat() -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true
+	m.roughness = 0.42
+	m.metallic_specular = 0.6
+	m.normal_enabled = true
+	m.normal_texture = Gen.noise_tex(0.09, 256, true, null, 4, 31, 5.0)
+	m.normal_scale = 0.6
+	m.rim_enabled = true
+	m.rim = 0.25
+	m.rim_tint = 0.6
+	return m
+
+
+## Costruisce la chela: carpo, palmo, dito fisso (sotto) e dattilo mobile (sopra).
+static func build_claw(arm: bool) -> Dictionary:
+	var g := Node3D.new()
+	var shell := shell_mat()
+	var carpus := Node3D.new()
+	carpus.position = Vector3(0, 0, -0.03)
+	g.add_child(carpus)
+	var cmesh := Gen.tube(func(t): return Vector3(0, 0, -0.126 * t), func(t): return Gen.profile([0.05, 0.062, 0.068, 0.063, 0.052], t), 10, 28, 0.9, 1.0, {"amp": 0.003, "freq": 45.0, "bumps": 16, "bump_h": 0.005, "bump_r": 0.01, "length": 0.126, "seed": 4})
+	_mi(carpus, cmesh, shell)
+	var membrane := Gen.mat(Color(0.9, 0.75, 0.55), 0.35)
+	var sm := SphereMesh.new()
+	sm.radius = 1.0
+	sm.height = 2.0
+	sm.radial_segments = 20
+	sm.rings = 10
+	_mi(carpus, sm, membrane, Vector3(0, 0, -0.124), Vector3(0.05, 0.047, 0.02))
+	var prop := Node3D.new()
+	prop.position = Vector3(0, 0, -0.128)
+	carpus.add_child(prop)
+	var pmesh := Gen.tube(func(t): return Vector3(0, 0, -0.26 * t), func(t): return Gen.profile([0.044, 0.07, 0.094, 0.104, 0.101, 0.087, 0.064, 0.04, 0.012], t), 22, 36, 0.8, 1.0, {"amp": 0.004, "freq": 36.0, "bumps": 48, "bump_h": 0.007, "bump_r": 0.012, "length": 0.26, "seed": 5})
+	_mi(prop, pmesh, shell)
+	var pore := Gen.glow(Color(0.35, 0.8, 0.2), 0.8)
+	for i in 6:
+		var a := randf_range(0.3, 2.8)
+		_mi(prop, sm, pore, Vector3(cos(a) * 0.076, sin(a) * 0.094, -0.08 - randf() * 0.12), Vector3.ONE * (0.0025 + randf() * 0.002))
+	# dito fisso
+	var ffL := 0.35
+	var ffA := 0.5
+	var ff := Node3D.new()
+	ff.position = Vector3(0, -0.032, -0.215)
+	prop.add_child(ff)
+	var ffmesh := Gen.tube(func(t): return Gen.bent(ffL, ffA, t), func(t): return lerpf(0.062, 0.006, t) * (1.0 + 0.12 * sin(t * PI)), 24, 24, 0.8, 1.0, {"amp": 0.002, "freq": 60.0, "bumps": 10, "bump_h": 0.003, "bump_r": 0.008, "tip_from": 0.2, "tip_len": 0.14, "length": ffL, "seed": 6})
+	_mi(ff, ffmesh, shell)
+	var tooth := CylinderMesh.new()
+	tooth.top_radius = 0.0
+	tooth.bottom_radius = 1.0
+	tooth.height = 1.0
+	tooth.radial_segments = 6
+	tooth.rings = 1
+	var ivory := Gen.mat(Color(0.93, 0.87, 0.72), 0.3)
+	for i in 8:
+		var t := 0.1 + i * 0.1
+		var r := lerpf(0.062, 0.006, t)
+		var s := 0.9 - t * 0.5
+		var p := Gen.bent(ffL, ffA, t) + Vector3(0, r * 0.75, 0)
+		_mi(ff, tooth, ivory, p, Vector3(0.006, 0.02, 0.006) * s)
+	# dattilo
+	var dfL := 0.38
+	var dfA := -0.55
+	var dactyl := Node3D.new()
+	dactyl.position = Vector3(0, 0.05, -0.19)
+	prop.add_child(dactyl)
+	var dfmesh := Gen.tube(func(t): return Gen.bent(dfL, dfA, t), func(t): return lerpf(0.056, 0.006, t) * (1.0 + 0.1 * sin(t * PI)), 24, 24, 0.8, 1.0, {"amp": 0.002, "freq": 60.0, "bumps": 12, "bump_h": 0.003, "bump_r": 0.008, "tip_from": 0.22, "tip_len": 0.14, "length": dfL, "seed": 7})
+	_mi(dactyl, dfmesh, shell)
+	var plain := Gen.mat(Color(0.55, 0.14, 0.07), 0.4)
+	_mi(dactyl, sm, plain, Vector3(0, 0.02, 0.008), Vector3(0.026, 0.026, 0.034))
+	for i in 8:
+		var t := 0.1 + i * 0.1
+		var r := lerpf(0.056, 0.006, t)
+		var s := 0.9 - t * 0.5
+		var p := Gen.bent(dfL, dfA, t) - Vector3(0, r * 0.75, 0)
+		_mi(dactyl, tooth, ivory, p, Vector3(0.006, 0.02, 0.006) * s, Vector3(PI, 0, 0))
+	# setole
+	var hair := Gen.mat(Color(0.2, 0.1, 0.05), 0.8)
+	var hm := CylinderMesh.new()
+	hm.top_radius = 0.0006
+	hm.bottom_radius = 0.0012
+	hm.height = 1.0
+	hm.radial_segments = 3
+	hm.rings = 1
+	for i in 22:
+		var t := 0.1 + randf() * 0.7
+		var r := lerpf(0.056, 0.006, t)
+		var p := Gen.bent(dfL, dfA, t) + Vector3(randf_range(-0.005, 0.005), r * 0.95, 0)
+		_mi(dactyl, hm, hair, p, Vector3(1, randf_range(0.015, 0.03), 1), Vector3(-0.5 - randf() * 0.4, 0, randf_range(-0.3, 0.3)))
+	# nucleo luminoso tra le pinze
+	var core := _mi(prop, sm, Gen.glow(Color(0.6, 1.0, 1.0), 6.0), Vector3(0, 0.015, -0.4), Vector3.ONE * 0.016)
+	var halo_mat := StandardMaterial3D.new()
+	halo_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	halo_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	halo_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	halo_mat.albedo_color = Color(0.25, 0.8, 1.0, 0.25)
+	var halo := _mi(prop, sm, halo_mat, Vector3(0, 0.015, -0.4), Vector3.ONE * 0.04)
+	var out := {"g": g, "carpus": carpus, "prop": prop, "dactyl": dactyl, "core": core, "halo": halo, "halo_mat": halo_mat}
+	if arm:
+		var fabric := _fabric()
+		var sl := CylinderMesh.new()
+		sl.top_radius = 0.072
+		sl.bottom_radius = 0.09
+		sl.height = 0.6
+		_mi(g, sl, fabric, Vector3(0, 0, 0.34), Vector3.ONE, Vector3(PI / 2, 0, 0))
+		var cf := CylinderMesh.new()
+		cf.top_radius = 0.077
+		cf.bottom_radius = 0.077
+		cf.height = 0.07
+		_mi(g, cf, Gen.mat(Color(0.2, 0.24, 0.16), 0.9), Vector3(0, 0, 0.07), Vector3.ONE, Vector3(PI / 2, 0, 0))
+		var wr := CylinderMesh.new()
+		wr.top_radius = 0.05
+		wr.bottom_radius = 0.055
+		wr.height = 0.06
+		_mi(g, wr, _skin_mat(), Vector3(0, 0, 0.02), Vector3.ONE, Vector3(PI / 2, 0, 0))
+		var tor := TorusMesh.new()
+		tor.inner_radius = 0.04
+		tor.outer_radius = 0.073
+		tor.rings = 32
+		tor.ring_segments = 12
+		var raw := Gen.mat(Color(0.5, 0.12, 0.13), 0.3)
+		_mi(g, tor, raw, Vector3(0, 0, -0.012), Vector3.ONE, Vector3(PI / 2, 0, 0))
+		var thread := Gen.mat(Color(0.06, 0.04, 0.03), 0.7)
+		var bx := BoxMesh.new()
+		bx.size = Vector3(0.003, 0.003, 0.05)
+		for i in 14:
+			var a := TAU * i / 14.0
+			_mi(g, bx, thread, Vector3(cos(a) * 0.072, sin(a) * 0.072, -0.012), Vector3.ONE, Vector3(0, 0, a))
+		var vmat := Gen.glow(Color(0.35, 0.85, 0.2), 2.0)
+		out["vein_mat"] = vmat
+		var vc := CylinderMesh.new()
+		vc.top_radius = 0.0035
+		vc.bottom_radius = 0.0035
+		vc.height = 0.16
+		vc.radial_segments = 5
+		for i in 5:
+			var a := TAU * i / 5.0 + 0.3
+			_mi(g, vc, vmat, Vector3(cos(a) * 0.066, sin(a) * 0.066, -0.03), Vector3.ONE, Vector3(PI / 2 + 0.08, 0, 0))
+		var light := OmniLight3D.new()
+		light.light_color = Color(0.45, 0.95, 1.0)
+		light.omni_range = 0.8
+		light.light_energy = 1.0
+		light.position = Vector3(0, 0.03, -0.4)
+		prop.add_child(light)
+		out["light"] = light
+	return out
+
+
+static func _mi(parent: Node3D, mesh: Mesh, mat: Material, pos: Vector3 = Vector3.ZERO, scale: Vector3 = Vector3.ONE, rot: Vector3 = Vector3.ZERO) -> MeshInstance3D:
+	var m := MeshInstance3D.new()
+	m.mesh = mesh
+	m.material_override = mat
+	m.position = pos
+	m.scale = scale
+	m.rotation = rot
+	parent.add_child(m)
+	return m
+
+
+static func _skin_mat() -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = Gen.noise_tex(0.08, 128, false, Gen.ramp([Color(0.72, 0.52, 0.42), Color(0.84, 0.64, 0.53), Color(0.78, 0.55, 0.45)], [0.0, 0.5, 1.0]), 3, 40)
+	m.roughness = 0.6
+	m.rim_enabled = true
+	m.rim = 0.15
+	return m
+
+
+static func _fabric() -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = Gen.noise_tex(0.12, 128, false, Gen.ramp([Color(0.2, 0.24, 0.16), Color(0.3, 0.35, 0.24)], [0.0, 1.0]), 3, 41)
+	m.roughness = 0.95
+	return m
+
+
+func _build_hand() -> Dictionary:
+	var g := Node3D.new()
+	var skin := _skin_mat()
+	var nail := Gen.mat(Color(0.93, 0.8, 0.74), 0.25)
+	var sl := CylinderMesh.new()
+	sl.top_radius = 0.07
+	sl.bottom_radius = 0.088
+	sl.height = 0.6
+	_mi(g, sl, _fabric(), Vector3(0, 0, 0.36), Vector3.ONE, Vector3(PI / 2, 0, 0))
+	var cf := CylinderMesh.new()
+	cf.top_radius = 0.075
+	cf.bottom_radius = 0.075
+	cf.height = 0.07
+	_mi(g, cf, Gen.mat(Color(0.2, 0.24, 0.16), 0.9), Vector3(0, 0, 0.07), Vector3.ONE, Vector3(PI / 2, 0, 0))
+	var wr := CylinderMesh.new()
+	wr.top_radius = 0.04
+	wr.bottom_radius = 0.047
+	wr.height = 0.1
+	_mi(g, wr, skin, Vector3.ZERO, Vector3.ONE, Vector3(PI / 2, 0, 0))
+	var sm := SphereMesh.new()
+	sm.radius = 1.0
+	sm.height = 2.0
+	_mi(g, sm, skin, Vector3(0, -0.002, -0.075), Vector3(0.06, 0.024, 0.072))
+	_mi(g, sm, skin, Vector3(0, 0.004, -0.07), Vector3(0.058, 0.028, 0.06))
+	var fingers := []
+	var FD := [[-0.042, 0.78, 0.0105, 0.1], [-0.014, 0.95, 0.0118, 0.03], [0.014, 1.0, 0.0122, -0.01], [0.042, 0.92, 0.0118, -0.06]]
+	for f in FD:
+		var root := Node3D.new()
+		root.position = Vector3(f[0], 0.003, -0.128)
+		root.rotation.y = f[3]
+		g.add_child(root)
+		_mi(root, sm, skin, Vector3(0, 0.006, 0), Vector3.ONE * 0.0135)
+		var parent := root
+		var joints := []
+		for i in 3:
+			var L: float = [0.042, 0.028, 0.022][i] * f[1]
+			var r: float = f[2] * (1.0 - i * 0.1)
+			var j := Node3D.new()
+			parent.add_child(j)
+			joints.append(j)
+			var cap := CapsuleMesh.new()
+			cap.radius = r
+			cap.height = L + r * 2.0
+			cap.radial_segments = 10
+			cap.rings = 2
+			_mi(j, cap, skin, Vector3(0, 0, -L * 0.5), Vector3.ONE, Vector3(PI / 2, 0, 0))
+			if i == 2:
+				var bm := BoxMesh.new()
+				bm.size = Vector3(r * 1.35, 0.003, L * 0.7)
+				_mi(j, bm, nail, Vector3(0, r * 0.82, -L * 0.55))
+			var nx := Node3D.new()
+			nx.position.z = -L
+			j.add_child(nx)
+			parent = nx
+		fingers.append(joints)
+	var troot := Node3D.new()
+	troot.position = Vector3(0.05, -0.008, -0.045)
+	troot.rotation = Vector3(-0.1, -0.8, 0.6)
+	g.add_child(troot)
+	var tp := troot
+	var thumb := []
+	for i in 2:
+		var L: float = [0.036, 0.028][i]
+		var j := Node3D.new()
+		tp.add_child(j)
+		thumb.append(j)
+		var cap := CapsuleMesh.new()
+		cap.radius = 0.0135 * (1.0 - i * 0.1)
+		cap.height = L + cap.radius * 2.0
+		_mi(j, cap, skin, Vector3(0, 0, -L * 0.5), Vector3.ONE, Vector3(PI / 2, 0, 0))
+		var nx := Node3D.new()
+		nx.position.z = -L
+		j.add_child(nx)
+		tp = nx
+	g.rotation_order = EULER_ORDER_XYZ
+	return {"g": g, "fingers": fingers, "thumb": thumb}
+
+
+func _set_curl(h: Dictionary, c: float) -> void:
+	for joints in h["fingers"]:
+		for i in joints.size():
+			joints[i].rotation.x = -(RELAX[i] + (FIST[i] - RELAX[i]) * c)
+	for i in h["thumb"].size():
+		h["thumb"][i].rotation.x = -(0.15 + c * (0.9 if i else 0.5))
+
+
+func build() -> void:
+	cam = Camera3D.new()
+	cam.fov = 60.0
+	cam.near = 0.01
+	cam.far = 5.0
+	add_child(cam)
+	cam.current = true
+	var env := Environment.new()
+	env.background_mode = Environment.BG_CLEAR_COLOR
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.5, 0.52, 0.55)
+	env.ambient_light_energy = 0.55
+	env.tonemap_mode = Environment.TONE_MAPPER_AGX
+	env.tonemap_exposure = 1.05
+	var we := WorldEnvironment.new()
+	we.environment = env
+	add_child(we)
+	hsun = DirectionalLight3D.new()
+	hsun.light_color = Color(0.85, 0.86, 0.9)
+	hsun.light_energy = 0.8
+	add_child(hsun)
+	hsun.look_at_from_position(Vector3(1.5, 2.0, -0.4), Vector3.ZERO)
+	var rim := DirectionalLight3D.new()
+	rim.light_color = Color(0.7, 0.75, 0.8)
+	rim.light_energy = 0.35
+	add_child(rim)
+	rim.look_at_from_position(Vector3(-0.5, 0.6, -2.0), Vector3.ZERO)
+	left = _build_hand()
+	add_child(left["g"])
+	right = _build_hand()
+	right["g"].scale = Vector3(-1, 1, 1)
+	add_child(right["g"])
+	claw = build_claw(true)
+	claw["g"].rotation_order = EULER_ORDER_XYZ
+	claw["g"].scale = Vector3.ONE * 1.05
+	add_child(claw["g"])
+	vein_mat = claw["vein_mat"]
+	_set_curl(left, 0.0)
+	_set_curl(right, 0.0)
+
+
+func _spring(x: Vector3, v: Vector3, target: Vector3, k: float, d: float, dt: float) -> Array:
+	var a := (target - x) * k - v * d
+	v += a * dt
+	x += v * dt
+	return [x, v]
+
+
+## s: anim, bob_t, move_amt, sway, sprint, punch_t, fire_t, inspect_t, has_claw, claw_in, right_on, energy, pick_glow, mouse_vx, dim
+func animate(dt: float, s: Dictionary) -> void:
+	var anim: float = s["anim"]
+	var bob_t: float = s["bob_t"]
+	var mv: float = s["move_amt"]
+	var sway: Vector2 = s["sway"]
+	var sprint: float = s["sprint"]
+	var bx := cos(bob_t) * 0.012 * mv
+	var by := -absf(sin(bob_t)) * 0.012 * mv + sin(anim * 1.6) * 0.003
+	var punch_t: float = s["punch_t"]
+	var p := sin(punch_t / 0.32 * PI) if punch_t < 0.32 else 0.0
+	var fist := minf(1.0, punch_t / 0.06) * minf(1.0, (0.45 - punch_t) / 0.1) if punch_t < 0.45 else 0.0
+	var lg: Node3D = left["g"]
+	lg.position = Vector3(-0.2 + bx + sway.x + p * 0.12, -0.2 + by + sway.y + p * 0.05 - sprint * 0.03, -0.42 - p * 0.2)
+	lg.rotation = Vector3(0.25 + p * 0.2 + sprint * 0.25, -0.28 + p * 0.35, 0.5 - p * 0.3)
+	_set_curl(left, maxf(fist, sprint * 0.6))
+	var rg: Node3D = right["g"]
+	rg.visible = s["right_on"]
+	rg.position = Vector3(0.2 + bx + sway.x, -0.2 + by + sway.y, -0.42)
+	rg.rotation = Vector3(0.25, 0.28, -0.5)
+	var cg: Node3D = claw["g"]
+	cg.visible = s["has_claw"]
+	hsun.light_energy = 0.8 * float(s["dim"])
+	if not s["has_claw"]:
+		return
+	var inspect_t: float = s["inspect_t"]
+	var ins := sin(minf(1.0, inspect_t / 2.6) * PI) if inspect_t < 2.6 else 0.0
+	var insE := ins * ins * (3.0 - 2.0 * ins)
+	var breathe := sin(anim * 1.3)
+	var claw_in: float = s["claw_in"]
+	var tp := Vector3(0.33 + bx * 1.2 + sway.x * 1.2 + sprint * 0.04 - insE * 0.14,
+		-0.3 + by + sway.y - (1.0 - claw_in) * 0.5 - sprint * 0.07 + breathe * 0.004 + insE * 0.1,
+		-0.5 + insE * 0.06)
+	var tr := Vector3(0.26 - sprint * 0.2 + breathe * 0.012 - insE * 0.3,
+		0.92 + sprint * 0.2 + insE * 0.7 + cos(bob_t) * 0.03 * mv,
+		-0.08 + sin(bob_t) * 0.05 * mv + insE * 0.8)
+	var fire_t: float = s["fire_t"]
+	if s.get("kick", false):
+		sp_v.z += 1.4
+		sp_rv.x += 9.0
+		sp_rv.z += randf_range(-2.5, 2.5)
+		sp_v.y += 0.3
+	var a := _spring(sp_p, sp_v, tp, 140.0, 17.0, dt)
+	sp_p = a[0]
+	sp_v = a[1]
+	var b := _spring(sp_r, sp_rv, tr, 140.0, 17.0, dt)
+	sp_r = b[0]
+	sp_rv = b[1]
+	cg.position = sp_p
+	cg.rotation = sp_r
+	var yaw_target := clampf(-float(s["mouse_vx"]) * 0.0016, -0.35, 0.35)
+	yaw_v += (180.0 * (yaw_target - yaw_lag) - 14.0 * yaw_v) * dt
+	yaw_lag += yaw_v * dt
+	var shiver := randf_range(-0.025, 0.025) * (1.0 - fire_t / 0.18) if fire_t < 0.18 else 0.0
+	(claw["carpus"] as Node3D).rotation = Vector3(sin(anim * 1.1 + 1.0) * 0.03 + sprint * 0.15 + shiver, yaw_lag + sin(anim * 0.9) * 0.03, sin(anim * 0.7) * 0.02)
+	(claw["prop"] as Node3D).rotation = Vector3(sin(anim * 1.3 + 2.0) * 0.02 - insE * 0.2 + shiver, -yaw_lag * 0.5, 0)
+	var dac := 0.12 + sin(anim * 2.1) * 0.015
+	if fire_t < 0.05:
+		dac = 0.12 + (fire_t / 0.05) * 0.75
+	elif fire_t < 0.075:
+		dac = 0.87 - ((fire_t - 0.05) / 0.025) * 0.93
+	elif fire_t < 0.35:
+		dac = -0.06 + (fire_t - 0.075) / 0.275 * 0.18
+	twitch_t -= dt
+	if twitch_t <= 0.0 and s.get("playing", false) and fire_t > 1.0:
+		twitch_t = randf_range(4.0, 10.0)
+		twitch_age = 0.0
+	twitch_age += dt
+	if twitch_age < 0.35:
+		dac += sin(twitch_age / 0.35 * PI) * (0.35 if twitch_age < 0.12 else 0.3)
+	if inspect_t > 0.8 and inspect_t < 2.0:
+		dac += maxf(0.0, sin((inspect_t - 0.8) / 0.6 * PI * 2.0)) * 0.55
+	if sprint > 0.5:
+		dac = minf(dac, 0.05)
+	(claw["dactyl"] as Node3D).rotation.x = dac
+	var pulse := 0.5 + 0.5 * sin(anim * 5.0)
+	var charged := 1.0 if float(s["energy"]) > 0.0 else 0.3
+	var pg: float = s["pick_glow"]
+	var fl := 1.0 - fire_t / 0.12 if fire_t < 0.12 else 0.0
+	(claw["core"] as Node3D).scale = Vector3.ONE * (charged * (0.013 + pulse * 0.005) + fl * 0.05 + pg * 0.02)
+	(claw["halo"] as Node3D).scale = Vector3.ONE * (charged * (0.03 + pulse * 0.012) + fl * 0.12 + pg * 0.05)
+	(claw["halo_mat"] as StandardMaterial3D).albedo_color.a = 0.18 + fl * 0.5 + pg * 0.3
+	(claw["light"] as OmniLight3D).light_energy = charged * (0.8 + pulse * 0.5) + fl * 6.0 + pg * 2.0
+	vein_mat.emission = Color(0.25 + pulse * 0.2 + pg * 0.5, 0.55 + pulse * 0.35 + pg * 0.4, 0.15 + pg * 0.3)
+
+
+## true se l'animazione dello schiocco è nel momento in cui la pinza si chiude.
+func twitching() -> bool:
+	return twitch_age < 0.02

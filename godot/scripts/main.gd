@@ -1,0 +1,2322 @@
+extends Node3D
+## Papyrus: survival horror nell'Agro Pontino.
+## Zone reali (OpenStreetMap): Bella Farnia → Colle Piuccio → Sabaudia, Piazza del Comune.
+
+const World = preload("res://scripts/world.gd")
+const Atmo = preload("res://scripts/atmosphere.gd")
+const Viewmodel = preload("res://scripts/viewmodel.gd")
+const Creatures = preload("res://scripts/creatures.gd")
+const Sfx = preload("res://scripts/sfx.gd")
+const UI = preload("res://scripts/ui.gd")
+const Gen = preload("res://scripts/gen.gd")
+const Bot = preload("res://scripts/bot.gd")
+const Splash = preload("res://scripts/splash.gd")
+
+const SAVE_PATH := "user://papyrus_salvataggio.json"
+const SETTINGS_PATH := "user://papyrus_impostazioni.json"
+const EYE := 1.62
+const ZOMBIES := {"bella_farnia": 12, "colle_piuccio": 14, "sabaudia": 16}
+const ITEM_KINDS := ["cella", "finocchietto", "bottiglia", "kit", "benzina", "cella", "finocchietto", "cella", "kit", "bottiglia", "benzina", "cella"]
+const L_WORLD := 1
+const L_ZOMBIE := 2
+const L_PLAYER := 4
+const Q_NAMES := ["Bassa", "Media", "Alta"]
+
+var world: Node3D
+var env: Environment
+var sun: DirectionalLight3D
+var player: CharacterBody3D
+var cam: Camera3D
+var flashlight: SpotLight3D
+var claw_light: OmniLight3D
+var proj_lights := []
+var hands_vp: SubViewport
+var vm: Node3D
+var ui: CanvasLayer
+var sfx: Node
+var ash: CPUParticles3D
+var under: Node3D
+var ucam: Camera3D
+var shrimp := {}
+
+var phase := "boot"
+var resume_to := "play"
+var zone := "bella_farnia"
+var yaw := 0.0
+var pitch := 0.0
+var hp := 100.0
+var energy := 15
+var kills := 0
+var play_time := 0.0
+var zombies := []
+var pickups := []
+var projs := []
+var taken := []
+var finale := 0
+var fire_t := 9.0
+var punch_t := 9.0
+var fire_cd := 0.0
+var inspect_t := 9.0
+var bob_t := 0.0
+var move_amt := 0.0
+var sprint := 0.0
+var sway := Vector2.ZERO
+var mouse_vx := 0.0
+var hurt_f := 0.0
+var flash_f := 0.0
+var shake := 0.0
+var keys_held := []        # chiavi trovate (id)
+var done := []             # porte aperte, mobili perquisiti (id), salvati
+var looking := {}          # oggetto interattivo inquadrato
+var lock_toast_t := 0.0
+const L_INTERACT := 8
+var pick_glow := 0.0
+var kick := false
+var has_claw := false
+var claw_in := 0.0
+var right_on := true
+var anim := 0.0
+var autosave_t := 60.0
+var step_sign := 1.0
+var cut_t := 0.0
+var cut_stage := 0
+var head_vel := Vector3.ZERO
+var bubble: MeshInstance3D
+var quality := 1
+var save_cache := {}
+var mouse_l := false
+var shot_path := ""
+var bot: Node = null
+var testing := false        # avviato con --auto: niente salvataggi
+var obj_target := Vector3.ZERO
+var bottles := 0           # molotov: bottiglie vuote, benzina, molotov pronte
+var fuel := 0
+var molotovs := 0
+var throw_cd := 0.0
+var flying := []           # molotov in volo: {node, vel}
+var fires := []            # pozze di fuoco: {node, pos, t}
+var fire_mesh: QuadMesh = null
+var fire_hurt_t := 0.0
+var obj_way := Vector3.ZERO      # prossimo punto sulle strade verso l'obiettivo
+var obj_dist := 0.0
+var obj_route_t := 0.0
+var obj_route_to := Vector3.INF
+var scare := 0             # eventi del prologo già scattati
+var scare_t := 0.0
+var intro_d0 := 1.0
+var burst_meshes := {}
+var ghost := {}            # figura nella nebbia (solo scena, niente collisioni)
+
+
+# ================================================================== avvio
+
+func _ready() -> void:
+	randomize()
+	Engine.max_fps = 60   # niente frame inutili: su Intel Iris scalda e blocca il WindowServer
+	_load_settings()
+	sfx = Sfx.new()
+	add_child(sfx)
+	var we := WorldEnvironment.new()
+	env = Atmo.make_environment(quality)
+	we.environment = env
+	add_child(we)
+	sun = Atmo.make_sun()
+	add_child(sun)
+	_build_player()
+	_build_hands()
+	var post_layer := CanvasLayer.new()
+	post_layer.layer = 2
+	add_child(post_layer)
+	ui = UI.new()
+	add_child(ui)
+	ui.build(post_layer)
+	_build_under()
+	save_cache = _read_save()
+	load_zone("bella_farnia", null)
+	apply_quality()
+	ui.map_ctrl.draw.connect(_draw_map)
+	sfx.play_mauro()
+	_handle_args()
+
+
+func _handle_args() -> void:
+	var auto := ""
+	var wait := -1.0
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--wait="):   # secondi prima della foto con --shot
+			wait = float(a.substr(7))
+		if a.begins_with("--auto="):
+			auto = a.substr(7)
+		elif a.begins_with("--shot="):
+			shot_path = a.substr(7)
+		elif a.begins_with("--zone="):
+			zone = a.substr(7)
+		elif a == "--ontop":   # prove con foto mentre il Mac è in uso: finestrella in un angolo, non ruba la tastiera
+			DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_ALWAYS_ON_TOP, true)
+			DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS, true)
+			DisplayServer.window_set_position(Vector2i(20, 60))
+		elif a.begins_with("--q="):
+			quality = int(a.substr(4))
+			apply_quality()
+	testing = auto != ""
+	match auto:
+		"inside", "map", "boss":
+			start_zone(zone, false)
+			if auto == "inside" and world.inter["rooms"].size() > 0:
+				var room: Array = world.inter["rooms"][0]
+				var c := (room[0] + room[1]) * 0.5 as Vector2
+				c += ((room[3] as Vector2) - (room[0] as Vector2)).normalized() * 1.5
+				player.global_position = Vector3(c.x, 0.05, c.y)
+				_set_yaw_from_ang(atan2(room[1].y - room[0].y, room[1].x - room[0].x))
+			elif auto == "boss":
+				_test_boss()
+			elif auto == "map":
+				pause()
+		"dead":
+			start_zone(zone, false)
+			_hurt(999.0)
+		"zombie":
+			start_zone(zone, false)
+			var b := Basis(Vector3.UP, yaw)
+			var fwd := -b.z
+			var kinds := ["contadino", "annegato", "corridore"]
+			for i in 3:
+				var side := b.x * (i - 1) * 1.6
+				var z := _make_zombie(kinds[i], player.global_position + fwd * (4.0 + i * 0.7) + side, 900 + i)
+				z["body"].rotation.y = yaw
+		"intro":
+			new_game()
+		"cut":
+			new_game()
+			start_cut()
+		"play":
+			start_zone(zone, false)
+		"monkey":
+			bot = Bot.new()
+			bot.name = "Bot"
+			for a in OS.get_cmdline_user_args():
+				if a.begins_with("--time="):
+					bot.time_limit = float(a.substr(7))
+				elif a.begins_with("--dir="):
+					bot.shot_dir = a.substr(6)
+			add_child(bot)
+			if "--boss" in OS.get_cmdline_user_args():
+				start_zone(zone, false)
+				_test_boss()
+			elif zone != "bella_farnia":
+				start_zone(zone, false)
+			else:
+				main_menu()
+		"splash", "":
+			_splash()
+		_:
+			main_menu()
+	if shot_path != "" and bot == null:
+		await get_tree().create_timer(wait if wait > 0.0 else (4.0 if auto != "cut" else 9.5)).timeout
+		get_viewport().get_texture().get_image().save_png(shot_path)
+		print("foto salvata, fps ", Engine.get_frames_per_second())
+		get_tree().quit()
+
+
+## Prova: mette il giocatore a 9 m dal boss della zona (a Sabaudia fa comparire il Campanaro).
+func _test_boss() -> void:
+	if zone == "sabaudia":
+		finale = 2
+		_make_zombie("campanaro", _tower_front(), 400)
+	for z in zombies:
+		if z["boss"]:
+			var bp: Vector3 = z["body"].global_position
+			player.global_position = bp + Vector3(15 if "--far" in OS.get_cmdline_user_args() else 9, 0.05, 0)
+			_set_yaw_from_ang(PI)
+			z["state"] = "chase"
+			if "--pose" in OS.get_cmdline_user_args():
+				# ritratto: boss fermo a 5 m, visuale dritta su di lui
+				var away := Vector3(1, 0, 0.35).normalized()
+				player.global_position = bp + away * (5.0 * float(z["scale"]) / 2.0)
+				_set_yaw_from_ang(atan2(-away.z, -away.x))
+				pitch = 0.22
+				z["body"].look_at(player.global_position, Vector3.UP)
+				phase = "pose"
+				ui.hud.visible = false
+				ui.area_t = 0.0
+				(hands_vp.get_parent() as CanvasItem).visible = false
+	energy = 60
+
+
+func _build_player() -> void:
+	player = CharacterBody3D.new()
+	player.collision_layer = L_PLAYER
+	player.collision_mask = L_WORLD | L_ZOMBIE
+	player.floor_snap_length = 0.3
+	var cs := CollisionShape3D.new()
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.32
+	cap.height = 1.75
+	cs.shape = cap
+	cs.position.y = 0.875
+	player.add_child(cs)
+	add_child(player)
+	cam = Camera3D.new()
+	cam.position.y = EYE
+	cam.fov = 72.0
+	cam.near = 0.05
+	cam.far = 160.0
+	cam.cull_mask = 1
+	cam.rotation_order = EULER_ORDER_YXZ
+	player.add_child(cam)
+	flashlight = SpotLight3D.new()
+	flashlight.light_color = Color(1.0, 0.94, 0.82)
+	flashlight.light_energy = 2.4
+	flashlight.spot_range = 30.0
+	flashlight.spot_angle = 27.0
+	flashlight.spot_attenuation = 0.9
+	flashlight.light_cull_mask = 1
+	flashlight.position = Vector3(0.18, -0.15, 0)
+	cam.add_child(flashlight)
+	claw_light = OmniLight3D.new()
+	claw_light.light_color = Color(0.45, 0.95, 1.0)
+	claw_light.omni_range = 3.5
+	claw_light.light_energy = 0.0
+	claw_light.position = Vector3(0.3, -0.25, -0.5)
+	claw_light.light_cull_mask = 1
+	cam.add_child(claw_light)
+	for i in 3:
+		var l := OmniLight3D.new()
+		l.light_color = Color(0.45, 0.95, 1.0)
+		l.omni_range = 4.0
+		l.light_energy = 0.0
+		l.light_cull_mask = 1
+		add_child(l)
+		proj_lights.append(l)
+	ash = CPUParticles3D.new()
+	ash.amount = 260
+	ash.lifetime = 9.0
+	ash.local_coords = false
+	ash.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	ash.emission_box_extents = Vector3(18, 6, 18)
+	ash.gravity = Vector3(0.15, -0.12, 0.05)
+	ash.initial_velocity_min = 0.0
+	ash.initial_velocity_max = 0.2
+	var qm := QuadMesh.new()
+	qm.size = Vector2(0.03, 0.03)
+	var am := StandardMaterial3D.new()
+	am.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	am.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	am.albedo_color = Color(0.75, 0.75, 0.72, 0.8)
+	am.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	qm.material = am
+	ash.mesh = qm
+	ash.position.y = 3.0
+	player.add_child(ash)
+
+
+func _build_hands() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 1
+	add_child(layer)
+	var cont := SubViewportContainer.new()
+	cont.set_anchors_preset(Control.PRESET_FULL_RECT)
+	cont.stretch = true
+	cont.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(cont)
+	hands_vp = SubViewport.new()
+	hands_vp.transparent_bg = true
+	hands_vp.own_world_3d = true
+	hands_vp.handle_input_locally = false
+	cont.add_child(hands_vp)
+	vm = Viewmodel.new()
+	hands_vp.add_child(vm)
+	vm.build()
+
+
+func _build_under() -> void:
+	under = Node3D.new()
+	under.position = Vector3(0, -600, 0)
+	add_child(under)
+	ucam = Camera3D.new()
+	ucam.cull_mask = 2
+	ucam.fov = 70.0
+	var uenv := Environment.new()
+	uenv.background_mode = Environment.BG_COLOR
+	uenv.background_color = Color(0.02, 0.1, 0.06)
+	uenv.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	uenv.ambient_light_color = Color(0.3, 0.7, 0.4)
+	uenv.ambient_light_energy = 0.8
+	uenv.fog_enabled = true
+	uenv.fog_light_color = Color(0.04, 0.22, 0.12)
+	uenv.fog_density = 0.18
+	uenv.tonemap_mode = Environment.TONE_MAPPER_AGX
+	uenv.glow_enabled = true
+	uenv.glow_intensity = 0.8
+	ucam.environment = uenv
+	under.add_child(ucam)
+	var l := DirectionalLight3D.new()
+	l.light_cull_mask = 2
+	l.light_color = Color(0.7, 1.0, 0.75)
+	l.light_energy = 0.9
+	under.add_child(l)
+	l.look_at_from_position(under.global_position + Vector3(0, 6, 2), under.global_position)
+	var pl := OmniLight3D.new()
+	pl.light_cull_mask = 2
+	pl.light_color = Color(0.4, 1.0, 0.5)
+	pl.light_energy = 2.0
+	pl.omni_range = 9.0
+	pl.position = Vector3(0, 1.5, -2)
+	under.add_child(pl)
+	var floor_m := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(60, 60)
+	floor_m.mesh = pm
+	floor_m.material_override = Gen.mat(Color(0.18, 0.17, 0.1), 1.0)
+	floor_m.position.y = -1.3
+	floor_m.layers = 2
+	under.add_child(floor_m)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 12
+	var stem := CylinderMesh.new()
+	stem.top_radius = 0.01
+	stem.bottom_radius = 0.025
+	stem.height = 1.0
+	var stem_mat := Gen.mat(Color(0.16, 0.3, 0.12), 0.9)
+	for i in 110:
+		var m := MeshInstance3D.new()
+		m.mesh = stem
+		m.material_override = stem_mat
+		var h := rng.randf_range(1.5, 4.0)
+		m.scale = Vector3(1, h, 1)
+		m.position = Vector3(rng.randf_range(-9, 9), -1.3 + h * 0.5, rng.randf_range(-15, 1.5))
+		m.rotation = Vector3(rng.randf_range(-0.1, 0.1), 0, rng.randf_range(-0.1, 0.1))
+		m.layers = 2
+		under.add_child(m)
+	var shaft_mat := StandardMaterial3D.new()
+	shaft_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	shaft_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	shaft_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	shaft_mat.albedo_color = Color(0.6, 1.0, 0.7, 0.05)
+	shaft_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	shaft_mat.disable_fog = true
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = 0.3
+	cyl.bottom_radius = 1.2
+	cyl.height = 9.0
+	cyl.cap_top = false
+	cyl.cap_bottom = false
+	for i in 6:
+		var m := MeshInstance3D.new()
+		m.mesh = cyl
+		m.material_override = shaft_mat
+		m.position = Vector3(rng.randf_range(-4, 4), 2.5, rng.randf_range(-9, -2))
+		m.rotation.z = rng.randf_range(-0.2, 0.2)
+		m.layers = 2
+		under.add_child(m)
+	var bub := CPUParticles3D.new()
+	bub.amount = 140
+	bub.lifetime = 4.0
+	bub.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	bub.emission_box_extents = Vector3(4, 0.2, 5)
+	bub.position = Vector3(0, -1.2, -3)
+	bub.direction = Vector3.UP
+	bub.gravity = Vector3(0, 0.5, 0)
+	bub.initial_velocity_min = 0.2
+	bub.initial_velocity_max = 0.6
+	var sm := SphereMesh.new()
+	sm.radius = 0.02
+	sm.height = 0.04
+	sm.material = Gen.glow(Color(0.7, 1.0, 0.85), 1.2)
+	bub.mesh = sm
+	bub.layers = 2
+	under.add_child(bub)
+
+
+# ================================================================== zone
+
+func load_zone(id: String, data) -> void:
+	_clear_actors()
+	if world:
+		world.queue_free()
+	world = World.new()
+	add_child(world)
+	world.build(id)
+	zone = id
+	finale = 0
+	taken = []
+	world.set_grass_quality([60, 95, 130][quality])
+	var p: Vector3 = world.start_pos
+	_set_yaw_from_ang(world.start_yaw)
+	if data != null:
+		p = Vector3(data["pos"][0], data["pos"][1], data["pos"][2])
+		yaw = float(data["yaw"])
+		pitch = float(data["pitch"])
+		done = data.get("done", [])
+		keys_held = data.get("keys", [])
+	for it in world.inter.get("inter", []):
+		if it["id"] in done:
+			if it["kind"] == "door":
+				_set_door(it, true, false)
+			else:
+				it["done"] = true
+	player.global_position = p + Vector3(0, 0.05, 0)
+	player.velocity = Vector3.ZERO
+
+
+func _set_yaw_from_ang(a: float) -> void:
+	yaw = -a - PI / 2.0
+	pitch = 0.0
+
+
+func _clear_actors() -> void:
+	for z in zombies:
+		if is_instance_valid(z["body"]):
+			z["body"].queue_free()
+		if z.has("pool") and is_instance_valid(z["pool"]):
+			z["pool"].queue_free()
+	for p in pickups:
+		if is_instance_valid(p["node"]):
+			p["node"].queue_free()
+	for p in projs:
+		if is_instance_valid(p["node"]):
+			p["node"].queue_free()
+	for p in flying + fires:
+		if is_instance_valid(p["node"]):
+			p["node"].queue_free()
+	flying = []
+	fires = []
+	zombies = []
+	pickups = []
+	projs = []
+
+
+func _spawn_actors(data) -> void:
+	_clear_actors()
+	if data != null and data.has("zombies"):
+		for zd in data["zombies"]:
+			var z := _make_zombie(zd["k"], Vector3(zd["x"], 0, zd["z"]), zombies.size())
+			z["hp"] = float(zd["hp"])
+			z["horde"] = bool(zd.get("h", false))
+			if z["horde"]:
+				z["state"] = "chase"
+			if zd["dead"]:
+				_kill(z, false, true)
+		taken = data.get("taken", [])
+	else:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash(zone + "zombie")
+		var n: int = mini(ZOMBIES[zone], world.spawns.size())
+		for i in n:
+			var pos: Vector3 = world.spawns[i]
+			var r := rng.randf()
+			var kind := "contadino"
+			if zone == "bella_farnia" and Vector2(pos.x, pos.z).distance_to(world.lake_c) < 90.0:
+				kind = "annegato" if r < 0.7 else "gonfio"
+			elif r < 0.25:
+				kind = "corridore"
+			elif r < 0.38:
+				kind = "annegato"
+			elif r < 0.48:
+				kind = "gonfio"
+			elif r < 0.58:
+				kind = "strisciante"
+			_make_zombie(kind, pos, i)
+		# zombie dentro case e ville
+		var inner: Array = world.inter.get("spawns", [])
+		for i in inner.size():
+			_make_zombie(["strisciante", "gonfio", "contadino"][i % 3], inner[i], 200 + i)
+		# boss della zona
+		var boss_kind: String = {"bella_farnia": "bufalaro", "colle_piuccio": "signora"}.get(zone, "")
+		if boss_kind != "":
+			var spot: Vector3 = world.inter.get("boss_spot", Vector3.INF)
+			if boss_kind == "bufalaro" or spot == Vector3.INF:
+				var back := Vector2(world.exit_pos.x, world.exit_pos.z)
+				back -= back.normalized() * 30.0
+				spot = Vector3(back.x, 0, back.y)
+			_make_zombie(boss_kind, spot, 300)
+	# incontri sul percorso: gruppetti ogni ~55 m tra partenza e meta, con una cella vicino
+	var path := _path_points()
+	for k in path.size():
+		var g: Vector3 = path[k]
+		if data == null and not ("--nopath" in OS.get_cmdline_user_args()):
+			var rng := RandomNumberGenerator.new()
+			rng.seed = hash(zone + "path") + k
+			var kinds := ["contadino", "contadino", "corridore", "strisciante", "gonfio", "annegato"]
+			for j in 2 + (1 if k % 3 == 2 else 0):
+				var off := Vector3(rng.randf_range(-6, 6), 0, rng.randf_range(-6, 6))
+				var z := _make_zombie(kinds[rng.randi() % kinds.size()], g + off, 400 + k * 4 + j)
+				z["body"].rotation.y = rng.randf() * TAU
+		if not ((1000 + k) in taken):   # 1000+: oggetti del percorso (100–999 sono quelli lasciati dagli zombie)
+			_make_pickup(["cella", "finocchietto", "cella", "benzina", "bottiglia"][k % 5], g + Vector3(2.5, 0, -2.0), 1000 + k)
+	for i in mini(ITEM_KINDS.size(), world.items.size()):
+		if i in taken:
+			continue
+		_make_pickup(ITEM_KINDS[i], world.items[i], i)
+	# scorta prima dello scontro: tre celle e un kit a ~25 m dal boss (o dalla Torre), sulla via d'arrivo
+	var arena: Vector3 = world.landmark_pos if zone == "sabaudia" else Vector3.INF
+	for z in zombies:
+		if z["boss"] and zone == "bella_farnia":
+			arena = z["body"].global_position
+	if arena != Vector3.INF and path.size() > 0:
+		var back: Vector3 = (path[path.size() - 1] - arena)
+		back.y = 0
+		var c: Vector3 = arena + back.normalized() * minf(25.0, back.length())
+		for j in 4:
+			if not ((1100 + j) in taken):
+				_make_pickup("kit" if j == 3 else "cella", c + Vector3(j * 1.2 - 1.8, 0, 0), 1100 + j)
+
+
+## Punti per gli incontri sul percorso principale della zona (dalla partenza, o dal lago, verso l'uscita o la Torre).
+func _path_points() -> Array:
+	var from: Vector3 = world.start_pos
+	if zone == "bella_farnia" and world.lake_c.x < 9999.0:
+		from = Vector3(world.lake_c.x, 0, world.lake_c.y)
+	var to: Vector3 = world.exit_pos if world.has_exit else world.landmark_pos
+	var d := Vector2(to.x - from.x, to.z - from.z)
+	var L := d.length()
+	var res := []
+	var t := 45.0
+	while t < L - 35.0 and res.size() < 9:
+		var p := Vector2(from.x, from.z) + d / L * t
+		# se cade dentro un edificio, scivola di lato finché trova spazio
+		var side := Vector2(-d.y, d.x) / L
+		for step in [0.0, 6.0, -6.0, 12.0, -12.0, 20.0, -20.0]:
+			var q: Vector2 = p + side * step
+			if not world.near_building(q, 2.0):
+				res.append(Vector3(q.x, 0, q.y))
+				break
+		t += 55.0
+	return res
+
+
+func _make_zombie(kind: String, pos: Vector3, idx: int) -> Dictionary:
+	var body := CharacterBody3D.new()
+	body.collision_layer = L_ZOMBIE
+	body.collision_mask = L_WORLD | L_ZOMBIE | L_PLAYER
+	var t: Dictionary = Creatures.TYPES[kind]
+	var sc: float = t.get("scale", 1.0)
+	var cs := CollisionShape3D.new()
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.3 * sc
+	cap.height = 0.7 if kind == "strisciante" else 1.75 * sc
+	cs.shape = cap
+	cs.position.y = cap.height * 0.5
+	body.add_child(cs)
+	var rig: Dictionary = Creatures.build_zombie(kind, hash(zone) + idx * 7919)
+	body.add_child(rig["root"])
+	var audio := AudioStreamPlayer3D.new()
+	audio.stream = sfx.streams["groan%d" % (idx % 3)]
+	audio.unit_size = 5.0
+	audio.max_distance = 35.0
+	audio.pitch_scale = randf_range(0.8, 1.15)
+	audio.position.y = 1.6
+	body.add_child(audio)
+	add_child(body)
+	body.global_position = pos
+	body.rotation.y = randf() * TAU
+	if t.has("name"):
+		audio.pitch_scale = 0.55
+		audio.unit_size = 12.0
+		audio.max_distance = 70.0
+	var z := {"boss": t.has("name"), "boss_t": 4.0, "special_t": 0.0, "scale": sc, "seen": false,"body": body, "rig": rig, "kind": kind, "hp": t["hp"], "state": "idle", "cd": 0.0, "atk_t": 9.0, "hurt_t": 0.0, "dead_t": 0.0, "dead": false,
+		"speed_now": 0.0, "stuck_t": 0.0, "side_t": 0.0, "side_dir": 1.0, "groan_t": randf_range(2.0, 8.0), "audio": audio, "shape": cs, "idx": idx, "last_pos": pos, "wander": Vector3.ZERO, "wander_t": 0.0}
+	body.set_meta("z", zombies.size())
+	zombies.append(z)
+	return z
+
+
+func _make_pickup(kind: String, pos: Vector3, idx: int) -> void:
+	var n := Node3D.new()
+	var sm := SphereMesh.new()
+	match kind:
+		"kit":
+			var bm := BoxMesh.new()
+			bm.size = Vector3(0.36, 0.22, 0.26)
+			_mesh(n, bm, Gen.mat(Color(0.88, 0.88, 0.84), 0.4), Vector3(0, 0.11, 0))
+			var red := Gen.glow(Color(0.9, 0.08, 0.05), 1.0)
+			var c1 := BoxMesh.new()
+			c1.size = Vector3(0.07, 0.01, 0.2)
+			_mesh(n, c1, red, Vector3(0, 0.226, 0))
+			var c2 := BoxMesh.new()
+			c2.size = Vector3(0.2, 0.01, 0.07)
+			_mesh(n, c2, red, Vector3(0, 0.226, 0))
+		"finocchietto":
+			var stem := CylinderMesh.new()
+			stem.top_radius = 0.004
+			stem.bottom_radius = 0.008
+			stem.height = 0.5
+			var green := Gen.mat(Color(0.35, 0.55, 0.2), 0.7)
+			for k in 7:
+				_mesh(n, stem, green, Vector3(randf_range(-0.04, 0.04), 0.25, randf_range(-0.04, 0.04)), Vector3.ONE, Vector3(randf_range(-0.3, 0.3), 0, randf_range(-0.3, 0.3)))
+			sm.radius = 0.06
+			sm.height = 0.05
+			_mesh(n, sm, Gen.glow(Color(0.85, 0.85, 0.2), 0.8), Vector3(0, 0.5, 0))
+		"bottiglia", "benzina":
+			_mesh(n, _bottle_mesh() if kind == "bottiglia" else _can_mesh(), Gen.mat(Color(0.25, 0.42, 0.3), 0.15, 0.1) if kind == "bottiglia" else Gen.mat(Color(0.6, 0.08, 0.05), 0.5, 0.3), Vector3(0, 0.2, 0))
+		_:
+			var cyl := CylinderMesh.new()
+			cyl.top_radius = 0.07
+			cyl.bottom_radius = 0.07
+			cyl.height = 0.06
+			var metal := Gen.mat(Color(0.5, 0.52, 0.55), 0.3, 0.8)
+			_mesh(n, cyl, metal, Vector3(0, 0.03, 0))
+			_mesh(n, cyl, metal, Vector3(0, 0.33, 0))
+			var core := CylinderMesh.new()
+			core.top_radius = 0.055
+			core.bottom_radius = 0.055
+			core.height = 0.25
+			_mesh(n, core, Gen.glow(Color(0.4, 1.0, 0.95), 2.5), Vector3(0, 0.18, 0))
+	var l := OmniLight3D.new()
+	l.light_color = Color(0.5, 1.0, 0.8) if kind == "cella" else (Color(1.0, 0.55, 0.2) if kind in ["bottiglia", "benzina"] else Color(1.0, 0.85, 0.6))
+	l.light_energy = 0.6
+	l.omni_range = 2.5
+	l.position.y = 0.5
+	n.add_child(l)
+	add_child(n)
+	n.global_position = pos
+	pickups.append({"node": n, "kind": kind, "idx": idx})
+
+
+func _mesh(parent: Node3D, mesh: Mesh, mat: Material, pos: Vector3, scale: Vector3 = Vector3.ONE, rot: Vector3 = Vector3.ZERO) -> MeshInstance3D:
+	var m := MeshInstance3D.new()
+	m.mesh = mesh
+	m.material_override = mat
+	m.position = pos
+	m.scale = scale
+	m.rotation = rot
+	parent.add_child(m)
+	return m
+
+
+# ================================================================== flussi di gioco
+
+func new_game(data = null) -> void:
+	if data == null:
+		done = []
+		keys_held = []
+	sfx.play("click")
+	load_zone("bella_farnia", data)
+	world.set_lake_solid(false)
+	has_claw = false
+	claw_in = 0.0
+	right_on = true
+	hp = 100.0
+	energy = 15
+	bottles = 0
+	fuel = 0
+	molotovs = 0
+	kills = 0
+	play_time = float(data["time"]) if data != null else 0.0
+	_reset_timers()
+	phase = "intro"
+	scare = 0
+	ghost = {}
+	intro_d0 = maxf(1.0, Vector2(player.global_position.x, player.global_position.z).distance_to(world.lake_c))
+	ui.hide_menu()
+	ui.area("Bella Farnia", "Agro Pontino · all'alba, nella nebbia")
+	if data == null:
+		pitch = -0.25
+		ui.caption("Aniele si sveglia in un campo di cocomeri tra Bella Farnia e Colle Piuccio. Ha mal di testa e intorno c'è solo nebbia.")
+		get_tree().create_timer(6.0).timeout.connect(func(): if phase == "intro": ui.caption(""))
+	_capture(true)
+
+
+func start_zone(id: String, from_cut: bool, data = null) -> void:
+	load_zone(id, data)
+	if id == "bella_farnia" and from_cut:
+		var away: Vector2 = Vector2(world.start_pos.x, world.start_pos.z) - world.lake_c
+		var shore: Vector2 = world.lake_c + away.normalized() * (world.lake_r + 3.0)
+		player.global_position = Vector3(shore.x, 0.05, shore.y)
+		_set_yaw_from_ang(atan2(world.exit_pos.z - shore.y, world.exit_pos.x - shore.x))
+	world.set_lake_solid(true)
+	_spawn_actors(data)
+	has_claw = true
+	claw_in = 1.0
+	right_on = false
+	if data != null:
+		hp = float(data["hp"])
+		energy = int(data["energy"])
+		kills = int(data["kills"])
+		play_time = float(data["time"])
+		finale = int(data.get("finale", 0))
+		var mo: Array = data.get("molo", [0, 0, 0])
+		bottles = int(mo[0])
+		fuel = int(mo[1])
+		molotovs = int(mo[2])
+	elif not from_cut and id == "bella_farnia" and phase != "play":
+		hp = 100.0
+		energy = 15
+		kills = 0
+		play_time = 0.0
+		bottles = 0
+		fuel = 0
+		molotovs = 0
+	_reset_timers()
+	phase = "play"
+	ui.hide_menu()
+	ui.show_title(false)
+	ui.cinema(false)
+	cam.current = true
+	var sub := {"bella_farnia": "La campagna è piena di morti che camminano", "colle_piuccio": "Le vie dello zodiaco, deserte", "sabaudia": "La città di fondazione, sommersa dalla nebbia"}
+	ui.area(String(World.ZONES[id]["name"]), String(sub[id]))
+	if from_cut:
+		ui.toast("Ora sei Papyrus. I morti si sono alzati.")
+	_capture(true)
+	save_game(false)
+
+
+func _reset_timers() -> void:
+	fire_t = 9.0
+	punch_t = 9.0
+	fire_cd = 0.0
+	inspect_t = 9.0
+	hurt_f = 0.0
+	flash_f = 0.0
+	autosave_t = 60.0
+	mouse_l = false
+
+
+func next_zone() -> void:
+	var nxt := String(World.ZONES[zone]["next"])
+	if nxt == "":
+		return
+	flash_f = 1.0
+	sfx.play("click")
+	start_zone(nxt, false)
+
+
+func _capture(on: bool) -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if on else Input.MOUSE_MODE_VISIBLE
+
+
+func pause() -> void:
+	if phase != "play" and phase != "intro":
+		return
+	resume_to = phase
+	phase = "paused"
+	_capture(false)
+	save_game(false)
+	_pause_menu()
+
+
+func resume() -> void:
+	phase = resume_to
+	ui.hide_menu()
+	_capture(true)
+
+
+func lose() -> void:
+	phase = "dead"
+	_capture(false)
+	sfx.set_radio(0.0)
+	sfx.set_heart(0.0)
+	sfx.play_mauro()
+	var btns := []
+	if not save_cache.is_empty():
+		btns.append(["Carica il salvataggio", true, continue_game])
+	btns.append(["Ricomincia la zona", btns.is_empty(), _restart_zone])
+	btns.append(["Menu principale", false, main_menu])
+	ui.show_menu({"eyebrow": "Agro Pontino · rapporto", "title": "Sei morto", "text": "I morti di %s ti hanno trascinato nella nebbia. Ne hai abbattuti %d." % [String(World.ZONES[zone]["name"]), kills], "info": _describe_save(save_cache), "buttons": btns})
+
+
+func _restart_zone() -> void:
+	hp = 100.0
+	energy = maxi(energy, 10)
+	start_zone(zone, false)
+
+
+func win() -> void:
+	phase = "won"
+	_capture(false)
+	sfx.set_radio(0.0)
+	_delete_save()
+	var m := int(play_time / 60.0)
+	ui.show_menu({"eyebrow": "Sabaudia · Piazza del Comune", "title": "Fine", "text": "L'orda della piazza è a terra. La campana della Torre Civica suona nella nebbia. Papyrus ha attraversato l'Agro Pontino in %d minuti e ha abbattuto %d morti. Ma il lago è ancora lì." % [m, kills], "buttons": [["Nuova partita", true, func(): new_game()], ["Menu principale", false, main_menu]]})
+
+
+## Splash d'avvio stile trailer (prologo sul litorale), poi il menu.
+func _splash() -> void:
+	main_menu()
+	var layer := CanvasLayer.new()
+	layer.layer = 10
+	add_child(layer)
+	var sp: Control = Splash.new()
+	sp.setup(ui.f_title, ui.f_mono, sfx)
+	layer.add_child(sp)
+	sp.finished.connect(layer.queue_free)
+
+
+func main_menu() -> void:
+	phase = "menu"
+	_capture(false)
+	_clear_actors()
+	if zone != "bella_farnia" or world == null:
+		load_zone("bella_farnia", null)
+	player.global_position = world.start_pos + Vector3(0, 0.05, 0)
+	has_claw = false
+	right_on = true
+	ui.cinema(false)
+	ui.show_title(false)
+	ui.caption("")
+	var btns := []
+	if not save_cache.is_empty():
+		btns.append(["Continua", true, continue_game])
+	btns.append(["Nuova partita", save_cache.is_empty(), func(): _confirm_new(false) if not save_cache.is_empty() else new_game()])
+	btns.append(["Salta il prologo", false, func(): _confirm_new(true) if not save_cache.is_empty() else _skip_prologue()])
+	btns.append(["Qualità: " + Q_NAMES[quality], false, func(): _cycle_quality(); main_menu()])
+	btns.append(["Esci", false, func(): get_tree().quit()])
+	ui.show_menu({"eyebrow": "Sabaudia · Agro Pontino · tra Bella Farnia e Colle Piuccio", "title": "Papyrus", "text": "All'alba Aniele si sveglia in un campo di cocomeri. Non ricorda come ci è arrivato. La nebbia copre tutto, e nella nebbia qualcosa si muove.", "keys": true, "info": _describe_save(save_cache), "note": "La partita si salva da sola ogni minuto, a ogni cambio di zona e in pausa. Mappe reali © OpenStreetMap.", "buttons": btns})
+
+
+func _skip_prologue() -> void:
+	done = []
+	keys_held = []
+	hp = 100.0
+	energy = 15
+	kills = 0
+	play_time = 0.0
+	start_zone("bella_farnia", false)
+	var away: Vector2 = Vector2(world.start_pos.x, world.start_pos.z) - world.lake_c
+	var shore: Vector2 = world.lake_c + away.normalized() * (world.lake_r + 3.0)
+	player.global_position = Vector3(shore.x, 0.05, shore.y)
+
+
+func _confirm_new(skip: bool) -> void:
+	ui.show_menu({"eyebrow": "Nuova partita", "title": "Ricominciare?", "text": "La partita salvata resta finché non salvi di nuovo. Il primo salvataggio della nuova partita la sostituisce.", "buttons": [["Sì, ricomincia", true, func(): _skip_prologue() if skip else new_game()], ["Annulla", false, main_menu]]})
+
+
+func _pause_menu() -> void:
+	ui.show_menu({"eyebrow": String(World.ZONES[zone]["name"]) + " · in pausa", "title": "Pausa", "text": "Aniele si guarda intorno, ancora confuso." if resume_to == "intro" else "La nebbia aspetta. Anche loro.", "keys": false, "map": true, "info": _describe_save(save_cache),
+		"buttons": [["Riprendi", true, resume], ["Salva partita", false, func(): save_game(true); _pause_menu(); ui.toast("Partita salvata")], ["Qualità: " + Q_NAMES[quality], false, func(): _cycle_quality(); _pause_menu()], ["Salva ed esci", false, func(): save_game(false); main_menu()]]})
+
+
+func continue_game() -> void:
+	var s := save_cache
+	if s.is_empty():
+		main_menu()
+		return
+	if String(s["phase"]) == "intro":
+		new_game(s)
+		player.global_position = Vector3(s["pos"][0], s["pos"][1], s["pos"][2])
+	else:
+		start_zone(String(s["zone"]), false, s)
+	ui.toast("Partita ripresa")
+
+
+# ================================================================== salvataggi e impostazioni
+
+func _snapshot() -> Dictionary:
+	var zs := []
+	for z in zombies:
+		var p: Vector3 = z["body"].global_position
+		zs.append({"k": z["kind"], "hp": z["hp"], "x": snappedf(p.x, 0.01), "z": snappedf(p.z, 0.01), "dead": z["dead"], "h": z.get("horde", false)})
+	var pp := player.global_position
+	return {"v": 2, "zone": zone, "phase": resume_to if phase == "paused" else phase, "pos": [pp.x, pp.y, pp.z], "yaw": yaw, "pitch": pitch, "hp": hp, "energy": energy, "kills": kills, "time": play_time, "zombies": zs, "taken": taken, "finale": finale, "done": done, "keys": keys_held, "molo": [bottles, fuel, molotovs], "saved_at": Time.get_unix_time_from_system()}
+
+
+func save_game(manual: bool) -> void:
+	if testing:
+		return   # le prove automatiche (--auto) non toccano il salvataggio vero
+	var ph := resume_to if phase == "paused" else phase
+	if ph != "play" and ph != "intro":
+		return
+	var s := _snapshot()
+	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	if f == null:
+		ui.toast("Non riesco a salvare la partita")
+		return
+	f.store_string(JSON.stringify(s))
+	f.close()
+	save_cache = s
+	if manual:
+		sfx.play("saved")
+
+
+func _read_save() -> Dictionary:
+	if not FileAccess.file_exists(SAVE_PATH):
+		return {}
+	var f := FileAccess.open(SAVE_PATH, FileAccess.READ)
+	var d = JSON.parse_string(f.get_as_text())
+	if typeof(d) != TYPE_DICTIONARY or int(d.get("v", 0)) != 2:
+		return {}
+	return d
+
+
+func _delete_save() -> void:
+	if FileAccess.file_exists(SAVE_PATH):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))
+	save_cache = {}
+
+
+func _describe_save(s: Dictionary) -> String:
+	if s.is_empty():
+		return ""
+	var dt := Time.get_datetime_dict_from_unix_time(int(s["saved_at"]) + int(Time.get_time_zone_from_system().get("bias", 0)) * 60)
+	var when := "%02d/%02d %02d:%02d" % [dt["day"], dt["month"], dt["hour"], dt["minute"]]
+	var where := "Prologo, nel campo di cocomeri" if String(s["phase"]) == "intro" else "%s · salute %d · %d bolle · %d morti abbattuti" % [String(World.ZONES[s["zone"]]["name"]), ceili(float(s["hp"])), int(s["energy"]), int(s["kills"])]
+	return "Ultimo salvataggio: " + where + " · " + when
+
+
+func _load_settings() -> void:
+	if FileAccess.file_exists(SETTINGS_PATH):
+		var d = JSON.parse_string(FileAccess.open(SETTINGS_PATH, FileAccess.READ).get_as_text())
+		if typeof(d) == TYPE_DICTIONARY:
+			quality = clampi(int(d.get("quality", 1)), 0, 2)
+
+
+func _cycle_quality() -> void:
+	quality = (quality + 1) % 3
+	apply_quality()
+	var f := FileAccess.open(SETTINGS_PATH, FileAccess.WRITE)
+	f.store_string(JSON.stringify({"quality": quality}))
+	ui.toast("Qualità " + Q_NAMES[quality])
+
+
+func apply_quality() -> void:
+	var vp := get_viewport()
+	vp.scaling_3d_scale = [0.7, 0.85, 1.0][quality]
+	vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][quality]
+	hands_vp.msaa_3d = [Viewport.MSAA_2X, Viewport.MSAA_2X, Viewport.MSAA_4X][quality]
+	sun.shadow_enabled = quality >= 1
+	sun.directional_shadow_max_distance = [20.0, 30.0, 50.0][quality]
+	flashlight.shadow_enabled = quality >= 2
+	ash.amount = [100, 200, 300][quality]
+	Atmo.apply_quality(env, quality)
+	if world:
+		world.set_grass_quality([60, 95, 130][quality])
+
+
+# ================================================================== input
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and (phase == "play" or phase == "intro") and shot_path == "":
+		var rel: Vector2 = event.relative
+		yaw -= rel.x * 0.0022
+		pitch = clampf(pitch - rel.y * 0.0022, -1.35, 1.35)
+		sway.x = clampf(sway.x - rel.x * 0.00012, -0.03, 0.03)
+		sway.y = clampf(sway.y + rel.y * 0.00012, -0.03, 0.03)
+		mouse_vx += rel.x
+	elif event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_LEFT and not mb.pressed:
+			mouse_l = false
+		if not mb.pressed:
+			return
+		if phase == "cut":
+			_skip_cut()
+			return
+		if phase != "play" and phase != "intro":
+			return
+		if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+			_capture(true)
+			return
+		if mb.button_index == MOUSE_BUTTON_LEFT:
+			if phase == "play":
+				mouse_l = true
+				if fire_cd <= 0.0 and inspect_t > 2.6:
+					fire()
+			else:
+				punch()
+		elif mb.button_index == MOUSE_BUTTON_RIGHT:
+			punch()
+	elif event is InputEventKey and event.pressed and not event.echo:
+		var k: int = (event as InputEventKey).physical_keycode
+		if k == KEY_ESCAPE and phase != "read":
+			if phase == "play" or phase == "intro":
+				pause()
+			elif phase == "paused":
+				resume()
+		elif k == KEY_F and phase == "play" and inspect_t > 2.6:
+			inspect_t = 0.0
+			sfx.play("click")
+		elif k == KEY_E and (phase == "play" or phase == "intro"):
+			_interact()
+		elif (k == KEY_E or k == KEY_ESCAPE) and phase == "read":
+			_close_note()
+		elif k == KEY_C and phase == "play":
+			craft_molotov()
+		elif k == KEY_G and phase == "play":
+			throw_molotov()
+		elif k == KEY_T and (phase == "play" or phase == "intro"):
+			flashlight.visible = not flashlight.visible
+			sfx.play("click", -6.0)
+		elif (k == KEY_SPACE or k == KEY_ENTER) and phase == "cut":
+			_skip_cut()
+
+
+func _notification(what: int) -> void:
+	# finestra in secondo piano o schermo spento: quasi fermo, la GPU respira
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		Engine.max_fps = 10 if bot == null else 30
+	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		Engine.max_fps = 60
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and (phase == "play" or phase == "intro") and shot_path == "" and bot == null:
+		pause()
+	elif what == NOTIFICATION_WM_CLOSE_REQUEST and (phase == "play" or phase == "intro"):
+		save_game(false)
+
+
+# ================================================================== azioni
+
+func fire() -> void:
+	fire_t = 0.0
+	if energy <= 0:
+		fire_cd = 0.35
+		sfx.play("snap")
+		ui.toast("Bolle finite: usa il pugno o cerca le celle")
+		return
+	energy -= 1
+	fire_cd = 0.32
+	flash_f = 1.0
+	kick = true
+	sfx.play("shot", -2.0, randf_range(0.95, 1.05))
+	var fwd := -cam.global_transform.basis.z
+	var right := cam.global_transform.basis.x
+	var start := cam.global_position + fwd * 0.5 + right * 0.14 - cam.global_transform.basis.y * 0.12
+	var n := Node3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.06
+	sm.height = 0.12
+	_mesh(n, sm, Gen.glow(Color(0.7, 1.0, 1.0), 5.0), Vector3.ZERO)
+	var halo := StandardMaterial3D.new()
+	halo.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	halo.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	halo.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	halo.albedo_color = Color(0.3, 0.85, 1.0, 0.3)
+	_mesh(n, sm, halo, Vector3.ZERO, Vector3.ONE * 2.2)
+	add_child(n)
+	n.global_position = start
+	projs.append({"node": n, "vel": fwd * 32.0, "life": 2.0})
+
+
+func punch() -> void:
+	if punch_t < 0.42:
+		return
+	punch_t = 0.0
+	sfx.play("punch")
+	if phase != "play":
+		return
+	var from := cam.global_position
+	var hit := _ray(from, from - cam.global_transform.basis.z * 1.7, L_WORLD | L_ZOMBIE)
+	if hit and hit["collider"].has_meta("z"):
+		var z: Dictionary = zombies[hit["collider"].get_meta("z")]
+		_damage(z, 15.0, false)
+		var push := -cam.global_transform.basis.z
+		push.y = 0
+		z["body"].velocity = push.normalized() * 4.0
+		z["hurt_t"] = 0.45
+
+
+func _ray(from: Vector3, to: Vector3, mask: int) -> Dictionary:
+	var q := PhysicsRayQueryParameters3D.create(from, to, mask, [player.get_rid()])
+	return get_world_3d().direct_space_state.intersect_ray(q)
+
+
+func _damage(z: Dictionary, dmg: float, head: bool) -> void:
+	if z["dead"]:
+		return
+	if z["boss"]:
+		dmg *= 0.6   # pelle dura: la testa resta il punto debole, ma serve più di un caricatore
+	z["hp"] -= dmg
+	z["hurt_t"] = 0.35
+	z["state"] = "chase"
+	var hp_pos: Vector3 = z["body"].global_position + Vector3(0, 1.6 if head else 1.1, 0)
+	_burst(hp_pos, 22 if head else 12, Color(0.45, 0.02, 0.02), 2.5, 9.0, 0.6, 1)
+	sfx.play("headshot" if head else "hit", -3.0, randf_range(0.9, 1.1))
+	if z["hp"] <= 0.0:
+		_kill(z, head, false)
+
+
+func _kill(z: Dictionary, head: bool, instant: bool) -> void:
+	z["dead"] = true
+	z["dead_t"] = 5.0 if instant else 0.001
+	z["rig"]["fall_dir"] = -1.0 if randf() < 0.35 else 1.0
+	(z["body"] as CharacterBody3D).collision_layer = 0
+	(z["shape"] as CollisionShape3D).disabled = true
+	if head:
+		(z["rig"]["head"] as Node3D).visible = false
+	if not instant:
+		kills += 1
+		sfx.play("fall", -4.0)
+		if randf() < 0.3:
+			_make_pickup("cella", z["body"].global_position + Vector3(0.4, 0, 0.3), 100 + z["idx"])
+	var pool := MeshInstance3D.new()
+	var pm := CylinderMesh.new()
+	pm.top_radius = 0.9
+	pm.bottom_radius = 0.9
+	pm.height = 0.01
+	pool.mesh = pm
+	pool.material_override = Gen.mat(Color(0.12, 0.01, 0.01), 0.1)
+	add_child(pool)
+	pool.global_position = z["body"].global_position + Vector3(0, 0.01, 0)
+	pool.scale = Vector3.ONE * (1.0 if instant else 0.05)
+	z["pool"] = pool
+	if instant:
+		return
+	var zp: Vector3 = z["body"].global_position
+	if z["kind"] == "gonfio":
+		# scoppia: ferisce chi è vicino, zombie compresi
+		sfx.play("explode", -2.0)
+		_burst(zp + Vector3(0, 1.0, 0), 50, Color(0.4, 1.0, 0.2), 5.0, 6.0, 0.9, 1)
+		shake = maxf(shake, 0.5)
+		if player.global_position.distance_to(zp) < 3.2:
+			_hurt(18.0)
+		for q in zombies:
+			if not q["dead"] and q != z and (q["body"] as Node3D).global_position.distance_to(zp) < 3.2:
+				_damage(q, 40.0, false)
+	if z["boss"]:
+		ui.boss_box.visible = false
+		ui.area(String(Creatures.TYPES[z["kind"]]["name"]) + " è caduto", "La strada è libera" if zone != "sabaudia" else "")
+		_make_pickup("kit", zp + Vector3(0.6, 0, 0), 150)
+		_make_pickup("cella", zp + Vector3(-0.6, 0, 0.4), 151)
+		if zone == "sabaudia":
+			finale = 3
+			get_tree().create_timer(3.0).timeout.connect(win)
+		save_game(false)
+	if zone == "sabaudia" and finale == 1:
+		var alive := 0
+		for q in zombies:
+			if not q["dead"] and q.get("horde", false):
+				alive += 1
+		if alive == 0:
+			# dopo l'orda arriva il Campanaro dalla Torre Civica
+			finale = 2
+			var b := _make_zombie("campanaro", _tower_front(), 400)
+			b["state"] = "chase"
+			sfx.play("roar")
+			ui.area("Il Campanaro", "La campana suona per te")
+			save_game(false)
+
+
+func _hurt(dmg: float) -> void:
+	if phase != "play":
+		return
+	hp -= dmg
+	hurt_f = 1.0
+	shake = 0.6
+	sfx.play("bite", -2.0)
+	sfx.play("hurt", -4.0)
+	if hp <= 0.0:
+		hp = 0.0
+		lose()
+
+
+func _burst(pos: Vector3, n: int, col: Color, speed: float, grav: float, life: float, layer: int) -> void:
+	var p := CPUParticles3D.new()
+	p.one_shot = true
+	p.explosiveness = 1.0
+	p.amount = n
+	p.lifetime = life
+	if not burst_meshes.has(col):   # una mesh per colore, riusata: niente materiali nuovi a ogni colpo
+		var sm := SphereMesh.new()
+		sm.radius = 0.025
+		sm.height = 0.05
+		sm.radial_segments = 6
+		sm.rings = 3
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.albedo_color = col
+		sm.material = m
+		burst_meshes[col] = sm
+	p.mesh = burst_meshes[col]
+	n = maxi(4, n / 2) if quality == 0 else n
+	p.direction = Vector3.UP
+	p.spread = 180.0
+	p.initial_velocity_min = speed * 0.3
+	p.initial_velocity_max = speed
+	p.gravity = Vector3(0, -grav, 0)
+	p.scale_amount_min = 0.6
+	p.scale_amount_max = 1.4
+	p.layers = layer
+	add_child(p)
+	p.global_position = pos
+	p.emitting = true
+	get_tree().create_timer(life + 0.5).timeout.connect(p.queue_free)
+
+
+# ================================================================== ciclo
+
+func _physics_process(dt: float) -> void:
+	anim += dt
+	match phase:
+		"play":
+			_update_player(dt)
+			_update_play(dt)
+		"intro":
+			_update_player(dt)
+			_update_intro(dt)
+		"cut":
+			_update_cut(dt)
+		"menu":
+			yaw += dt * 0.05
+			pitch = -0.08
+	cam.rotation = Vector3(pitch, 0, 0) if phase != "cut" else cam.rotation
+	player.rotation.y = yaw
+	hurt_f = maxf(0.0, hurt_f - dt * 1.4)
+	flash_f = maxf(0.0, flash_f - dt * 3.0)
+	shake = maxf(0.0, shake - dt * 2.0)
+	cam.h_offset = randf_range(-1, 1) * shake * 0.03
+	cam.v_offset = randf_range(-1, 1) * shake * 0.03
+	pick_glow = maxf(0.0, pick_glow - dt * 1.5)
+	sway *= maxf(0.0, 1.0 - dt * 8.0)
+	mouse_vx *= maxf(0.0, 1.0 - dt * 10.0)
+	_update_visuals(dt)
+
+
+func _update_player(dt: float) -> void:
+	var inp := Vector2.ZERO
+	if Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP):
+		inp.y -= 1
+	if Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN):
+		inp.y += 1
+	if Input.is_physical_key_pressed(KEY_A):
+		inp.x -= 1
+	if Input.is_physical_key_pressed(KEY_D):
+		inp.x += 1
+	if Input.is_physical_key_pressed(KEY_LEFT):
+		yaw += 2.2 * dt
+	if Input.is_physical_key_pressed(KEY_RIGHT):
+		yaw -= 2.2 * dt
+	var run := Input.is_physical_key_pressed(KEY_SHIFT) and inp.length() > 0.0
+	sprint = lerpf(sprint, 1.0 if run else 0.0, minf(1.0, dt * 6.0))
+	var speed := 5.0 if run else 2.7
+	var dir := (Basis(Vector3.UP, yaw) * Vector3(inp.x, 0, inp.y)).normalized() * speed
+	var v := player.velocity
+	v.x = lerpf(v.x, dir.x, minf(1.0, dt * 12.0))
+	v.z = lerpf(v.z, dir.z, minf(1.0, dt * 12.0))
+	v.y = 0.0 if player.is_on_floor() else v.y - 20.0 * dt
+	player.velocity = v
+	player.move_and_slide()
+	var hv := Vector2(v.x, v.z).length()
+	if hv > 0.3:
+		bob_t += dt * hv * 2.6
+		move_amt = minf(1.0, move_amt + dt * 5.0)
+		var s := signf(sin(bob_t))
+		if s != step_sign:
+			step_sign = s
+			var p := player.global_position
+			var gc: Color = world.ground_img.get_pixelv(_img_px(p))
+			var road: bool = gc.b > 0.5 or (gc.r + gc.g + gc.b) < 0.3
+			sfx.play("step_hard" if road else "step", -8.0, randf_range(0.9, 1.1))
+	else:
+		move_amt = maxf(0.0, move_amt - dt * 4.0)
+	cam.position.y = EYE + sin(bob_t * 2.0) * 0.025 * move_amt
+
+
+func _img_px(p: Vector3) -> Vector2i:
+	var N: int = world.ground_img.get_width()
+	var h: float = world.half
+	return Vector2i(clampi(int((p.x + h) / (2.0 * h) * N), 0, N - 1), clampi(int((p.z + h) / (2.0 * h) * N), 0, N - 1))
+
+
+func _update_intro(dt: float) -> void:
+	punch_t += dt
+	play_time += dt
+	autosave_t -= dt
+	if autosave_t <= 0.0:
+		autosave_t = 60.0
+		save_game(false)
+	var p := Vector2(player.global_position.x, player.global_position.z)
+	_objective("Segui il bagliore verde", Vector3(world.lake_c.x, 0, world.lake_c.y))
+	_intro_scares(dt, 1.0 - p.distance_to(world.lake_c) / intro_d0)
+	if p.distance_to(world.lake_c) < world.lake_r + 1.6:
+		start_cut()
+
+
+## Prologo: tre momenti di tensione sulla strada per il lago (figura nella nebbia, radio, respiro alle spalle).
+func _intro_scares(dt: float, f: float) -> void:
+	scare_t += dt
+	var b := Basis(Vector3.UP, yaw)
+	var pp := player.global_position
+	if scare == 0 and f > 0.2:
+		scare = 1
+		scare_t = 0.0
+		_ghost(pp - b.z * 22.0 + b.x * 9.0, yaw - PI / 2)
+		ui.caption("C'è qualcuno nella nebbia.")
+	elif scare == 2 and f > 0.4:
+		scare = 3
+		scare_t = 0.0
+		sfx.set_radio(0.9)
+		ui.caption("Una radiolina nel fango gracchia: «...non bevete l'acqua... il lago... chiudete le...»")
+	elif (scare == 3 and scare_t > 4.0 or scare == 4) and f > 0.6:
+		sfx.set_radio(0.0)
+		scare = 5
+		scare_t = 0.0
+		_ghost(pp + b.z * 7.0, yaw)
+		shake = 0.7
+		sfx.set_heart(0.8)
+		ui.caption("Qualcosa respira alle tue spalle.")
+	if not ghost.is_empty():
+		var g: Node3D = ghost["node"]
+		var to_p := pp - g.global_position
+		to_p.y = 0
+		if scare == 1:
+			g.global_position += -g.global_transform.basis.z * 1.1 * dt
+			Creatures.animate_zombie(ghost, 1.0, 0.0, 0.0, 0.0, dt, false)
+			if to_p.length() < 11.0 or scare_t > 6.0:
+				g.queue_free()
+				ghost = {}
+				ui.caption("")
+				scare = 2
+		elif scare == 5:
+			g.look_at(Vector3(pp.x, g.global_position.y, pp.z), Vector3.UP, true)
+			Creatures.animate_zombie(ghost, 0.0, 0.0, 0.0, 0.0, dt, false)
+			var looking_at := (-cam.global_transform.basis.z).dot(-to_p.normalized()) > 0.6
+			if looking_at or scare_t > 7.0:
+				g.queue_free()
+				ghost = {}
+				flash_f = 0.4
+				sfx.play("hit", -4.0, 0.6)
+				sfx.set_heart(0.0)
+				ui.caption("")
+				scare = 6
+	if scare == 3 and scare_t > 4.0:
+		sfx.set_radio(0.0)
+		ui.caption("")
+		scare = 4
+
+
+func _ghost(pos: Vector3, rot: float) -> void:
+	var g := Node3D.new()
+	var rig: Dictionary = Creatures.build_zombie("contadino", 4242 + scare)
+	g.add_child(rig["root"])
+	var a := AudioStreamPlayer3D.new()
+	a.stream = sfx.streams["groan1"]
+	a.unit_size = 6.0
+	a.pitch_scale = 0.85
+	a.position.y = 1.6
+	g.add_child(a)
+	world.add_child(g)
+	g.global_position = Vector3(pos.x, 0.0, pos.z)
+	g.rotation.y = rot
+	a.play()
+	ghost = {"node": g, "rig": rig}
+
+
+func _objective(text: String, target: Vector3) -> void:
+	var pp := player.global_position
+	var p2 := Vector2(pp.x, pp.z)
+	var t2 := Vector2(target.x, target.z)
+	var dist := p2.distance_to(t2)
+	# lontano: segui le strade invece della linea d'aria (che passa nei muri)
+	obj_route_t -= get_physics_process_delta_time()
+	if obj_route_t <= 0.0 or target.distance_to(obj_route_to) > 10.0:
+		obj_route_t = 0.5
+		obj_route_to = target
+		obj_way = target
+		obj_dist = dist
+		var r: PackedVector2Array = world.route(p2, t2) if dist > 35.0 else PackedVector2Array()
+		if r.size() > 1:
+			var bi := 0
+			for i in r.size():
+				if p2.distance_squared_to(r[i]) < p2.distance_squared_to(r[bi]):
+					bi = i
+			# il punto più avanti sul percorso che si vede davvero (entro 45 m)
+			var eye := pp + Vector3.UP * 1.2
+			var best := bi
+			for i in range(bi, r.size()):
+				if p2.distance_to(r[i]) > 45.0:
+					break
+				if _ray(eye, Vector3(r[i].x, 1.2, r[i].y), 1).is_empty():
+					best = i
+			if p2.distance_to(t2) > r[best].distance_to(t2):
+				obj_way = Vector3(r[best].x, 0, r[best].y)
+				obj_dist = p2.distance_to(r[best])
+				for i in range(best, r.size() - 1):
+					obj_dist += r[i].distance_to(r[i + 1])
+				obj_dist += r[r.size() - 1].distance_to(t2)
+	var way := Vector2(obj_way.x, obj_way.z)
+	if obj_way == target:
+		obj_dist = dist
+	dist = obj_dist
+	var d := Vector3(way.x - pp.x, 0, way.y - pp.z)
+	var fwd := -player.global_transform.basis.z
+	var ang := atan2(fwd.cross(d).y, fwd.dot(d))
+	var arrows := ["↑", "↖", "←", "↙", "↓", "↘", "→", "↗"]
+	var i := int(round(ang / (PI / 4.0))) % 8
+	if i < 0:
+		i += 8
+	ui.obj_l.text = "%s · %d m %s" % [text, int(dist), arrows[i]]
+	obj_target = target
+
+
+func _update_play(dt: float) -> void:
+	play_time += dt
+	fire_t += dt
+	punch_t += dt
+	fire_cd -= dt
+	inspect_t += dt
+	if mouse_l and fire_cd <= 0.0 and inspect_t > 2.6:
+		fire()
+	_update_molotov(dt)
+	autosave_t -= dt
+	if autosave_t <= 0.0:
+		autosave_t = 60.0
+		save_game(false)
+	# proiettili
+	for pr in projs:
+		pr["life"] -= dt
+		var n: Node3D = pr["node"]
+		var from := n.global_position
+		var to: Vector3 = from + pr["vel"] * dt
+		var hit := _ray(from, to, L_WORLD | L_ZOMBIE)
+		if hit:
+			pr["life"] = 0.0
+			var col: Object = hit["collider"]
+			if col.has_meta("z"):
+				var z: Dictionary = zombies[col.get_meta("z")]
+				var head: bool = z["kind"] != "strisciante" and hit["position"].y - z["body"].global_position.y > 1.45 * float(z["scale"])
+				_damage(z, 62.0 if head else 25.0, head)
+			else:
+				_burst(hit["position"] + hit["normal"] * 0.05, 14, Color(0.5, 1.4, 1.6), 3.0, 6.0, 0.4, 1)
+		else:
+			n.global_position = to
+	for pr in projs:
+		if pr["life"] <= 0.0:
+			pr["node"].queue_free()
+	projs = projs.filter(func(pr): return pr["life"] > 0.0)
+	# zombie
+	var nearest := 999.0
+	var pp := player.global_position
+	for z in zombies:
+		var body: CharacterBody3D = z["body"]
+		if z["dead"]:
+			z["dead_t"] += dt
+			Creatures.animate_zombie(z, 0.0, 0.0, 0.0, z["dead_t"], dt, false)
+			if z.has("pool"):
+				(z["pool"] as Node3D).scale = Vector3.ONE * minf(1.0, 0.05 + z["dead_t"] * 0.4)
+			continue
+		var t: Dictionary = Creatures.TYPES[z["kind"]]
+		var to_p := pp - body.global_position
+		to_p.y = 0
+		var dist := to_p.length()
+		# oltre la nebbia uno zombie fermo dorme: niente disegno, animazione né IA
+		var asleep: bool = dist > 60.0 and z["state"] == "idle"
+		body.visible = not asleep
+		if asleep:
+			continue
+		nearest = minf(nearest, dist)
+		z["hurt_t"] = maxf(0.0, z["hurt_t"] - dt)
+		z["cd"] -= dt
+		z["atk_t"] += dt
+		z["groan_t"] -= dt
+		if z["groan_t"] <= 0.0:
+			z["groan_t"] = randf_range(3.0, 9.0)
+			if dist < 32.0:
+				(z["audio"] as AudioStreamPlayer3D).play()
+		if z["state"] == "idle":
+			if dist < 7.0 or (dist < 24.0 and _sees(body)):
+				z["state"] = "chase"
+				(z["audio"] as AudioStreamPlayer3D).play()
+		if z["boss"] and z["state"] == "chase" and not z["seen"]:
+			z["seen"] = true
+			sfx.play("roar")
+			shake = 0.8
+			ui.area(String(t["name"]), "")
+		var vel := Vector3.ZERO
+		var run: bool = z["kind"] == "corridore"
+		if z["boss"] and z["state"] == "chase" and _boss_special(z, to_p, dist, dt):
+			vel = body.velocity
+		elif z["hurt_t"] > 0.0 and not z["boss"]:
+			vel = body.velocity * 0.85
+		elif z["state"] == "chase":
+			var atk_running: bool = z["atk_t"] < 0.7
+			if dist < float(t["reach"]) and z["cd"] <= 0.0 and not atk_running:
+				z["atk_t"] = 0.0
+				z["cd"] = 1.5
+				z["bit"] = false
+			if z["atk_t"] < 0.7:
+				if z["atk_t"] > 0.35 and not z.get("bit", true):
+					z["bit"] = true
+					if dist < float(t["reach"]) + 0.35:
+						_hurt(float(t["dmg"]))
+			else:
+				var dir := to_p.normalized()
+				z["side_t"] -= dt
+				if z["side_t"] > 0.0:
+					dir = dir.rotated(Vector3.UP, 1.2 * z["side_dir"])
+				var sp: float = t["speed"] * (0.75 + 0.25 * sin(anim * 1.3 + z["idx"]))
+				if not run and randf() < dt * 0.25:
+					sp *= 2.2
+				vel = dir * sp if dist > 1.05 else Vector3.ZERO
+				var moved: float = body.global_position.distance_to(z["last_pos"])
+				if moved < sp * dt * 0.3 and dist > 1.5:
+					z["stuck_t"] += dt
+					if z["stuck_t"] > 0.6:
+						z["stuck_t"] = 0.0
+						z["side_t"] = 1.2
+						z["side_dir"] = 1.0 if randf() < 0.5 else -1.0
+				else:
+					z["stuck_t"] = 0.0
+		else:
+			z["wander_t"] -= dt
+			if z["wander_t"] <= 0.0:
+				z["wander_t"] = randf_range(3.0, 7.0)
+				z["wander"] = Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)).normalized() * (0.35 if randf() < 0.6 else 0.0)
+			vel = z["wander"]
+		z["last_pos"] = body.global_position
+		vel.y = -2.0
+		body.velocity = vel
+		body.move_and_slide()
+		var hv := Vector2(vel.x, vel.z)
+		var look := to_p if z["state"] == "chase" else Vector3(vel.x, 0, vel.z)
+		if look.length() > 0.05:
+			var target_yaw := atan2(-look.x, -look.z)
+			body.rotation.y = lerp_angle(body.rotation.y, target_yaw, minf(1.0, dt * 4.0))
+		var atk := sin(clampf(z["atk_t"] / 0.7, 0.0, 1.0) * PI) if z["atk_t"] < 0.7 else 0.0
+		Creatures.animate_zombie(z, hv.length(), atk, z["hurt_t"] / 0.35, 0.0, dt, run)
+	sfx.set_radio(clampf(1.0 - (nearest - 4.0) / 22.0, 0.0, 1.0) if nearest < 26.0 else 0.0)
+	sfx.set_heart(clampf((35.0 - hp) / 35.0, 0.0, 1.0))
+	ui.radio_l.visible = nearest < 26.0 and fmod(anim, 0.6) < 0.4
+	# oggetti
+	for pk in pickups:
+		var n: Node3D = pk["node"]
+		if n == null or not is_instance_valid(n):
+			continue
+		n.rotation.y = anim * 1.5
+		if Vector2(n.global_position.x - pp.x, n.global_position.z - pp.z).length() < 1.3:
+			var used := true
+			match pk["kind"]:
+				"kit":
+					if hp >= 100.0:
+						used = false
+					else:
+						hp = minf(100.0, hp + 40.0)
+						ui.toast("Kit di pronto soccorso: +40 salute")
+				"finocchietto":
+					if hp >= 100.0:
+						used = false
+					else:
+						hp = minf(100.0, hp + 20.0)
+						ui.toast("Finocchietto selvatico: +20 salute")
+				"bottiglia":
+					bottles += 1
+					ui.toast("Bottiglia vuota" + _craft_hint())
+				"benzina":
+					fuel += 1
+					ui.toast("Tanica di benzina" + _craft_hint())
+				_:
+					var add := 3 if pk["idx"] >= 100 and pk["idx"] < 1000 else 5
+					energy = mini(60, energy + add)
+					pick_glow = 1.0
+					ui.toast("Cella radioattiva: +%d bolle" % add)
+			if used:
+				sfx.play("pick")
+				if pk["idx"] < 100 or pk["idx"] >= 1000:
+					taken.append(pk["idx"])
+				n.queue_free()
+				pk["node"] = null
+	pickups = pickups.filter(func(pk): return pk["node"] != null)
+	# boss: barra della vita
+	var boss := {}
+	for q in zombies:
+		if q["boss"] and not q["dead"]:
+			boss = q
+	ui.boss_box.visible = not boss.is_empty() and boss["seen"]
+	if not boss.is_empty():
+		ui.boss_name.text = String(Creatures.TYPES[boss["kind"]]["name"]).to_upper()
+		ui.boss_bar.max_value = float(Creatures.TYPES[boss["kind"]]["hp"])
+		ui.boss_bar.value = boss["hp"]
+	# musica: suspense negli interni, boss quando combatte
+	var inside := false
+	for room in world.inter.get("rooms", []):
+		if Geometry2D.is_point_in_polygon(Vector2(pp.x, pp.z), PackedVector2Array(room)):
+			inside = true
+	sfx.set_music(1.0 if inside else 0.0, 1.0 if ui.boss_box.visible else 0.0, dt)
+	# obiettivi
+	if world.has_exit:
+		var exit2 := Vector2(world.exit_pos.x, world.exit_pos.z)
+		var near_exit := Vector2(pp.x, pp.z).distance_to(exit2) < 90.0
+		if not boss.is_empty() and near_exit:
+			if boss["kind"] == "signora":
+				_objective("La strada è sbarrata. Cerca nella villa", Vector3(boss["body"].global_position))
+			else:
+				_objective("Abbatti " + String(Creatures.TYPES[boss["kind"]]["name"]), boss["body"].global_position)
+		else:
+			_objective("Strada per " + world.exit_label, world.exit_pos)
+		if Vector2(pp.x, pp.z).distance_to(exit2) < 5.0:
+			if boss.is_empty():
+				next_zone()
+			elif lock_toast_t <= 0.0:
+				lock_toast_t = 3.0
+				ui.toast("Qualcosa sbarra la strada. Non puoi andartene finché è vivo.")
+		lock_toast_t -= dt
+	elif zone == "sabaudia":
+		if finale == 0:
+			_objective("Raggiungi la Torre Civica", world.landmark_pos)
+			if Vector2(pp.x, pp.z).distance_to(Vector2(world.landmark_pos.x, world.landmark_pos.z)) < 22.0:
+				_start_horde()
+		elif finale == 1:
+			var alive := 0
+			for q in zombies:
+				if not q["dead"] and q.get("horde", false):
+					alive += 1
+			ui.obj_l.text = "Sopravvivi all'orda nella piazza · ne restano %d" % alive
+			obj_target = world.landmark_pos
+			obj_way = obj_target
+		elif finale == 2:
+			ui.obj_l.text = "Abbatti il Campanaro"
+			obj_target = world.landmark_pos
+			obj_way = obj_target
+
+
+## Attacchi speciali dei boss. true = il boss sta facendo una mossa speciale (non usare l'IA normale).
+func _boss_special(z: Dictionary, to_p: Vector3, dist: float, dt: float) -> bool:
+	var body: CharacterBody3D = z["body"]
+	z["boss_t"] -= dt
+	if z["special_t"] > 0.0:
+		z["special_t"] -= dt
+		match z["kind"]:
+			"bufalaro":
+				# carica a testa bassa
+				if dist < 2.4 and not z.get("bit", true):
+					z["bit"] = true
+					_hurt(30.0)
+					player.velocity += to_p.normalized() * 9.0
+				return true
+			"signora":
+				# sparita nel buio: riappare alle spalle
+				if z["special_t"] <= 0.0:
+					var behind := player.global_position + Basis(Vector3.UP, yaw).z * 3.0
+					body.global_position = behind
+					(z["rig"]["root"] as Node3D).visible = true
+					sfx.play("roar", -6.0, 1.4)
+				body.velocity = Vector3.ZERO
+				return true
+		return false
+	if z["boss_t"] > 0.0:
+		return false
+	z["boss_t"] = randf_range(4.0, 6.5)
+	match z["kind"]:
+		"bufalaro":
+			if dist > 3.5 and dist < 22.0:
+				z["special_t"] = 1.4
+				z["bit"] = false
+				body.velocity = to_p.normalized() * 10.0
+				sfx.play("roar", -3.0, 1.2)
+				return true
+		"signora":
+			z["special_t"] = 1.6
+			(z["rig"]["root"] as Node3D).visible = false
+			sfx.play("snap", -4.0, 0.5)
+			return true
+		"campanaro":
+			# rintocco: richiama altri morti
+			sfx.play("big_snap", -2.0, 0.4)
+			shake = 0.9
+			# l'onda del rintocco ferisce e spinge via chi è vicino
+			if dist < 9.0:
+				_hurt(14.0)
+				player.velocity += to_p.normalized() * 7.0
+			var alive := 0
+			for q in zombies:
+				if not q["dead"]:
+					alive += 1
+			if alive < 12:
+				for k in 2:
+					var a := randf() * TAU
+					var q := _make_zombie(["contadino", "corridore"][k], body.global_position + Vector3(cos(a), 0, sin(a)) * 12.0, 600 + zombies.size())
+					q["state"] = "chase"
+	return false
+
+
+func _sees(body: Node3D) -> bool:
+	var hit := _ray(body.global_position + Vector3(0, 1.6, 0), cam.global_position, L_WORLD)
+	return hit.is_empty()
+
+
+func _start_horde() -> void:
+	finale = 1
+	ui.area("Piazza del Comune", "Sono troppi")
+	sfx.play("big_snap", -10.0)
+	var kinds := ["contadino", "contadino", "corridore", "annegato", "contadino", "corridore", "contadino", "annegato", "contadino", "corridore"]
+	for i in kinds.size():
+		var a := TAU * i / kinds.size() + randf() * 0.3
+		var p: Vector3 = world.landmark_pos + Vector3(cos(a), 0, sin(a)) * randf_range(22.0, 34.0)
+		var z := _make_zombie(kinds[i], p, 500 + i)
+		z["state"] = "chase"
+		z["horde"] = true
+	save_game(false)
+
+
+func _update_visuals(dt: float) -> void:
+	_update_interact(dt)
+	var lit := []
+	for pr in projs:
+		lit.append(pr["node"].global_position)
+	for i in proj_lights.size():
+		var l: OmniLight3D = proj_lights[i]
+		if i < lit.size():
+			l.global_position = lit[i]
+			l.light_energy = 2.0
+		else:
+			l.light_energy = 0.0
+	claw_light.light_energy = ((0.5 if energy > 0 else 0.1) + flash_f * 4.0) if has_claw and phase != "cut" else 0.0
+	vm.animate(dt, {"anim": anim, "bob_t": bob_t, "move_amt": move_amt, "sway": sway, "sprint": sprint, "punch_t": punch_t, "fire_t": fire_t, "inspect_t": inspect_t,
+		"has_claw": has_claw, "claw_in": claw_in, "right_on": right_on, "energy": float(energy), "pick_glow": pick_glow, "mouse_vx": mouse_vx, "kick": kick,
+		"dim": 0.6 if phase == "cut" and cut_t > 1.4 else 1.0, "playing": phase == "play"})
+	kick = false
+	if vm.twitching():
+		sfx.play("click", -14.0)
+	ui.set_status(hp)
+	ui.ammo_l.text = str(energy)
+	ui.molo_l.text = ("MOLOTOV %d" % molotovs if molotovs > 0 else "") + ("   [G]" if molotovs > 0 else "") + ("\nbottiglie %d · benzina %d" % [bottles, fuel] if bottles + fuel > 0 else "")
+	ui.tick(dt, phase == "play")
+	ui.post.set_shader_parameter("hurt", maxf(hurt_f, clampf((30.0 - hp) / 30.0, 0.0, 1.0) * (0.35 + 0.15 * sin(anim * 6.0)) if phase == "play" else 0.0))
+	ui.post.set_shader_parameter("flash", flash_f * (1.0 if phase == "cut" else 0.06))
+	if phase == "menu" or phase == "intro":
+		ui.obj_l.visible = phase == "intro"
+	else:
+		ui.obj_l.visible = phase == "play"
+
+
+# ================================================================== filmato
+
+func start_cut() -> void:
+	phase = "cut"
+	if not ghost.is_empty():
+		ghost["node"].queue_free()
+		ghost = {}
+	sfx.set_radio(0.0)
+	sfx.set_heart(0.0)
+	ui.caption("")
+	cut_t = 0.0
+	cut_stage = 0
+	ui.cinema(true)
+	ui.caption("")
+	ui.hud.visible = false
+	sfx.play("splash")
+	save_game(false)
+
+
+func _enter_under() -> void:
+	if shrimp.has("g") and is_instance_valid(shrimp["g"]):
+		shrimp["g"].queue_free()
+	shrimp = Creatures.build_shrimp()
+	Creatures.set_layers(shrimp["g"], 2)
+	under.add_child(shrimp["g"])
+	shrimp["g"].position = Vector3(0.25, -0.25, -9.0)
+	ucam.position = Vector3.ZERO
+	ucam.rotation = Vector3.ZERO
+	ucam.current = true
+	ui.post.set_shader_parameter("under", 1.0)
+
+
+func _skip_cut() -> void:
+	if cut_t < 10.3:
+		if cut_stage < 2:
+			_enter_under()
+		cut_t = 10.3
+		cut_stage = 9
+		right_on = false
+		has_claw = true
+		claw_in = 1.0
+		ui.caption("")
+		ui.show_title(true)
+		sfx.play("attach")
+	else:
+		_end_cut()
+
+
+func _end_cut() -> void:
+	if shrimp.has("g") and is_instance_valid(shrimp["g"]):
+		shrimp["g"].queue_free()
+	if shrimp.has("head") and is_instance_valid(shrimp["head"]):
+		shrimp["head"].queue_free()
+	if shrimp.has("big") and is_instance_valid(shrimp["big"]["g"]):
+		shrimp["big"]["g"].queue_free()
+	if bubble and is_instance_valid(bubble):
+		bubble.queue_free()
+	shrimp = {}
+	ui.post.set_shader_parameter("under", 0.0)
+	ui.show_title(false)
+	ui.cinema(false)
+	ui.caption("")
+	cam.rotation = Vector3.ZERO
+	cam.position.y = EYE
+	start_zone("bella_farnia", true)
+
+
+func _update_cut(dt: float) -> void:
+	cut_t += dt
+	punch_t += dt
+	var t := cut_t
+	if t < 1.4:
+		pitch = maxf(-1.2, pitch - dt * 1.4)
+		cam.position.y = EYE - t * 1.1
+		cam.rotation = Vector3(pitch, 0, t * 0.35)
+		if t > 0.9 and cut_stage == 0:
+			cut_stage = 1
+			flash_f = 1.0
+		return
+	if cut_stage < 2:
+		cut_stage = 2
+		_enter_under()
+		flash_f = 1.0
+		ui.caption("Aniele scivola nel lago. L'acqua brilla di un verde che non è normale.")
+	var u := t - 1.4
+	ucam.position = Vector3(sin(u * 0.7) * 0.05, sin(u * 1.1) * 0.04, 0)
+	ucam.rotation = Vector3(sin(u * 0.5) * 0.03, sin(u * 0.4) * 0.05, sin(u * 0.6) * 0.03)
+	var sh := shrimp
+	if sh.has("g") and is_instance_valid(sh["g"]):
+		var appr := clampf((u - 0.6) / 2.2, 0.0, 1.0)
+		var ez := appr * appr * (3.0 - 2.0 * appr)
+		if not sh.get("flying", false):
+			sh["g"].position.z = -9.0 + ez * 6.2
+		sh["g"].position.y = -0.25 + sin(u * 2.0) * 0.04
+		var op := sin((u - 2.6) / 0.45 * PI) if u > 2.6 and u < 3.05 else 0.0
+		(sh["big"]["dactyl"] as Node3D).rotation.x = op * 0.7
+		(sh["big"]["carpus"] as Node3D).rotation.y = sin(u * 1.5) * 0.15
+	if u > 3.0 and cut_stage < 3:
+		cut_stage = 3
+		flash_f = 1.2
+		sfx.play("big_snap")
+		bubble = MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		bubble.mesh = sm
+		var bm := StandardMaterial3D.new()
+		bm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		bm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		bm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		bm.albedo_color = Color(0.85, 1.0, 0.95, 0.7)
+		bubble.material_override = bm
+		bubble.layers = 2
+		under.add_child(bubble)
+		bubble.position = Vector3(0.35, -0.25, -1.4)
+		_burst(under.global_position + Vector3(0.3, -0.25, -0.6), 60, Color(0.6, 0.02, 0.02), 2.5, 1.0, 0.9, 2)
+		right_on = false
+		hurt_f = 1.0
+		ui.caption("Il gambero pistola schiocca la chela e gli mozza la mano!")
+	if bubble and is_instance_valid(bubble):
+		var k := u - 3.0
+		bubble.scale = Vector3.ONE * (0.05 + k * 1.6)
+		(bubble.material_override as StandardMaterial3D).albedo_color.a = maxf(0.0, 0.7 - k * 0.7)
+	var shk := (4.4 - u) * 0.04 if u > 3.0 and u < 4.4 else 0.0
+	ucam.position += Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * shk
+	if u > 4.6 and cut_stage < 4:
+		cut_stage = 4
+		ui.caption("Ma Aniele non ci sta.")
+	if u > 5.2 and cut_stage < 5:
+		cut_stage = 5
+		punch_t = 0.0
+		sfx.play("punch")
+	if u > 5.45 and cut_stage < 6 and sh.has("head"):
+		cut_stage = 6
+		sfx.play("headshot")
+		ui.caption("Gli mozza la testa.")
+		var hd: Node3D = sh["head"]
+		var wp := hd.global_position
+		hd.get_parent().remove_child(hd)
+		under.add_child(hd)
+		hd.global_position = wp
+		head_vel = Vector3(-1.2, 1.4, -1.5)
+		_burst(wp, 80, Color(0.5, 1.2, 0.3), 2.2, 0.6, 1.2, 2)
+	if head_vel != Vector3.ZERO and sh.has("head") and is_instance_valid(sh["head"]):
+		var hd2: Node3D = sh["head"]
+		hd2.global_position += head_vel * dt
+		head_vel.y -= dt * 0.8
+		hd2.rotation += Vector3(4, 0, 3) * dt
+	if u > 7.0 and cut_stage < 7:
+		cut_stage = 7
+		ui.caption("Poi stacca la chela gigante e se la innesta al posto della mano.")
+	if u > 7.4 and cut_stage < 8 and sh.has("big"):
+		var k2 := clampf((u - 7.4) / 1.1, 0.0, 1.0)
+		var bg: Node3D = sh["big"]["g"]
+		if not sh.get("flying", false):
+			sh["flying"] = true
+			var wp2 := bg.global_position
+			bg.get_parent().remove_child(bg)
+			under.add_child(bg)
+			bg.global_position = wp2
+			bg.rotation.y = PI
+			sh["from"] = bg.position
+		bg.position = (sh["from"] as Vector3).lerp(Vector3(0.35, -0.4, -0.25), k2 * k2)
+		bg.scale = Vector3.ONE * 3.4 * (1.0 - k2 * 0.8)
+		sh["g"].position.y -= dt * 0.3
+	if u > 8.4 and cut_stage < 8:
+		cut_stage = 8
+		has_claw = true
+		sfx.play("attach")
+		if sh.has("big") and is_instance_valid(sh["big"]["g"]):
+			sh["big"]["g"].visible = false
+		_burst(under.global_position + Vector3(0.3, -0.3, -0.5), 60, Color(0.6, 1.4, 0.4), 1.5, -0.5, 1.0, 2)
+	if has_claw:
+		claw_in = minf(1.0, claw_in + dt * 1.6)
+	if u > 8.9 and cut_stage < 9:
+		cut_stage = 9
+		flash_f = 1.4
+		ui.caption("")
+		ui.show_title(true)
+		sfx.play("big_snap")
+	if u > 12.4:
+		_end_cut()
+
+
+# ================================================================== interazione con l'ambiente
+
+func _update_interact(dt: float) -> void:
+	# lampade degli interni che sfarfallano
+	for l in world.inter.get("lights", []):
+		var base: float = l.get_meta("base")
+		l.light_energy = base * (0.15 if randf() < 0.03 else 1.0) * (0.9 + 0.1 * sin(anim * 13.0 + l.position.x))
+	looking = {}
+	ui.prompt_l.text = ""
+	if phase != "play" and phase != "intro":
+		return
+	var from := cam.global_position
+	var hit := _ray(from, from - cam.global_transform.basis.z * 2.4, L_WORLD | L_INTERACT)
+	if hit.is_empty() or not hit["collider"].has_meta("inter"):
+		return
+	looking = hit["collider"].get_meta("inter")
+	match looking["kind"]:
+		"door":
+			ui.prompt_l.text = "E — " + ("Chiudi la porta" if looking["open"] else "Apri la porta")
+		"container":
+			ui.prompt_l.text = "%s — vuoto" % looking["name"] if looking["done"] else "E — Cerca: %s" % looking["name"]
+		"note":
+			ui.prompt_l.text = "E — Leggi: " + String(looking["title"])
+
+
+func _interact() -> void:
+	if looking.is_empty():
+		return
+	var it := looking
+	match it["kind"]:
+		"door":
+			if not it["open"] and it["key"] != "" and not (it["key"] in keys_held):
+				sfx.play("locked")
+				ui.toast(it["locked_msg"])
+				return
+			if it["key"] != "" and not it["open"] and not (it["id"] in done):
+				ui.toast("Hai usato la chiave della villa")
+			_set_door(it, not it["open"], true)
+		"container":
+			if it["done"]:
+				return
+			it["done"] = true
+			done.append(it["id"])
+			sfx.play("search")
+			var found := []
+			for item in it["loot"]:
+				var s := String(item)
+				if s.ends_with("chiave_villa"):
+					keys_held.append(s)
+					found.append("la chiave della villa")
+				elif s == "cella":
+					energy = mini(60, energy + 5)
+					pick_glow = 1.0
+					found.append("una cella (+5 bolle)")
+				elif s == "kit":
+					hp = minf(100.0, hp + 40.0)
+					found.append("un kit di pronto soccorso (+40)")
+				elif s == "finocchietto":
+					hp = minf(100.0, hp + 20.0)
+					found.append("del finocchietto selvatico (+20)")
+				elif s == "bottiglia":
+					bottles += 1
+					found.append("una bottiglia vuota")
+				elif s == "benzina":
+					fuel += 1
+					found.append("un po' di benzina")
+			ui.toast(("Hai trovato " + ", ".join(found) + _craft_hint()) if found.size() > 0 else "Niente di utile")
+		"note":
+			it["done"] = true
+			resume_to = phase
+			phase = "read"
+			_capture(false)
+			sfx.play("search", -6.0)
+			ui.show_menu({"eyebrow": String(World.ZONES[zone]["name"]) + " · appunto", "title": String(it["title"]), "text": String(it["text"]), "buttons": [["Chiudi", true, _close_note]]})
+
+
+func _close_note() -> void:
+	if phase != "read":
+		return
+	phase = resume_to
+	ui.hide_menu()
+	_capture(true)
+
+
+func _set_door(it: Dictionary, open: bool, sound: bool) -> void:
+	it["open"] = open
+	var hinge: Node3D = it["hinge"]
+	var base: float = it.get("yaw0", hinge.rotation.y)
+	it["yaw0"] = base
+	var tw := create_tween()
+	tw.tween_property(hinge, "rotation:y", base - (1.65 if open else 0.0), 0.6 if sound else 0.0)
+	(it["body"] as StaticBody3D).collision_layer = L_INTERACT if open else (L_WORLD | L_INTERACT)
+	if open and not (it["id"] in done):
+		done.append(it["id"])
+	elif not open:
+		done.erase(it["id"])
+	if sound:
+		sfx.play("door", -4.0, randf_range(0.9, 1.1))
+
+
+# ================================================================== mappa (pausa)
+
+func _draw_map() -> void:
+	var c: Control = ui.map_ctrl
+	var S: float = c.size.x
+	var h: float = world.half
+	var to := func(x: float, z: float) -> Vector2: return Vector2((x + h) / (2.0 * h) * S, (z + h) / (2.0 * h) * S)
+	c.draw_rect(Rect2(Vector2.ZERO, Vector2(S, S)), Color(0.09, 0.11, 0.09, 0.95))
+	for wp in world.data["water"]:
+		var poly := PackedVector2Array()
+		for p in wp:
+			poly.append(to.call(p[0], p[1]))
+		if poly.size() >= 3:
+			_poly(c, poly, Color(0.15, 0.35, 0.3))
+	if world.lake_r > 0.0:
+		c.draw_circle(to.call(world.lake_c.x, world.lake_c.y), world.lake_r / (2.0 * h) * S, Color(0.2, 0.6, 0.3))
+	for r in world.data["roads"]:
+		var line := PackedVector2Array()
+		for p in r["p"]:
+			line.append(to.call(p[0], p[1]))
+		c.draw_polyline(line, Color(0.42, 0.42, 0.38) if r["paved"] else Color(0.3, 0.3, 0.26), maxf(1.0, float(r["w"]) / (2.0 * h) * S))
+	for b in world.data["buildings"]:
+		var poly := PackedVector2Array()
+		for p in b["p"]:
+			poly.append(to.call(p[0], p[1]))
+		if poly.size() >= 3 and Geometry2D.triangulate_polygon(poly).size() > 0:
+			_poly(c, poly, Color(0.3, 0.29, 0.26))
+	for room in world.inter.get("rooms", []):
+		var poly := PackedVector2Array()
+		for p in room:
+			poly.append(to.call(p.x, p.y))
+		_poly(c, poly, Color(0.75, 0.55, 0.2))
+	var f: Font = ui.f_mono
+	if world.has_exit:
+		var e: Vector2 = to.call(world.exit_pos.x, world.exit_pos.z)
+		c.draw_circle(e, 7.0, Color(0.5, 0.95, 0.4))
+		c.draw_string(f, e + Vector2(10, 5), world.exit_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.7, 1, 0.6))
+	if world.landmark_name != "":
+		var lm: Vector2 = to.call(world.landmark_pos.x, world.landmark_pos.z)
+		c.draw_circle(lm, 7.0, Color(0.95, 0.6, 0.3))
+		c.draw_string(f, lm + Vector2(10, 5), world.landmark_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1, 0.8, 0.6))
+	for z in zombies:
+		if z["boss"] and not z["dead"] and z["seen"]:
+			var bp: Vector2 = to.call(z["body"].global_position.x, z["body"].global_position.z)
+			c.draw_circle(bp, 6.0, Color(0.9, 0.15, 0.1))
+	var pp: Vector2 = to.call(player.global_position.x, player.global_position.z)
+	var fwd := Vector2(-sin(yaw), -cos(yaw))
+	var side := Vector2(-fwd.y, fwd.x)
+	c.draw_colored_polygon(PackedVector2Array([pp + fwd * 11.0, pp - fwd * 6.0 + side * 6.0, pp - fwd * 6.0 - side * 6.0]), Color(1, 1, 1))
+	c.draw_string(f, Vector2(10, 20), "%s — sei qui ▲" % String(World.ZONES[zone]["name"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.9, 0.9, 0.85))
+	c.draw_string(f, Vector2(10, S - 10), "■ case visitabili   ● uscita   ● boss", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.7, 0.7, 0.65))
+
+
+## Punto davanti alla Torre Civica, dal lato del giocatore (fuori dall'edificio).
+## Disegna un poligono della mappa; salta quelli degeneri (OSM ne ha qualcuno che non si triangola).
+func _poly(c: Control, poly: PackedVector2Array, col: Color) -> void:
+	if Geometry2D.triangulate_polygon(poly).size() > 0:
+		c.draw_colored_polygon(poly, col)
+
+
+func _tower_front() -> Vector3:
+	var d: Vector3 = player.global_position - world.landmark_pos
+	d.y = 0.0
+	return world.landmark_pos + (d.normalized() if d.length() > 0.1 else Vector3.FORWARD) * 14.0
+
+# ================================================================== molotov
+
+func _craft_hint() -> String:
+	return " · premi C per una molotov" if bottles > 0 and fuel > 0 and molotovs < 3 else ""
+
+
+func craft_molotov() -> void:
+	if molotovs >= 3:
+		ui.toast("Porti già 3 molotov")
+	elif bottles <= 0 or fuel <= 0:
+		ui.toast("Per una molotov servono una bottiglia e della benzina")
+	else:
+		bottles -= 1
+		fuel -= 1
+		molotovs += 1
+		sfx.play("search", -4.0, 1.3)
+		ui.toast("Molotov pronta (%d) · G per lanciarla" % molotovs)
+
+
+func _bottle_mesh() -> CylinderMesh:
+	var b := CylinderMesh.new()
+	b.top_radius = 0.025
+	b.bottom_radius = 0.05
+	b.height = 0.3
+	b.radial_segments = 8
+	b.rings = 1
+	return b
+
+
+func _can_mesh() -> BoxMesh:
+	var b := BoxMesh.new()
+	b.size = Vector3(0.22, 0.3, 0.12)
+	return b
+
+
+func throw_molotov() -> void:
+	if throw_cd > 0.0:
+		return
+	if molotovs <= 0:
+		ui.toast("Nessuna molotov" + (_craft_hint() if _craft_hint() != "" else " · servono bottiglia e benzina"))
+		return
+	molotovs -= 1
+	throw_cd = 0.8
+	punch_t = 0.0   # gesto del braccio
+	sfx.play("punch", -6.0, 1.4)
+	var b := cam.global_transform.basis
+	var n := Node3D.new()
+	_mesh(n, _bottle_mesh(), Gen.mat(Color(0.25, 0.42, 0.3), 0.15, 0.1), Vector3.ZERO, Vector3.ONE, Vector3(PI / 2, 0, 0))
+	var rag := SphereMesh.new()
+	rag.radius = 0.05
+	rag.height = 0.1
+	_mesh(n, rag, Gen.glow(Color(1.0, 0.5, 0.1), 3.0), Vector3(0, 0, -0.18))
+	var l := OmniLight3D.new()
+	l.light_color = Color(1.0, 0.55, 0.2)
+	l.light_energy = 1.2
+	l.omni_range = 4.0
+	n.add_child(l)
+	add_child(n)
+	n.global_position = cam.global_position - b.z * 0.6 + b.x * 0.2
+	n.global_basis = b
+	flying.append({"node": n, "vel": -b.z * 15.0 + Vector3.UP * 4.0 + player.velocity * 0.5})
+
+
+func _ignite(pos: Vector3) -> void:
+	sfx.play("molotov", 0.0 if pos.distance_to(player.global_position) < 25.0 else -10.0, randf_range(0.9, 1.1))
+	_burst(pos + Vector3(0, 0.3, 0), 30, Color(0.4, 0.6, 0.5), 4.0, 9.0, 0.5, 1)   # vetri
+	shake = maxf(shake, 0.25 if pos.distance_to(player.global_position) < 15.0 else 0.0)
+	var n := Node3D.new()
+	add_child(n)
+	n.global_position = Vector3(pos.x, maxf(pos.y - 0.2, 0.0), pos.z)
+	if fire_mesh == null:
+		fire_mesh = QuadMesh.new()
+		fire_mesh.size = Vector2(0.9, 1.2)
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		m.disable_fog = true
+		m.vertex_color_use_as_albedo = true
+		var gt := GradientTexture2D.new()   # macchia morbida, non un quadrato
+		gt.fill = GradientTexture2D.FILL_RADIAL
+		gt.fill_from = Vector2(0.5, 0.5)
+		gt.fill_to = Vector2(0.5, 0.0)
+		gt.width = 64
+		gt.height = 64
+		var gg := Gradient.new()
+		gg.set_color(0, Color(1, 1, 1, 1))
+		gg.set_color(1, Color(1, 1, 1, 0))
+		gt.gradient = gg
+		m.albedo_texture = gt
+		fire_mesh.material = m
+	n.add_child(_flames(2.6, 70))
+	var scorch := MeshInstance3D.new()
+	var sm := CylinderMesh.new()
+	sm.top_radius = 2.8
+	sm.bottom_radius = 2.8
+	sm.height = 0.01
+	scorch.mesh = sm
+	scorch.material_override = Gen.mat(Color(0.04, 0.03, 0.02), 0.95)
+	scorch.position.y = 0.02
+	n.add_child(scorch)
+	var l := OmniLight3D.new()
+	l.light_color = Color(1.0, 0.5, 0.15)
+	l.light_energy = 3.0
+	l.omni_range = 11.0
+	l.position.y = 1.2
+	n.add_child(l)
+	var a := AudioStreamPlayer3D.new()
+	a.stream = sfx.streams["fire"]
+	a.unit_size = 5.0
+	a.volume_db = -2.0
+	n.add_child(a)
+	a.play()
+	fires.append({"node": n, "pos": n.global_position, "t": 8.0, "light": l})
+
+
+func _flames(radius: float, amount: int) -> CPUParticles3D:
+	var p := CPUParticles3D.new()
+	p.mesh = fire_mesh
+	p.amount = maxi(10, amount / 2) if quality == 0 else amount
+	p.lifetime = 0.8
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	p.emission_box_extents = Vector3(radius, 0.1 if radius > 1.0 else radius, radius)
+	p.scale_amount_min = 0.6
+	p.scale_amount_max = 1.6
+	p.direction = Vector3.UP
+	p.spread = 12.0
+	p.gravity = Vector3(0, 2.5, 0)
+	p.initial_velocity_min = 0.6
+	p.initial_velocity_max = 1.8
+	var g := Gradient.new()
+	g.set_color(0, Color(1.6, 0.9, 0.3, 0.9))
+	g.add_point(0.3, Color(1.4, 0.38, 0.04, 0.8))
+	g.add_point(0.7, Color(0.5, 0.08, 0.02, 0.5))
+	g.set_color(g.get_point_count() - 1, Color(0.08, 0.06, 0.05, 0.0))
+	p.color_ramp = g
+	p.position.y = 0.3
+	return p
+
+
+func _set_burning(z: Dictionary) -> void:
+	if z["dead"]:
+		return
+	z["burn_t"] = 5.0
+	if not z.has("flame") or not is_instance_valid(z["flame"]):
+		var f := _flames(0.35, 24)
+		f.position.y = 1.0 * float(z["scale"])
+		f.gravity = Vector3(0, 4.0, 0)
+		z["body"].add_child(f)
+		z["flame"] = f
+
+
+func _update_molotov(dt: float) -> void:
+	throw_cd -= dt
+	for f in flying:
+		var n: Node3D = f["node"]
+		f["vel"] += Vector3(0, -14.0, 0) * dt
+		var from := n.global_position
+		var to: Vector3 = from + f["vel"] * dt
+		var hit := _ray(from, to, L_WORLD | L_ZOMBIE)
+		n.rotate_object_local(Vector3.RIGHT, -dt * 12.0)
+		if hit:
+			_ignite(hit["position"])
+			f["done"] = true
+		elif to.y <= 0.05:
+			_ignite(Vector3(to.x, 0.0, to.z))
+			f["done"] = true
+		else:
+			n.global_position = to
+		if f.get("done", false):
+			n.queue_free()
+	flying = flying.filter(func(f): return not f.get("done", false))
+	fire_hurt_t -= dt
+	for f in fires:
+		f["t"] -= dt
+		var fp: Vector3 = f["pos"]
+		(f["light"] as OmniLight3D).light_energy = (2.4 + randf() * 1.4) * clampf(f["t"] / 1.5, 0.0, 1.0)
+		if f["t"] > 0.5:
+			for z in zombies:
+				if not z["dead"] and Vector2(z["body"].global_position.x - fp.x, z["body"].global_position.z - fp.z).length() < 3.4:
+					_set_burning(z)
+			var pp := player.global_position
+			if Vector2(pp.x - fp.x, pp.z - fp.z).length() < 3.0 and pp.y < fp.y + 1.5 and fire_hurt_t <= 0.0:
+				fire_hurt_t = 0.5
+				_hurt(6.0)
+		if f["t"] <= 0.0:
+			f["node"].queue_free()
+	fires = fires.filter(func(f): return f["t"] > 0.0)
+	# zombie in fiamme: bruciano, e chi gli sta addosso prende fuoco
+	for z in zombies:
+		if z.get("burn_t", 0.0) <= 0.0:
+			continue
+		z["burn_t"] -= dt
+		z["burn_tick"] = z.get("burn_tick", 0.0) - dt
+		if z["dead"] or z["burn_t"] <= 0.0:
+			z["burn_t"] = 0.0
+			if z.has("flame") and is_instance_valid(z["flame"]):
+				(z["flame"] as CPUParticles3D).emitting = false
+				get_tree().create_timer(1.0).timeout.connect(z["flame"].queue_free)
+			z.erase("flame")
+			continue
+		if z["burn_tick"] <= 0.0:
+			z["burn_tick"] = 0.5
+			_damage(z, 9.0, false)
+			for q in zombies:
+				if q != z and not q["dead"] and q.get("burn_t", 0.0) <= 0.0 and (q["body"] as Node3D).global_position.distance_to(z["body"].global_position) < 1.6:
+					_set_burning(q)

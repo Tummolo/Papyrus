@@ -1,0 +1,41 @@
+Modelli 3D di Papyrus (godot/assets/)
+=====================================
+
+chela/   Modellata da zero con Blender 4.5 dagli script godot/tools/blender/chela.py e chela_extra.py.
+         Nessun asset di terzi.
+
+mano/    Generata con godot/tools/blender/mano.py a partire da un corpo base MPFB.
+mostri/  Generati con godot/tools/blender/mostri.py a partire da corpi base MPFB, deformati,
+         dipinti e cotti (texture) in Blender.
+
+
+MPFB (MakeHuman Plugin For Blender)
+-----------------------------------
+- Estensione: MPFB 2.0.18, di Joel Palmius e della comunità MakeHuman,
+  installata dal sito delle estensioni di Blender (extensions.blender.org),
+  http://static.makehumancommunity.org/mpfb.html
+- Licenza del codice dell'estensione: GPL-3.0-or-later. Il codice NON è incluso nel gioco:
+  serve solo in Blender per generare i modelli.
+- Licenza di ciò che produce: CC0 1.0 (pubblico dominio). La mesh base, i target e gli
+  asset di sistema di MakeHuman/MPFB sono rilasciati CC0, quindi i corpi esportati sono CC0
+  e si possono usare, modificare e distribuire anche in un gioco commerciale, senza obbligo
+  di citazione (la citiamo comunque per correttezza).
+  https://www.makehumancommunity.org/content/license_explanation.html
+
+
+Vestiti (pacchetti di asset della comunità MakeHuman, tutti CC0)
+----------------------------------------------------------------
+Installati nella cartella utente di MPFB (~/Library/Application Support/Blender/4.5/
+extensions/.user/blender_org/mpfb/data/clothes), NON nel repository; vanno riscaricati
+(pacchetti "makehuman_system_assets", "shirts01", "pants01", "shoes01") per rigenerare i modelli.
+
+  male_worksuit01          makehuman_system   CC0   (contadino, gonfio, Maze)
+  culturalibre_male_boots  culturalibre       CC0   http://www.makehumancommunity.org/node/2548
+  toigo_fisherman_sweater  MargaretToigo      CC0   http://www.makehumancommunity.org/node/1187
+  toigo_wool_pants         MargaretToigo      CC0   http://www.makehumancommunity.org/node/1194
+  elvs_crude_t-shirt_male  Elvaerwyn          CC0   http://www.makehumancommunity.org/node/1416
+  cortu_cargo_pants        Cortu              CC0   http://www.makehumancommunity.org/node/2798
+  shoes01                  makehuman_system   CC0
+
+Nei pacchetti c'è un solo asset CC-BY (non usato): prima di aggiungerne altri a mostri.py,
+controllare la voce "license" in packs/*.json.

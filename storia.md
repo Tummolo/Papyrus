@@ -985,7 +985,11 @@ Legenda: ✅ fatto e provato · 🟡 parziale o da adattare · ❌ da fare.
     - in cima la loggia campanaria aperta: cornice, quattro pilastri, architrave, copertura, parapetto, la campana di bronzo su una trave;
     - un orologio su ogni lato, con le lancette ferme all'ora del bagliore.
   - **Edifici entro 120 m:** in travertino chiaro. Quelli entro 130 m hanno portici a colonne (128 colonne, con collisione) sui lati rivolti verso la piazza.
-  - **Prove:** finale, boss e zona di Sabaudia OK.
+  - **Regressione trovata e corretta:** con le colonne il bot perdeva contro Lino 3 volte su 4.
+    - Causa principale: le 128 colonne proiettavano ombre e davanti alla Torre gli FPS scendevano a 5–14. Ora non hanno ombre.
+    - Le colonne stanno su un livello di collisione a parte (16): fermano chi cammina, ma non le bolle né la mira.
+    - La seconda fase di Lino è più regolare: si cura solo a un rintocco su due, di 40 invece che di 60, e il risucchio fa 6 di danno invece di 10.
+  - **Prove:** boss di Sabaudia 3 su 3, con il bot a 40–46 di salute; finale e zona OK.
 - **Non ancora provato dal bot:** una partita intera dall'inizio alla fine; la strada con la chiave fino al boss di Colle Piuccio.
 
 ## 26. Archivio del primo prototipo [PROTOTIPO]

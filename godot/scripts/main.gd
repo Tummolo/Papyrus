@@ -306,7 +306,7 @@ func _test_boss() -> void:
 func _build_player() -> void:
 	player = CharacterBody3D.new()
 	player.collision_layer = L_PLAYER
-	player.collision_mask = L_WORLD | L_ZOMBIE
+	player.collision_mask = L_WORLD | L_ZOMBIE | 16   # 16: colonne dei portici
 	player.floor_snap_length = 0.3
 	var cs := CollisionShape3D.new()
 	var cap := CapsuleShape3D.new()
@@ -2028,12 +2028,13 @@ func _boss_special(z: Dictionary, to_p: Vector3, dist: float, dt: float) -> bool
 				if dist < 16.0:
 					player.velocity -= to_p.normalized() * 6.0
 					if dist < 9.0:
-						_hurt(10.0)
-				for q in zombies:
+						_hurt(6.0)
+				z["feed"] = not z.get("feed", false)   # mangia solo a un rintocco su due
+				for q in (zombies if z["feed"] else []):
 					if not q["dead"] and not q["boss"] and (q["body"] as Node3D).global_position.distance_to(body.global_position) < 7.0:
 						_burst((q["body"] as Node3D).global_position + Vector3(0, 1.0, 0), 30, Color(0.45, 0.02, 0.02), 4.0, 6.0, 0.7, 1)
 						_kill(q, false, true)
-						z["hp"] = minf(float(Creatures.TYPES["campanaro"]["hp"]), z["hp"] + 60.0)
+						z["hp"] = minf(float(Creatures.TYPES["campanaro"]["hp"]), z["hp"] + 40.0)
 						ui.toast("Lino divora un morto")
 						break
 			elif dist < 9.0:

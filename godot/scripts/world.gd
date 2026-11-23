@@ -571,6 +571,10 @@ func _build_civic() -> void:
 	# portici: colonne a 3 m dalla facciata sui lati rivolti verso la piazza
 	var sq := Vector2(landmark_pos.x, landmark_pos.z)
 	var cols := []
+	# colonne su un livello a parte (16): fermano chi cammina, non le bolle né la mira
+	var pillars := StaticBody3D.new()
+	pillars.collision_layer = 16
+	add_child(pillars)
 	for bi in data["buildings"].size():
 		var b: Dictionary = data["buildings"][bi]
 		if String(b["name"]) == "Torre Civica" or market_i == bi:
@@ -602,7 +606,7 @@ func _build_civic() -> void:
 				bs.size = Vector3(0.6, 4.6, 0.6)
 				cs.shape = bs
 				cs.position = Vector3(p.x, 2.3, p.y)
-				statics.add_child(cs)
+				pillars.add_child(cs)
 			# copertura del portico
 			var slab := MeshInstance3D.new()
 			var sb := BoxMesh.new()
@@ -619,7 +623,7 @@ func _build_civic() -> void:
 		var xf := []
 		for p in cols:
 			xf.append(Transform3D(Basis(), p + Vector3(0, 2.3, 0)))
-		_multimesh(cm, trav, xf, true)
+		_multimesh(cm, trav, xf, false)   # niente ombre: davanti alla Torre gli FPS crollavano
 
 
 func _gable_roof(pts: Array, h: float, tiles: SurfaceTool, walls: SurfaceTool, col: Color, seed: float, faces: PackedVector3Array) -> void:

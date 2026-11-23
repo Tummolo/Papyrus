@@ -39,28 +39,50 @@ static func shell_mat() -> StandardMaterial3D:
 
 
 ## Costruisce la chela: carpo, palmo, dito fisso (sotto) e dattilo mobile (sopra).
+## Mesh di un modello fatto in Blender (godot/tools/blender/chela.py), o null se manca.
+static func _glb(name: String) -> Mesh:
+	var path := "res://assets/chela/%s.glb" % name
+	if not ResourceLoader.exists(path):
+		return null
+	var sc: PackedScene = load(path)
+	var inst := sc.instantiate()
+	var found: Mesh = null
+	for n in inst.find_children("*", "MeshInstance3D", true, false):
+		found = (n as MeshInstance3D).mesh
+		break
+	inst.free()
+	return found
+
+
 static func build_claw(arm: bool) -> Dictionary:
 	var g := Node3D.new()
 	var shell := shell_mat()
+	var glb_c := _glb("carpo")
+	var glb_p := _glb("propodo")
+	var glb_d := _glb("dattilo")
+	var use_glb := glb_c != null and glb_p != null and glb_d != null
+	if use_glb:
+		shell.vertex_color_is_srgb = false   # i colori dei modelli glTF sono lineari
 	var carpus := Node3D.new()
 	carpus.position = Vector3(0, 0, -0.03)
 	g.add_child(carpus)
 	var cmesh := Gen.tube(func(t): return Vector3(0, 0, -0.126 * t), func(t): return Gen.profile([0.05, 0.062, 0.068, 0.063, 0.052], t), 10, 28, 0.9, 1.0, {"amp": 0.003, "freq": 45.0, "bumps": 16, "bump_h": 0.005, "bump_r": 0.01, "length": 0.126, "seed": 4})
-	_mi(carpus, cmesh, shell)
+	_mi(carpus, glb_c if use_glb else cmesh, shell)
 	var membrane := Gen.mat(Color(0.9, 0.75, 0.55), 0.35)
 	var sm := SphereMesh.new()
 	sm.radius = 1.0
 	sm.height = 2.0
 	sm.radial_segments = 20
 	sm.rings = 10
-	_mi(carpus, sm, membrane, Vector3(0, 0, -0.124), Vector3(0.05, 0.047, 0.02))
+	if not use_glb:
+		_mi(carpus, sm, membrane, Vector3(0, 0, -0.124), Vector3(0.05, 0.047, 0.02))
 	var prop := Node3D.new()
 	prop.position = Vector3(0, 0, -0.128)
 	carpus.add_child(prop)
 	var pmesh := Gen.tube(func(t): return Vector3(0, 0, -0.26 * t), func(t): return Gen.profile([0.044, 0.07, 0.094, 0.104, 0.101, 0.087, 0.064, 0.04, 0.012], t), 22, 36, 0.8, 1.0, {"amp": 0.004, "freq": 36.0, "bumps": 48, "bump_h": 0.007, "bump_r": 0.012, "length": 0.26, "seed": 5})
-	_mi(prop, pmesh, shell)
+	_mi(prop, glb_p if use_glb else pmesh, shell)
 	var pore := Gen.glow(Color(0.35, 0.8, 0.2), 0.8)
-	for i in 6:
+	for i in (0 if use_glb else 6):
 		var a := randf_range(0.3, 2.8)
 		_mi(prop, sm, pore, Vector3(cos(a) * 0.076, sin(a) * 0.094, -0.08 - randf() * 0.12), Vector3.ONE * (0.0025 + randf() * 0.002))
 	# dito fisso
@@ -69,6 +91,7 @@ static func build_claw(arm: bool) -> Dictionary:
 	var ff := Node3D.new()
 	ff.position = Vector3(0, -0.032, -0.215)
 	prop.add_child(ff)
+	ff.visible = not use_glb   # nel modello Blender il dito fisso è già nel propodo
 	var ffmesh := Gen.tube(func(t): return Gen.bent(ffL, ffA, t), func(t): return lerpf(0.062, 0.006, t) * (1.0 + 0.12 * sin(t * PI)), 24, 24, 0.8, 1.0, {"amp": 0.002, "freq": 60.0, "bumps": 10, "bump_h": 0.003, "bump_r": 0.008, "tip_from": 0.2, "tip_len": 0.14, "length": ffL, "seed": 6})
 	_mi(ff, ffmesh, shell)
 	var tooth := CylinderMesh.new()
@@ -91,10 +114,11 @@ static func build_claw(arm: bool) -> Dictionary:
 	dactyl.position = Vector3(0, 0.05, -0.19)
 	prop.add_child(dactyl)
 	var dfmesh := Gen.tube(func(t): return Gen.bent(dfL, dfA, t), func(t): return lerpf(0.056, 0.006, t) * (1.0 + 0.1 * sin(t * PI)), 24, 24, 0.8, 1.0, {"amp": 0.002, "freq": 60.0, "bumps": 12, "bump_h": 0.003, "bump_r": 0.008, "tip_from": 0.22, "tip_len": 0.14, "length": dfL, "seed": 7})
-	_mi(dactyl, dfmesh, shell)
+	_mi(dactyl, glb_d if use_glb else dfmesh, shell)
 	var plain := Gen.mat(Color(0.55, 0.14, 0.07), 0.4)
-	_mi(dactyl, sm, plain, Vector3(0, 0.02, 0.008), Vector3(0.026, 0.026, 0.034))
-	for i in 8:
+	if not use_glb:
+		_mi(dactyl, sm, plain, Vector3(0, 0.02, 0.008), Vector3(0.026, 0.026, 0.034))
+	for i in (0 if use_glb else 8):
 		var t := 0.1 + i * 0.1
 		var r := lerpf(0.056, 0.006, t)
 		var s := 0.9 - t * 0.5
@@ -108,7 +132,7 @@ static func build_claw(arm: bool) -> Dictionary:
 	hm.height = 1.0
 	hm.radial_segments = 3
 	hm.rings = 1
-	for i in 22:
+	for i in (0 if use_glb else 22):
 		var t := 0.1 + randf() * 0.7
 		var r := lerpf(0.056, 0.006, t)
 		var p := Gen.bent(dfL, dfA, t) + Vector3(randf_range(-0.005, 0.005), r * 0.95, 0)

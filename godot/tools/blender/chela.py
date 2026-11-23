@@ -199,7 +199,9 @@ parts = [tube("propodo", pp, capped(pr, 0.06), n=60, seg=48, sx=0.78, sy=1.05)]
 ffo = Vector((0.0, -0.032, -0.215))
 ffp = lambda t: tuple(ffo + Vector(bent(0.35, 0.5, t)))
 ffr = lambda t: (0.05 + (0.003 - 0.05) * t ** 1.2) * (1.0 + 0.2 * math.sin(t * math.pi))
-ffp = lambda t: tuple(ffo + Vector(bent(0.36, 0.75 + 0.5 * t, t)))
+# curvature scelte perché, con i perni e gli angoli del gioco (dattilo da -0.06 a +0.12 rad),
+# le punte si sfiorino senza incrociarsi: somma delle curvature ~0.26
+ffp = lambda t: tuple(ffo + Vector(bent(0.36, 0.16, t)))
 parts.append(tube("dito", ffp, capped(ffr, 0.12), n=48, seg=32, sx=0.62))
 # fila di spine sul dorso, piegate all'indietro, più grandi verso il centro
 for i in range(8):
@@ -231,7 +233,7 @@ export(ob, "propodo.glb")
 
 # ---------------------------------------------------------------- dattilo: dito mobile
 clear()
-dp = lambda t: bent(0.4, -(0.7 + 0.6 * t), t)
+dp = lambda t: bent(0.38, -0.10, t)
 dr = lambda t: (0.046 + (0.003 - 0.046) * t ** 1.2) * (1.0 + 0.2 * math.sin(t * math.pi))
 parts = [tube("dattilo", dp, capped(dr, 0.14), n=48, seg=32, sx=0.62)]
 for i in range(6):

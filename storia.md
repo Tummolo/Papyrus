@@ -746,6 +746,7 @@ caffeinate -d -i /Applications/Godot.app/Contents/MacOS/Godot --path . --resolut
 | `scripts/splash.gd` | ~200 | Lo splash d'avvio stile trailer (shader dell'alba sul Circeo, didascalie `CARDS`) |
 | `scripts/suite.gd` | ~480 | Le prove automatiche con esito (una funzione `t_…` per prova) |
 | `tools/prova_tutto.sh` | | Lancia le prove e scrive il riepilogo |
+| `tools/blender/*.py` | | Modelli generati con Blender senza interfaccia: `chela.py`, `chela_extra.py`, `mano.py` e `mostri.py` (questi due con l'estensione MPFB). Risultati in `assets/`; `anteprima.py` fa un render di prova |
 | `scripts/bot.gd` | ~440 | Il bot di prova: gioca, fotografa, registra FPS ed eventi |
 | `scripts/gen.gd`, `shaders.gd`, `atmosphere.gd` | | Materiali e texture procedurali, shader (acqua, post-effetti), nebbia e luce |
 | `tools/osm_import.mjs` | ~230 | Scarica e converte i dati OSM in `data/<zona>.json` e nell'immagine del suolo |
@@ -906,6 +907,13 @@ Legenda: ✅ fatto e provato · 🟡 parziale o da adattare · ❌ da fare.
     - il danno annullava lo stordimento dei trucchi;
     - la pausa automatica fermava le prove quando la finestra perdeva il fuoco.
   - **Attenzione:** a schermo intero il gioco prende la tastiera. Se usi il Mac mentre girano le prove, un Esc mette il gioco in pausa; per lavorare intanto, usa `MODO=finestra`.
+- **23/11, grafica realistica con Blender e MPFB (nessun calo di FPS nelle prove):**
+  - **Chela** (`tools/blender/chela.py`): guscio unico con spine curve, denti, punte nere. Le curvature delle dita (0,16 e 0,10) sono calcolate perché le punte non si incrocino mai, con i perni e gli angoli dell'animazione.
+  - **Doppietta e lanciafiamme** (`tools/blender/chela_extra.py`): canne arrugginite, fascette, pompa, cartucce; bombola, manometro, tubi, filo avvolto.
+  - **Mano sinistra** (`tools/blender/mano.py`, MPFB): mano umana vera con le ossa delle dita; pugno, gesti e tic piegano lo scheletro.
+  - **Zombie e boss** (`tools/blender/mostri.py`, MPFB): corpi umani veri divisi in pezzi per giuntura, così l'animazione da codice resta. Pelle livida, vestiti strappati, sangue e sporco dipinti. Maze massiccio, Mattew alto e scarno, Lino con la campana sopra un corpo vero. Gli accessori di prima (forcone, tonaca, campana, melma) restano.
+  - **Prove:** qualità, i tre boss, zona e gioco libero tutte OK. Boss battuti dal bot a 64, 52 e 52 di salute.
+  - **Da fare:** texture con più dettaglio (placche, sporco nelle pieghe); vestiti veri (MPFB ha pacchetti CC0 di abiti); volti più mostruosi; inquadratura delle forme 2 e 3 della chela, che oggi mostra poco cartucce e bombola.
 - **Non ancora provato dal bot:** una partita intera dall'inizio alla fine; la strada con la chiave fino al boss di Colle Piuccio.
 
 ## 26. Archivio del primo prototipo [PROTOTIPO]

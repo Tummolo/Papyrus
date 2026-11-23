@@ -165,6 +165,7 @@ static func build_zombie(kind: String, seed_: int) -> Dictionary:
 		_part(kn, bm, dark, Vector3(0, -0.45, -0.05))
 		legs.append(th)
 		shins.append(kn)
+	_use_mpfb_body(kind, root, hips, spine, chest, neck, head, arms, forearms, legs, shins)
 	if kind == "annegato":
 		var algae := Gen.mat(Color(0.12, 0.22, 0.1), 0.3)
 		for k in 5:
@@ -493,3 +494,76 @@ static func build_shrimp() -> Dictionary:
 	g.add_child(small["g"])
 	g.rotation.y = PI
 	return {"g": g, "head": head, "big": big}
+
+
+# ------------------------------------------------------------------ corpi realistici da MPFB (godot/tools/blender/mostri.py)
+static var _mpfb := {}   # tipo -> {"parts": {nome: Mesh}, "joints": {nome: Vector3}}
+static var _mpfb_mat: StandardMaterial3D = null
+
+
+static func _mpfb_data(kind: String) -> Dictionary:
+	if _mpfb.has(kind):
+		return _mpfb[kind]
+	var src: String = {"strisciante": "contadino"}.get(kind, kind)
+	var glb := "res://assets/mostri/%s.glb" % src
+	var js := "res://assets/mostri/%s.json" % src
+	var d := {}
+	if ResourceLoader.exists(glb) and FileAccess.file_exists(js):
+		var j = JSON.parse_string(FileAccess.get_file_as_string(js))
+		var inst := (load(glb) as PackedScene).instantiate()
+		var parts := {}
+		for n in inst.find_children("*", "MeshInstance3D", true, false):
+			var nm := String(n.name)
+			if nm.ends_with("_l") or nm.ends_with("_r") or nm in ["hips", "spine", "neck", "head"]:
+				parts[nm] = (n as MeshInstance3D).mesh
+			else:
+				# l'importatore può dare il nome al nodo genitore
+				parts[String(n.get_parent().name)] = (n as MeshInstance3D).mesh
+		inst.free()
+		var joints := {}
+		for k in j:
+			joints[k] = Vector3(j[k][0], j[k][1], j[k][2])
+		d = {"parts": parts, "joints": joints}
+	_mpfb[kind] = d
+	return d
+
+
+## Sostituisce le capsule del corpo con i pezzi MPFB, spostando le giunture dove sono nel corpo vero.
+## Gli accessori aggiunti dopo (forcone, campana, tonaca, melma...) restano.
+static func _use_mpfb_body(kind: String, root: Node3D, hips: Node3D, spine: Node3D, chest: Node3D, neck: Node3D, head: Node3D, arms: Array, forearms: Array, legs: Array, shins: Array) -> void:
+	var d := _mpfb_data(kind)
+	if d.is_empty():
+		return
+	for n in root.find_children("*", "MeshInstance3D", true, false):
+		(n as MeshInstance3D).visible = false   # le capsule del corpo
+	var J: Dictionary = d["joints"]
+	hips.position = J["hips"]
+	spine.position = J["spine"] - J["hips"]
+	var chest_w: Vector3 = Vector3(0, (J["arm_l"] as Vector3).y, (J["arm_l"] as Vector3).z)
+	chest.position = chest_w - J["spine"]
+	neck.position = J["neck"] - chest_w
+	head.position = J["head"] - J["neck"]
+	for i in 2:
+		var sd := "lr"[i]
+		arms[i].position = J["arm_" + sd] - chest_w
+		forearms[i].position = J["fore_" + sd] - J["arm_" + sd]
+		legs[i].position = J["leg_" + sd] - J["hips"]
+		shins[i].position = J["shin_" + sd] - J["leg_" + sd]
+	if _mpfb_mat == null:
+		_mpfb_mat = StandardMaterial3D.new()
+		_mpfb_mat.vertex_color_use_as_albedo = true
+		_mpfb_mat.vertex_color_is_srgb = false   # colori glTF lineari
+		_mpfb_mat.roughness = 0.82
+		_mpfb_mat.normal_enabled = true
+		_mpfb_mat.normal_texture = Gen.noise_tex(0.2, 128, true, null, 3, 61, 2.0)
+		_mpfb_mat.normal_scale = 0.4
+	var where := {"hips": hips, "spine": spine, "neck": neck, "head": head, "arm_l": arms[0], "arm_r": arms[1],
+		"fore_l": forearms[0], "fore_r": forearms[1], "leg_l": legs[0], "leg_r": legs[1], "shin_l": shins[0], "shin_r": shins[1]}
+	for nm in d["parts"]:
+		if not where.has(nm):
+			continue
+		var mi := MeshInstance3D.new()
+		mi.mesh = d["parts"][nm]
+		mi.material_override = _mpfb_mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if TYPES[kind].has("name") else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		(where[nm] as Node3D).add_child(mi)

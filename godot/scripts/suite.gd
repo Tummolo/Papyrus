@@ -216,12 +216,35 @@ func t_avvio() -> void:
 	await _shot("menu")
 
 
-## Prologo intero: si cammina verso il lago, scattano i tre spaventi, filmato, si salta, si gioca.
+## Prologo 1.2: spiaggia con la chela, colpo al relitto, frattura verso il campo, spaventi, lago,
+## filmato (la chela torna mano per un istante, poi la voce), si gioca a Bella Farnia.
 func t_prologo() -> void:
 	m.new_game()
 	await _wait(1.0)
-	_check(m.phase == "intro", "parte il prologo")
-	var st := {"scare": 0}   # le lambda non modificano le variabili locali: si usa un dizionario
+	_check(m.phase == "intro" and m.beach_on, "si parte sulla spiaggia del falso risveglio")
+	_check(m.has_claw, "la chela c'è già, prima del lago")
+	await _wait(5.5)
+	_check(m.ui.obj_l.text.contains("relitto"), "obiettivo: prova la chela sul relitto")
+	await _shot("spiaggia")
+	var rel = m.beach["relitto"]
+	var e0: int = m.energy
+	var broke := false
+	for tries in 3:
+		_look_at(rel.global_position + Vector3(0, 0.6, 0))
+		await _render_frames(3)
+		await _click(MOUSE_BUTTON_LEFT)
+		broke = await _until(func(): return m.beach_t >= 0.0, 1.5)
+		if broke:
+			break
+	_info("bolle sparate: %d" % (e0 - m.energy))
+	_check(broke, "la bolla distrugge il relitto")
+	await _wait(2.5)
+	await _shot("frattura")
+	var field := await _until(func(): return not m.beach_on, 6.0)
+	_check(field and m.world.visible, "la spiaggia diventa il campo di cocomeri")
+	await _wait(1.0)
+	await _shot("campo")
+	var st := {"scare": 0, "hand": false}   # le lambda non modificano le variabili locali: si usa un dizionario
 	var walk := func() -> void:
 		_god()
 		var lc: Vector2 = m.world.lake_c
@@ -234,14 +257,19 @@ func t_prologo() -> void:
 	_release_all()
 	_check(reached, "si arriva al lago e parte il filmato")
 	_check(st["scare"] >= 3, "scattano gli spaventi del prologo (fase %d)" % st["scare"])
-	await _wait(3.0)
-	await _shot("filmato")
+	await _until(func(): return m.right_on and not m.has_claw, 6.0)
+	st["hand"] = m.right_on and not m.has_claw
+	await _wait(0.3)
+	_check(st["hand"] or (m.right_on and not m.has_claw), "nel filmato la chela torna mano per un istante")
+	await _shot("filmato_mano")
+	await _until(func(): return m.cut_stage >= 9, 12.0)
+	_check(m.ui.cap_l.text.contains("storia per la tua ferita"), "la voce: «Ti ho dato una storia per la tua ferita»")
+	await _shot("filmato_voce")
+	await _press(KEY_SPACE)
 	await _press(KEY_SPACE)
 	var played := await _until(func(): return m.phase == "play", 15.0)
-	_check(played and m.zone == "bella_farnia", "Spazio salta il filmato e si gioca a Bella Farnia")
+	_check(played and m.zone == "bella_farnia", "dopo il filmato si gioca a Bella Farnia")
 	_check(m.has_claw, "Aniele ha la chela")
-	await _wait(2.0)
-	await _shot("dopo")
 
 
 ## Una zona: contenuti presenti, freccia sulle strade, porte, mobili, appunti, chiave della villa.

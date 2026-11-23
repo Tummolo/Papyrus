@@ -234,7 +234,7 @@ func _build_center() -> void:
 	title_box = _centered_box()
 	var t := _label(title_box, "PAPYRUS", 150, C_CLAW, f_title)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var s := _label(title_box, "Dal fango del lago, tra i papiri, Aniele è diventato Papyrus.", 20, Color(0.7, 0.9, 0.6))
+	var s := _label(title_box, "La maledizione di Uekenbahr", 20, Color(0.7, 0.9, 0.6))
 	s.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title_box.modulate.a = 0.0
 

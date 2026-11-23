@@ -114,6 +114,11 @@ var flame_left := 0.0       # secondi di getto rimasti dalla tanica in uso
 var flame_tick := 0.0
 var flame_fx: CPUParticles3D = null
 const CLAW_NAMES := ["", "BOLLE DI CAVITAZIONE", "DOPPIETTA AMMAZZA-LUPI-MANNARI", "LANCIAFIAMME"]
+var beach_on := false       # prologo 1.2: falso risveglio sulla spiaggia (storia.md NAR-02)
+var beach := {}
+var beach_t := -1.0         # >= 0: frattura in corso dopo il relitto
+var beach_fog := 0.0
+const BEACH_O := Vector3(4000, 0, 0)   # la spiaggia è lontana dal mondo OSM
 var jump_req := false      # Spazio premuto: salta al prossimo passo fisico se a terra
 var was_air := false
 var obj_way := Vector3.ZERO      # prossimo punto sulle strade verso l'obiettivo
@@ -737,9 +742,9 @@ func new_game(data = null) -> void:
 	sfx.play("click")
 	load_zone("bella_farnia", data)
 	world.set_lake_solid(false)
-	has_claw = false
-	claw_in = 0.0
-	right_on = true
+	has_claw = true    # storia 1.2: la chela c'è già al falso risveglio, prima del lago
+	claw_in = 1.0
+	right_on = false
 	hp = 100.0
 	energy = 15
 	bottles = 0
@@ -757,11 +762,10 @@ func new_game(data = null) -> void:
 	ghost = {}
 	intro_d0 = maxf(1.0, Vector2(player.global_position.x, player.global_position.z).distance_to(world.lake_c))
 	ui.hide_menu()
-	ui.area("Bella Farnia", "Agro Pontino · all'alba, nella nebbia")
+	if data != null:
+		ui.area("Bella Farnia", "Agro Pontino · all'alba, nella nebbia")
 	if data == null:
-		pitch = -0.25
-		ui.caption("Aniele si sveglia in un campo di cocomeri tra Bella Farnia e Colle Piuccio. Ha mal di testa e intorno c'è solo nebbia.")
-		get_tree().create_timer(6.0).timeout.connect(func(): if phase == "intro": ui.caption(""))
+		_start_beach()
 	_capture(true)
 
 
@@ -974,6 +978,8 @@ func _snapshot() -> Dictionary:
 
 func save_game(manual: bool) -> void:
 	var ph := resume_to if phase == "paused" else phase
+	if beach_on:
+		return   # la spiaggia non si salva: si riprende dal campo
 	if ph != "play" and ph != "intro":
 		return
 	var s := _snapshot()
@@ -1081,7 +1087,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_capture(true)
 			return
 		if mb.button_index == MOUSE_BUTTON_LEFT:
-			if phase == "play":
+			if phase == "play" or (phase == "intro" and has_claw):
 				mouse_l = true
 				if fire_cd <= 0.0 and inspect_t > 2.6:
 					fire()
@@ -1121,10 +1127,10 @@ func _unhandled_input(event: InputEvent) -> void:
 func _notification(what: int) -> void:
 	# finestra in secondo piano o schermo spento: quasi fermo, la GPU respira
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
-		Engine.max_fps = 10 if bot == null else 30
+		Engine.max_fps = 30 if (bot != null or testing) else 10
 	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
 		Engine.max_fps = 60
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and (phase == "play" or phase == "intro") and shot_path == "" and bot == null:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and (phase == "play" or phase == "intro") and shot_path == "" and bot == null and not testing:
 		pause()
 	elif what == NOTIFICATION_WM_CLOSE_REQUEST and (phase == "play" or phase == "intro"):
 		save_game(false)
@@ -1406,7 +1412,14 @@ func _img_px(p: Vector3) -> Vector2i:
 
 func _update_intro(dt: float) -> void:
 	punch_t += dt
+	fire_t += dt
+	fire_cd -= dt
+	inspect_t += dt
 	play_time += dt
+	_update_projs(dt)
+	if beach_on:
+		_update_beach(dt)
+		return
 	autosave_t -= dt
 	if autosave_t <= 0.0:
 		autosave_t = 60.0
@@ -1551,28 +1564,7 @@ func _update_play(dt: float) -> void:
 	if autosave_t <= 0.0:
 		autosave_t = 60.0
 		save_game(false)
-	# proiettili
-	for pr in projs:
-		pr["life"] -= dt
-		var n: Node3D = pr["node"]
-		var from := n.global_position
-		var to: Vector3 = from + pr["vel"] * dt
-		var hit := _ray(from, to, L_WORLD | L_ZOMBIE)
-		if hit:
-			pr["life"] = 0.0
-			var col: Object = hit["collider"]
-			if col.has_meta("z"):
-				var z: Dictionary = zombies[col.get_meta("z")]
-				var head: bool = z["kind"] != "strisciante" and hit["position"].y - z["body"].global_position.y > 1.45 * float(z["scale"])
-				_damage(z, 62.0 if head else 25.0, head)
-			else:
-				_burst(hit["position"] + hit["normal"] * 0.05, 14, Color(0.5, 1.4, 1.6), 3.0, 6.0, 0.4, 1)
-		else:
-			n.global_position = to
-	for pr in projs:
-		if pr["life"] <= 0.0:
-			pr["node"].queue_free()
-	projs = projs.filter(func(pr): return pr["life"] > 0.0)
+	_update_projs(dt)
 	# zombie
 	var nearest := 999.0
 	var pp := player.global_position
@@ -1759,6 +1751,32 @@ func _update_play(dt: float) -> void:
 			ui.obj_l.text = "Abbatti Lino"
 			obj_target = world.landmark_pos
 			obj_way = obj_target
+
+
+func _update_projs(dt: float) -> void:
+	for pr in projs:
+		pr["life"] -= dt
+		var n: Node3D = pr["node"]
+		var from := n.global_position
+		var to: Vector3 = from + pr["vel"] * dt
+		var hit := _ray(from, to, L_WORLD | L_ZOMBIE)
+		if hit:
+			pr["life"] = 0.0
+			var col: Object = hit["collider"]
+			if col.has_meta("relitto"):
+				_break_relitto()
+			elif col.has_meta("z"):
+				var z: Dictionary = zombies[col.get_meta("z")]
+				var head: bool = z["kind"] != "strisciante" and hit["position"].y - z["body"].global_position.y > 1.45 * float(z["scale"])
+				_damage(z, 62.0 if head else 25.0, head)
+			else:
+				_burst(hit["position"] + hit["normal"] * 0.05, 14, Color(0.5, 1.4, 1.6), 3.0, 6.0, 0.4, 1)
+		else:
+			n.global_position = to
+	for pr in projs:
+		if pr["life"] <= 0.0:
+			pr["node"].queue_free()
+	projs = projs.filter(func(pr): return pr["life"] > 0.0)
 
 
 ## Attacchi speciali dei boss. true = il boss sta facendo una mossa speciale (non usare l'IA normale).
@@ -1962,11 +1980,11 @@ func _enter_under() -> void:
 
 
 func _skip_cut() -> void:
-	if cut_t < 10.3:
+	if cut_t < 11.0:
 		if cut_stage < 2:
 			_enter_under()
-		cut_t = 10.3
-		cut_stage = 9
+		cut_t = 11.0
+		cut_stage = 10
 		right_on = false
 		has_claw = true
 		claw_in = 1.0
@@ -2026,6 +2044,13 @@ func _update_cut(dt: float) -> void:
 		var op := sin((u - 2.6) / 0.45 * PI) if u > 2.6 and u < 3.05 else 0.0
 		(sh["big"]["dactyl"] as Node3D).rotation.x = op * 0.7
 		(sh["big"]["carpus"] as Node3D).rotation.y = sin(u * 1.5) * 0.15
+	if u > 1.6 and cut_stage == 2 and has_claw:
+		# storia 1.2: la chela sanguina e per un istante torna braccio umano (è una memoria imposta)
+		has_claw = false
+		right_on = true
+		hurt_f = 0.6
+		_burst(under.global_position + Vector3(0.3, -0.3, -0.6), 40, Color(0.6, 0.02, 0.02), 1.5, 0.5, 0.8, 2)
+		ui.caption("La chela sanguina. Per un istante, al suo posto, c'è di nuovo una mano.")
 	if u > 3.0 and cut_stage < 3:
 		cut_stage = 3
 		flash_f = 1.2
@@ -2104,10 +2129,13 @@ func _update_cut(dt: float) -> void:
 	if u > 8.9 and cut_stage < 9:
 		cut_stage = 9
 		flash_f = 1.4
+		ui.caption("Una voce distorta, da nessuna parte: «Ti ho dato una storia per la tua ferita.»")
+		sfx.play("big_snap")
+	if u > 10.6 and cut_stage < 10:
+		cut_stage = 10
 		ui.caption("")
 		ui.show_title(true)
-		sfx.play("big_snap")
-	if u > 12.4:
+	if u > 13.6:
 		_end_cut()
 
 
@@ -2679,3 +2707,148 @@ func _update_claw(dt: float) -> void:
 		if d.length() < 8.0 and fwd.angle_to(d) < 0.32 and _ray(from, zp, L_WORLD).is_empty():
 			_set_burning(z)
 			_damage(z, 6.0, false)
+
+
+# ================================================================== prologo 1.2: il falso risveglio (storia.md NAR-02)
+
+func _start_beach() -> void:
+	beach_on = true
+	beach_t = -1.0
+	var root := Node3D.new()
+	add_child(root)
+	root.global_position = BEACH_O
+	beach = {"root": root}
+	world.visible = false
+	beach_fog = env.fog_density
+	env.fog_density = 0.0045   # si vede il promontorio
+	cam.far = 600.0
+	# sabbia (con collisione) e mare
+	var body := StaticBody3D.new()
+	body.collision_layer = L_WORLD
+	root.add_child(body)
+	var cs := CollisionShape3D.new()
+	var bx := BoxShape3D.new()
+	bx.size = Vector3(400, 2, 160)
+	cs.shape = bx
+	cs.position = Vector3(0, -1, 40)
+	body.add_child(cs)
+	var sand := PlaneMesh.new()
+	sand.size = Vector2(400, 160)
+	var sm := Gen.mat(Color(0.6, 0.52, 0.41), 0.95)
+	_mesh(root, sand, sm, Vector3(0, 0, 40))
+	var sea := PlaneMesh.new()
+	sea.size = Vector2(2400, 1600)
+	_mesh(root, sea, world._water_mat(), Vector3(0, 0.04, -812))
+	var wall := StaticBody3D.new()   # il mare non si attraversa
+	wall.collision_layer = L_WORLD
+	root.add_child(wall)
+	var wcs := CollisionShape3D.new()
+	var wb := BoxShape3D.new()
+	wb.size = Vector3(400, 6, 2)
+	wcs.shape = wb
+	wcs.position = Vector3(0, 2, -16)
+	wall.add_child(wcs)
+	# il promontorio del Circeo, sagoma scura all'orizzonte
+	var hill := SphereMesh.new()
+	hill.radius = 150.0
+	hill.height = 300.0
+	var dark := Gen.mat(Color(0.2, 0.22, 0.2), 1.0)
+	_mesh(root, hill, dark, Vector3(-170, -38, -330), Vector3(1.4, 0.58, 0.7))
+	_mesh(root, hill, dark, Vector3(-20, -55, -370), Vector3(0.8, 0.55, 0.6))
+	# relitto di legno da distruggere col primo colpo
+	var rel := StaticBody3D.new()
+	rel.collision_layer = L_WORLD
+	rel.set_meta("relitto", true)
+	root.add_child(rel)
+	rel.position = Vector3(1.5, 0, -9.0)
+	rel.rotation.y = 0.5
+	var wood := Gen.mat(Color(0.32, 0.22, 0.14), 0.9)
+	for i in 7:
+		var pl := BoxMesh.new()
+		pl.size = Vector3(3.2 - i * 0.15, 0.08, 0.28)
+		_mesh(rel, pl, wood, Vector3(0, 0.15 + (i % 3) * 0.32, -0.9 + i * 0.3), Vector3.ONE, Vector3(0.3 * ((i % 2) * 2 - 1), 0, 0.15 * i))
+	var keel := BoxMesh.new()
+	keel.size = Vector3(0.25, 0.9, 2.6)
+	_mesh(rel, keel, wood, Vector3(1.3, 0.45, 0), Vector3.ONE, Vector3(0, 0, 0.4))
+	var rcs := CollisionShape3D.new()
+	var rbx := BoxShape3D.new()
+	rbx.size = Vector3(3.4, 1.4, 2.6)
+	rcs.shape = rbx
+	rcs.position = Vector3(0, 0.7, 0)
+	rel.add_child(rcs)
+	beach["relitto"] = rel
+	# cilindro e papiro accanto ai piedi
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = 0.07
+	cyl.bottom_radius = 0.07
+	cyl.height = 0.5
+	_mesh(root, cyl, Gen.mat(Color(0.35, 0.33, 0.28), 0.6, 0.3), Vector3(0.6, 0.07, -1.2), Vector3.ONE, Vector3(0, 0.6, PI / 2))
+	var pap := PlaneMesh.new()
+	pap.size = Vector2(0.45, 0.32)
+	_mesh(root, pap, Gen.glow(Color(0.55, 1.0, 0.9), 0.8), Vector3(-0.3, 0.02, -1.4), Vector3.ONE, Vector3(0, 0.3, 0))
+	beach["papiri"] = []
+	# giocatore: guarda il mare, il relitto davanti
+	player.global_position = BEACH_O + Vector3(0, 0.05, 0)
+	player.velocity = Vector3.ZERO
+	yaw = 0.0
+	pitch = -0.2
+	ui.area("Litorale del Circeo", "Il sole non sorge")
+	ui.caption("Aniele riapre gli occhi sulla stessa spiaggia. Le onde hanno un ritmo sbagliato. Al posto della mano destra pulsa una chela.")
+	beach["t"] = 0.0
+
+
+func _update_beach(dt: float) -> void:
+	beach["t"] += dt
+	var rel = beach.get("relitto")
+	if beach_t < 0.0:
+		if beach["t"] < 5.0:
+			ui.obj_l.text = "Che cosa mi è successo?"
+			obj_target = player.global_position
+		elif rel != null and is_instance_valid(rel):
+			_objective("Prova la chela: colpisci il relitto", rel.global_position)
+		return
+	# frattura del sogno: la sabbia si copre di papiri, poi il campo
+	beach_t += dt
+	if int(beach_t * 12.0) > beach["papiri"].size() and beach["papiri"].size() < 80:
+		var pl := PlaneMesh.new()
+		pl.size = Vector2(0.5, 0.35)
+		var a := randf() * TAU
+		var r := randf_range(1.0, 9.0)
+		var n := _mesh(beach["root"], pl, Gen.mat(Color(0.8, 0.72, 0.5), 0.9), Vector3(cos(a) * r, 0.03, sin(a) * r) + (player.global_position - BEACH_O) * Vector3(1, 0, 1), Vector3.ONE, Vector3(0, randf() * TAU, 0))
+		beach["papiri"].append(n)
+	flash_f = maxf(flash_f, clampf((beach_t - 3.5) / 1.5, 0.0, 1.0) * 1.2)
+	if beach_t > 5.2:
+		_end_beach()
+
+
+func _break_relitto() -> void:
+	var rel = beach.get("relitto")
+	if rel == null or not is_instance_valid(rel) or beach_t >= 0.0:
+		return
+	sfx.play("explode", -2.0, 1.1)
+	shake = maxf(shake, 0.6)
+	_burst(rel.global_position + Vector3(0, 0.6, 0), 70, Color(0.32, 0.22, 0.14), 6.0, 9.0, 1.2, 1)
+	rel.queue_free()
+	beach.erase("relitto")
+	beach_t = 0.0
+	ui.obj_l.text = ""
+	ui.caption("La sabbia si copre di sottili papiri. Il rumore del mare diventa il fruscio di un campo.")
+
+
+func _end_beach() -> void:
+	beach_on = false
+	beach_t = -1.0
+	if beach.has("root") and is_instance_valid(beach["root"]):
+		beach["root"].queue_free()
+	beach = {}
+	env.fog_density = beach_fog
+	cam.far = 160.0
+	world.visible = true
+	player.global_position = world.start_pos + Vector3(0, 0.05, 0)
+	player.velocity = Vector3.ZERO
+	intro_d0 = maxf(1.0, Vector2(player.global_position.x, player.global_position.z).distance_to(world.lake_c))
+	pitch = -0.15
+	flash_f = 1.4
+	ui.area("Papyrus", "La maledizione di Uekenbahr")
+	ui.caption("Il campo di cocomeri tra Bella Farnia e Colle Piuccio. Il mare è sparito. La chela no.")
+	get_tree().create_timer(6.0).timeout.connect(func(): if phase == "intro" and not beach_on: ui.caption(""))

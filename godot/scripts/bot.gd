@@ -210,6 +210,13 @@ func _physics_process(dt: float) -> void:
 
 
 func _play(dt: float) -> void:
+	# prologo 1.2: sulla spiaggia si prova la chela sul relitto
+	if m.beach_on:
+		var rel = m.beach.get("relitto")
+		if rel != null and is_instance_valid(rel) and m.beach["t"] > 5.0:
+			if _aim(rel.global_position + Vector3(0, 0.6, 0), 60.0):
+				_click(MOUSE_BUTTON_LEFT)
+		return
 	var pp: Vector3 = m.player.global_position
 	# bloccato?
 	if pp.distance_to(last_pos) < 0.02 and held.get(KEY_W, false):

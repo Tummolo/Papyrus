@@ -87,7 +87,19 @@ func _until(cond: Callable, timeout: float, each_frame: Callable = Callable()) -
 func _shot(tag: String) -> void:
 	if shot_dir == "":
 		return
-	await RenderingServer.frame_post_draw
+	# si aspetta un fotogramma disegnato, ma al massimo 2 s: se la finestra non si vede
+	# (schermo intero coperto) macOS smette di disegnarla e l'attesa non finirebbe mai
+	var st := {"drawn": false}
+	var cb := func(): st["drawn"] = true
+	RenderingServer.frame_post_draw.connect(cb, CONNECT_ONE_SHOT)
+	var t := 0.0
+	while not st["drawn"] and t < 2.0:
+		await get_tree().create_timer(0.05, true, false, true).timeout
+		t += 0.05
+	if not st["drawn"]:
+		RenderingServer.frame_post_draw.disconnect(cb)
+		print("PROVA %s: -- foto %s saltata (finestra non disegnata)" % [test, tag])
+		return
 	var path := "%s/%s_%s.png" % [shot_dir, test, tag]
 	m.get_viewport().get_texture().get_image().save_png(path)
 	print("PROVA %s: foto %s" % [test, path])
@@ -697,3 +709,107 @@ func t_diag_fuoco() -> void:
 	await _wait(1.0)
 	await _shot("c_getto")
 	_mouse(MOUSE_BUTTON_LEFT, false)
+
+
+func _release_q() -> void:
+	_key(KEY_Q, true)
+	await _render_frames(2)
+	_key(KEY_Q, false)
+	await _render_frames(3)
+
+
+## Magia delle carte: si sblocca a Sabaudia; carta scelta (anche sul boss), spinta, presa,
+## concentrazione che cala e si ricarica, Asso di Picche e mazzo che vola, salvataggio.
+func t_magia() -> void:
+	m.start_zone("colle_piuccio", false)
+	await _wait(1.5)
+	_check(not m.magic_on, "a Colle Piuccio la magia non c'è ancora")
+	m.start_zone("sabaudia", false)
+	await _wait(2.0)
+	_god()
+	_check(m.magic_on and m.ui.magic_bar.visible, "entrando a Sabaudia si trova il mazzo (barra della concentrazione)")
+	# carta scelta
+	var z := _spawn_ahead("annegato", 8.0, 950)
+	z["state"] = "idle"
+	await _wait(0.4)
+	_look_at(z["body"].global_position + Vector3(0, 1.0, 0))
+	await _render_frames(3)
+	var f0: float = m.focus
+	await _release_q()
+	_check(z.get("marked_t", 0.0) > 0.0, "Q con la carta scelta segna lo zombie")
+	_check(m.focus < f0 - 10.0, "il trucco consuma concentrazione (%d -> %d)" % [f0, m.focus])
+	await _wait(0.4)
+	await _shot("carta_scelta")
+	var hp0: float = z["hp"]
+	m._damage(z, 20.0, false)
+	_check(absf((hp0 - z["hp"]) - 30.0) < 0.5, "un nemico segnato prende +50%% di danno (20 -> %d)" % (hp0 - z["hp"]))
+	# spinta
+	await _press(KEY_R)
+	_check(m.trick == 1, "R passa alla spinta")
+	m.focus = 100.0
+	var z2 := _spawn_ahead("contadino", 4.0, 951)
+	await _wait(0.3)
+	var d0: float = z2["body"].global_position.distance_to(m.player.global_position)
+	_look_at(z2["body"].global_position + Vector3(0, 1.0, 0))
+	await _render_frames(3)
+	await _release_q()
+	await _wait(0.5)
+	var d1: float = z2["body"].global_position.distance_to(m.player.global_position)
+	_check(d1 > d0 + 1.5 or z2["dead"], "la spinta respinge lo zombie (%.1f -> %.1f m)" % [d0, d1])
+	# presa
+	await _wait(0.3)
+	await _press(KEY_R)
+	m.focus = 100.0
+	var z3 := _spawn_ahead("contadino", 7.0, 952)
+	await _wait(0.3)
+	var hp3: float = z3["hp"]
+	_look_at(z3["body"].global_position + Vector3(0, 1.0, 0))
+	await _render_frames(3)
+	await _release_q()
+	await _wait(0.4)
+	_check(z3["dead"] or z3["hp"] <= hp3 - 39.0, "la presa scaglia lo zombie e lo ferisce")
+	await _shot("presa")
+	# boss: la carta scelta funziona, la spinta no
+	await _wait(0.3)
+	await _press(KEY_R)
+	_check(m.trick == 0, "senza Asso i trucchi sono tre (si torna alla carta scelta)")
+	m.finale = 2
+	var b: Dictionary = m._make_zombie("campanaro", m.player.global_position - m.player.global_transform.basis.z * 12.0, 953)
+	await _wait(0.5)
+	m.focus = 100.0
+	_look_at(b["body"].global_position + Vector3(0, 2.0, 0))
+	await _render_frames(3)
+	await _release_q()
+	_check(b.get("marked_t", 0.0) > 0.0, "la carta scelta segna anche il boss")
+	await _wait(0.3)
+	await _shot("boss_segnato")
+	# a Sabaudia la morte di un boss avvia la vittoria: per la prova lo si allontana e basta
+	b["state"] = "idle"
+	b["body"].global_position += Vector3(0, 0, 400)
+	await _wait(0.5)
+	# concentrazione che si ricarica
+	m.focus = 10.0
+	await _wait(2.0)
+	_check(m.focus > 25.0, "la concentrazione si ricarica (10 -> %d in 2 s)" % m.focus)
+	# Asso di Picche
+	m._make_pickup("asso", m.player.global_position + Vector3(0.3, 0, 0), 1200)
+	await _wait(0.6)
+	_check(m.has_ace, "si raccoglie l'Asso di Picche")
+	for i in 3:
+		await _press(KEY_R)
+		await _wait(0.3)   # pressioni troppo ravvicinate dello stesso tasto si perdono
+	_check(m.trick == 3, "con l'Asso c'è il quarto trucco: il mazzo che vola (trucco %d)" % m.trick)
+	m.focus = 100.0
+	var zs := [_spawn_ahead("contadino", 3.0, 954), _spawn_ahead("corridore", 4.5, 955)]
+	await _wait(0.3)
+	await _release_q()
+	await _wait(0.2)
+	_check(zs[0]["hurt_t"] > 1.5 and zs[1]["hurt_t"] > 1.5, "il mazzo che vola stordisce i vicini")
+	await _shot("mazzo")
+	m.save_game(true)
+	m.main_menu()
+	await _wait(0.8)
+	m.save_cache = m._read_save()
+	m.continue_game()
+	await _wait(1.5)
+	_check(m.magic_on and m.has_ace, "magia e Asso restano dopo il caricamento")

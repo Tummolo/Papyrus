@@ -496,3 +496,22 @@ func _build_extras() -> void:
 	pilot.height = 0.024
 	_mi(flame, pilot, Gen.glow(Color(1.0, 0.5, 0.1), 4.0), Vector3(0, -0.05, -0.4))
 	extras["flame"] = flame
+
+
+# ------------------------------------------------------------------ magia delle carte: ventaglio nella sinistra
+var cards_node: Node3D = null
+
+
+func set_cards(on: bool) -> void:
+	if on and cards_node == null:
+		cards_node = Node3D.new()
+		left["g"].add_child(cards_node)
+		var face := Gen.mat(Color(0.93, 0.92, 0.88), 0.6)
+		var back := Gen.mat(Color(0.55, 0.08, 0.08), 0.6)
+		for i in 5:
+			var c := BoxMesh.new()
+			c.size = Vector3(0.05, 0.075, 0.002)
+			var a := (i - 2) * 0.22
+			_mi(cards_node, c, back if i % 2 == 0 else face, Vector3(0.02 + (i - 2) * 0.008, 0.03, -0.09), Vector3.ONE, Vector3(0.3, 0.2, a))
+	if cards_node:
+		cards_node.visible = on

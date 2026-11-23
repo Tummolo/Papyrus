@@ -45,6 +45,8 @@ var boss_box: VBoxContainer
 var boss_name: Label
 var boss_bar: ProgressBar
 var hp_bar: ProgressBar
+var magic_bar: ProgressBar
+var magic_l: Label
 var hp_fill: StyleBoxFlat
 var map_ctrl: Control
 var toast_t := 0.0
@@ -113,7 +115,7 @@ func _build_hud() -> void:
 	bl.anchor_top = 1.0
 	bl.anchor_bottom = 1.0
 	bl.offset_left = 24
-	bl.offset_top = -40
+	bl.offset_top = -78
 	bl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud.add_child(bl)
 	# solo la barra: niente scritte (STATO, Bene/Attenzione/Pericolo, 100/100)
@@ -136,6 +138,21 @@ func _build_hud() -> void:
 	bl.add_child(hp_bar)
 	status_sub = _label(bl, "", 12, C_DIM)
 	status_sub.visible = false
+	# magia delle carte: nome del trucco e concentrazione (compaiono quando la magia è sbloccata)
+	magic_l = _label(bl, "", 12, Color(0.6, 0.8, 1.0))
+	magic_bar = ProgressBar.new()
+	magic_bar.show_percentage = false
+	magic_bar.custom_minimum_size = Vector2(240, 6)
+	var mfill := StyleBoxFlat.new()
+	mfill.bg_color = Color(0.45, 0.7, 1.0)
+	var mbg := StyleBoxFlat.new()
+	mbg.bg_color = Color(0.05, 0.05, 0.06, 0.7)
+	magic_bar.add_theme_stylebox_override("fill", mfill)
+	magic_bar.add_theme_stylebox_override("background", mbg)
+	magic_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bl.add_child(magic_bar)
+	magic_l.visible = false
+	magic_bar.visible = false
 	var br := VBoxContainer.new()
 	br.anchor_left = 1.0
 	br.anchor_right = 1.0
@@ -294,7 +311,7 @@ func _build_menu() -> void:
 	m_keys.add_theme_constant_override("h_separation", 22)
 	m_keys.add_theme_constant_override("v_separation", 4)
 	v.add_child(m_keys)
-	for pair in [["W A S D", "Muoviti"], ["Mouse", "Guarda intorno"], ["Clic sinistro", "Spara con la chela"], ["Clic destro", "Pugno con la mano sinistra"], ["E", "Apri porte, cerca nei mobili, leggi"], ["Shift", "Corri"], ["F", "Guarda la chela da vicino"], ["T", "Accendi o spegni la torcia"], ["C", "Crea una molotov (bottiglia + benzina)"], ["G", "Lancia la molotov"], ["Rotella / 1 2 3", "Forma della chela: bolle, doppietta, lanciafiamme"], ["Spazio", "Salta"], ["Esc", "Pausa e salvataggio"]]:
+	for pair in [["W A S D", "Muoviti"], ["Mouse", "Guarda intorno"], ["Clic sinistro", "Spara con la chela"], ["Clic destro", "Pugno con la mano sinistra"], ["E", "Apri porte, cerca nei mobili, leggi"], ["Shift", "Corri"], ["F", "Guarda la chela da vicino"], ["T", "Accendi o spegni la torcia"], ["C", "Crea una molotov (bottiglia + benzina)"], ["G", "Lancia la molotov"], ["Rotella / 1 2 3", "Forma della chela: bolle, doppietta, lanciafiamme"], ["Spazio", "Salta"], ["Q / R", "Trucco di magia con le carte / cambia trucco"], ["Esc", "Pausa e salvataggio"]]:
 		_label(m_keys, pair[0], 14, Color(0.7, 0.95, 0.55))
 		_label(m_keys, pair[1], 14, C_DIM)
 	m_info = _label(v, "", 13, Color(0.7, 0.95, 0.55))

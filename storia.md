@@ -167,7 +167,13 @@ Una figura che non si vede quasi mai, legata al collezionabile segreto e alla sc
 - **Finale:** i geroglifici si accendono di azzurro-verde uno dopo l'altro, poi un lampo bianco e il titolo **PAPYRUS — La maledizione di Uekenbahr**.
 - **Da fare:** lo sceneggiatore può riscrivere le didascalie (sono in `scripts/splash.gd`, costante `CARDS`). Il prologo giocabile 1.2 (TASK-NAR) riprenderà da qui.
 
-### NAR-02 — Il falso risveglio [CANONE]
+### NAR-02 — Il falso risveglio [CANONE, FATTO 23/11]
+
+**Nel gioco (23/11):**
+- **Nuova partita:** dopo lo splash si riapre gli occhi sulla spiaggia, con sabbia, mare, il promontorio del Circeo all'orizzonte, il cilindro e il papiro ai piedi, un relitto di legno davanti. La chela c'è già.
+- **Obiettivi:** «Che cosa mi è successo?», poi «Prova la chela: colpisci il relitto».
+- **La frattura:** la prima bolla distrugge il relitto. La sabbia si copre di papiri («Il rumore del mare diventa il fruscio di un campo»), una luce bianca, e si è nel campo di cocomeri con il titolo «Papyrus · La maledizione di Uekenbahr».
+- **Il resto:** da lì il prologo prosegue come prima (spaventi, lago). La spiaggia non si salva: chi esce lì riprende dal campo.
 - Aniele **crede** di riaprire gli occhi sullo stesso arenile, ma le onde hanno un ritmo sbagliato e il sole non sorge.
 - Al posto del braccio destro pulsa una chela. Nel panico la stringe: fra le pinze nasce una bolla rovente che esplode in uno schiocco di cavitazione e distrugge un relitto. Le bolle sono un fenomeno fantastico.
 - La sabbia si copre di papiri e il mare diventa il fruscio di un campo: Aniele si ritrova nel **campo di cocomeri tra Bella Farnia e Colle Piuccio**. È la prima frattura del sogno, non un teletrasporto.
@@ -180,7 +186,7 @@ Una figura che non si vede quasi mai, legata al collezionabile segreto e alla sc
   - la campagna: serre e campi a strisce, rotoballe, il Podere O.N.C. 1 e i casali ocra;
   - il laghetto verde inventato, con il Circeo all'orizzonte.
 - **Verso il lago, tre momenti di tensione [FATTO]:** una figura attraversa la nebbia; una radiolina nel fango dice di non bere l'acqua; qualcosa respira alle spalle di Aniele.
-- **NAR-03, la visione del lago [PROTOTIPO, da rimontare]:**
+- **NAR-03, la visione del lago [FATTO 23/11]:** sott'acqua «La chela sanguina. Per un istante, al suo posto, c'è di nuovo una mano» (si vedono due mani umane). Poi il gambero, la mutilazione, la chela innestata. Alla fine la voce distorta «Ti ho dato una storia per la tua ferita» e il titolo «La maledizione di Uekenbahr».
   - Il gambero pistola gigante attacca. Prima che lo mutili, la chela sanguina e torna braccio umano per un istante.
   - Aniele lo uccide e "si innesta" la chela, ma è un ricordo imposto da Uekenbahr per dargli una causa materiale. Ne riemerge con la stessa chela, più forte.
   - Il gambero è un'apparizione unica.
@@ -380,7 +386,8 @@ Abbattere le élite lascia **frammenti di sigillo**: tre frammenti sbloccano la 
 | Clic destro | Pugno sinistro (o colpo di bottiglia rotta) | [FATTO] pugno |
 | **Rotella del mouse** | Cambiare modalità della chela tra quelle sbloccate | [FATTO] |
 | **1 / 2 / 3** | Bolle / doppietta / lanciafiamme | [FATTO] |
-| **Q** | Magia delle carte (tenere premuto per mirare, rilasciare per lanciare) | [NUOVO DESIGN] |
+| **Q** | Magia delle carte (tenere premuto per mirare, rilasciare per lanciare) | [FATTO] |
+| **R** | Cambiare trucco | [FATTO] |
 | **C** | Creare una molotov | [FATTO] |
 | **G** | Lanciare una molotov | [FATTO] |
 | E | Interagire: porte, mobili, appunti, oggetti delle sfide | [FATTO] |
@@ -443,7 +450,21 @@ Si installano ai banchi di lavoro con **frammenti di guscio** e **moduli di riso
 
 ## 12. Magia delle carte [NUOVO DESIGN]
 
-### SYS-MAGIC-01 — La forza del mazzo
+### SYS-MAGIC-01 — La forza del mazzo [FATTO 23/11]
+
+**Nel gioco (23/11):**
+- **Sblocco provvisorio:** entrando a Sabaudia («Nella tasca della giacca, un mazzo di carte»), finché non c'è il Prestigiatore dell'Interludio II.
+- **Comandi:** Q lancia il trucco al rilascio, R cambia trucco.
+- **HUD:** in basso a sinistra il nome del trucco e la barra blu della concentrazione. Nella mano sinistra un ventaglio di carte.
+- **Concentrazione:** si ricarica di 6 al secondo, 12 stando fermi.
+- **Costi:** carta scelta 20, spinta 35, presa 55, mazzo che vola 80.
+- **Cosa fanno:**
+  - **La carta scelta:** una carta fluttua sopra il nemico per 8 s; quel nemico prende +50% di danno e va al 60% della velocità.
+  - **Spinta:** cono di 10 m, 18 m/s di spinta più 10 danni, solo sui comuni.
+  - **Presa:** 40 danni e lo zombie scagliato travolge chi gli sta vicino all'atterraggio (20).
+  - **Il mazzo che vola:** stordisce per 3 s chi sta entro 7 m.
+- **Asso di Picche:** nascosto lungo la strada di Sabaudia, sblocca il quarto trucco.
+- La magia sbloccata e l'Asso si salvano.
 - **Sblocco:** nell'Interludio II, dal Prestigiatore.
 - **Chi la usa:** la mano sinistra, quella umana; la destra resta la chela. Questa divisione è la regola visiva.
 - **Come funziona:** Aniele fa un vero gioco di prestigio (mescola, fa scegliere una carta all'aria, la fa sparire) e il trucco diventa una **forza telecinetica**, alla maniera di un cavaliere Jedi (è un riferimento di tono, il nome non compare nel gioco).
@@ -527,7 +548,7 @@ Le ricette sono **astratte**: nessuna dose, miscela o procedura riproducibile ne
 | ITM-12 | Benzina | Molotov e lanciafiamme | [FATTO] |
 | ITM-13 | Cartucce d'argento | Doppietta | [FATTO] |
 | ITM-14 | Bottiglia di Peroni | Arma della sinistra (rotta) | Da fare |
-| ITM-15 | Carte rare (Asso di Picche…) | Trucchi di magia nuovi | Da fare |
+| ITM-15 | Carte rare (Asso di Picche…) | Trucchi di magia nuovi | [FATTO] Asso di Picche |
 | ITM-16 | Frammento di sigillo | 3 frammenti sbloccano la modalità successiva | Da fare |
 | ITM-17 | Tiella, birre Peroni, carrello | Oggetti delle sfide | Da fare |
 | ITM-18 | Diadema della badessa di Uruk | Collezionabile segreto | Da fare |
@@ -677,7 +698,8 @@ Recinzioni e siepi vanno disegnate come le erbe e gli alberi, con una sola mesh 
 | Prova | Cosa controlla |
 |---|---|
 | `avvio` | Splash, voce di Mauro caricata, un tasto salta lo splash, si arriva al menu |
-| `prologo` | Camminata fino al lago, gli spaventi, il filmato, Spazio lo salta, si gioca con la chela |
+| `prologo` | Spiaggia con la chela, colpo al relitto, frattura verso il campo, camminata fino al lago, spaventi, filmato (la chela torna mano, la voce), si gioca a Bella Farnia |
+| `magia` | Niente magia a Colle Piuccio; a Sabaudia il mazzo; carta scelta (+50%, anche sul boss), spinta, presa, concentrazione che cala e si ricarica, Asso di Picche e mazzo che vola, salvataggio |
 | `zona_<zona>` (3) | Zombie, oggetti, interni, obiettivo, freccia sulle strade; E su porta, mobile e appunto; porta della villa chiusa, chiave nel mobile, porta aperta |
 | `boss_<zona>` (3) | Il bot (senza tasti a caso) combatte il boss: barra e nome, vittoria, sopravvivenza, uscita verso la zona dopo o fine del gioco |
 | `molotov` | Raccolta di bottiglia e benzina, C crea, G lancia, fuoco, lo zombie brucia |
@@ -744,7 +766,7 @@ Legenda: ✅ fatto e provato · 🟡 parziale o da adattare · ❌ da fare.
 
 | Area | Stato | Note |
 |---|---|---|
-| Prologo nel campo, tre momenti di tensione, lago, filmato del gambero, titolo | 🟡 | Funziona, ma segue la storia vecchia: mancano spiaggia, papiro e falso risveglio (TASK-NAR) |
+| Prologo 1.2: spiaggia del falso risveglio con la chela, relitto, frattura verso il campo, spaventi, lago come falsa origine con la voce | ✅ | 23/11; manca la scena del ritrovamento *reale* (NAR-01): oggi la racconta lo splash |
 | Tre zone da OSM, nebbia, torcia, radio | ✅ | Fedeltà dei luoghi da migliorare (SYS-ATM-03) |
 | Zombie comuni (5 tipi), colpi alla testa | ✅ | IA semplice, senza navmesh |
 | Boss Maze, Mattew, Lino: nomi, barra, mosse nuove, modello di Mattew | ✅ | 23/11; da fare la fase 2 di Maze (rotoballe) e i portici che svaniscono con Lino |
@@ -764,7 +786,7 @@ Legenda: ✅ fatto e provato · 🟡 parziale o da adattare · ❌ da fare.
 | Repository GitHub e script per due PC | ✅ | 23/11; script Windows da provare |
 | Tre modalità della chela (rotella, 1/2/3) | ✅ | 23/11, SYS-CLAW-03 |
 | Élite e frammenti di sigillo | ❌ | ENM-ELITE |
-| Magia delle carte | ❌ | SYS-MAGIC-01 |
+| Magia delle carte: 4 trucchi, concentrazione, Asso di Picche | ✅ | 23/11; sblocco provvisorio a Sabaudia finché non c'è il Superstore |
 | Conad Superstore e sfide a tempo | ❌ | INT-01, INT-02, SYS-CHAL-01 |
 | Easter egg, vasi distruggibili, modalità speedrun | ❌ | EGG-01, SYS-SPEED-01 |
 | Salto con Spazio | ✅ | 23/11 |
@@ -821,10 +843,10 @@ Legenda: ✅ fatto e provato · 🟡 parziale o da adattare · ❌ da fare.
 | P0 | TASK-WIN | Provare `Avvia Papyrus (Windows).bat` su un PC Windows | Su un PC senza Godot scarica, avvia e mostra lo splash |
 | ✅ | TASK-BOSS (fatto 23/11, restano le fasi 2) | Rinominare i boss: Maze il Soverchiatore, Mattew l'Immondo, Lino il Divoratore di Mondi (nomi in `creatures.gd`, testi in `main.gd`); rifare il modello di Mattew; aggiungere le fasi 2 | La barra e il titolo d'ingresso mostrano i nomi nuovi; nessun testo cita più i vecchi nomi, salvo scelta contraria dello sceneggiatore |
 | ✅ | TASK-CLAW (fatto 23/11) | Tre modalità della chela: rotella e 1/2/3, sblocco dopo Maze e Mattew, munizioni (cartucce, benzina), aspetto diverso in `viewmodel.gd`, suoni | Il bot cambia modalità e uccide con tutte e tre; le modalità sbloccate restano dopo il caricamento |
-| P0 | TASK-NAR | Prologo 1.2: spiaggia, papiro, svenimento, falso risveglio con la chela, frattura verso il campo; rimontare il filmato del lago | La chela si usa prima del lago; nessun testo dice che il gambero è la vera origine |
+| ✅ | TASK-NAR | Fatto il 23/11: falso risveglio, frattura, filmato rimontato. Resta da fare il ritrovamento reale giocabile (pescatore, cilindro, svenimento) | Prova `prologo` |
 | ✅ | TASK-MOVE | Salto con Spazio (fatto 23/11) | Prova `salto` |
 | P1 | TASK-CONAD | Zona "conad_superstore" da OSM (centro 41.30005, 13.04022, mezzo lato di circa 250 m), interno procedurale del supermercato, Ricordi, sfide CHAL-01…03 con timer e premi | Le tre sfide si completano in tempo e fuori tempo; i premi si salvano |
-| P1 | TASK-MAGIC | Magia delle carte: concentrazione, quattro trucchi, animazione della sinistra | La spinta respinge un gruppo; la carta scelta fa +50% di danno su un boss |
+| ✅ | TASK-MAGIC | Fatto il 23/11 | Prova `magia` |
 | P1 | TASK-ELITE | Tre élite e frammenti di sigillo | Tre frammenti sbloccano la modalità prima del boss |
 | P1 | TASK-PLACE | Fedeltà dei luoghi, passi 1–2 (suolo, lotti con recinzioni) | Foto di confronto con il satellite; FPS medi al massimo -3 |
 | P1 | TASK-EGG | Vasi distruggibili, diadema, scena dopo i titoli, modalità speedrun con i tempi parziali | Con il diadema la scena parte dopo i titoli; senza, no |
@@ -875,6 +897,15 @@ Legenda: ✅ fatto e provato · 🟡 parziale o da adattare · ❌ da fare.
   - **Bot a FPS bassi:** correggeva la mira a ogni passo di fisica e oscillava, morendo contro tutti i boss. Ora corregge una volta per fotogramma.
   - **Boss a schermo intero:** Maze in 46 s con il giocatore a 52; Mattew in 48 s a 28 (più duro, per la melma e le mosche); Lino in 55 s a 52.
   - **Serie completa a schermo intero:** 20 prove su 20 OK (i tre boss dopo la correzione del bot).
+- **23/11, prologo 1.2 e magia:**
+  - **Prove:** `prologo` (spiaggia, relitto, frattura, lago, mano, voce) e `magia` OK.
+  - **Serie completa a schermo intero:** 21 prove su 21 OK. Una prova è stata rifatta: si era bloccata su una foto perché macOS non disegna una finestra che non si vede; ora le foto hanno un tempo massimo.
+  - **Corretti:**
+    - la telecamera disegnava solo fino a 160 m e nascondeva il Circeo sulla spiaggia;
+    - lo slancio degli zombie colpiti si esauriva in pochi fotogrammi (la spinta li spostava di 1 m);
+    - il danno annullava lo stordimento dei trucchi;
+    - la pausa automatica fermava le prove quando la finestra perdeva il fuoco.
+  - **Attenzione:** a schermo intero il gioco prende la tastiera. Se usi il Mac mentre girano le prove, un Esc mette il gioco in pausa; per lavorare intanto, usa `MODO=finestra`.
 - **Non ancora provato dal bot:** una partita intera dall'inizio alla fine; la strada con la chiave fino al boss di Colle Piuccio.
 
 ## 26. Archivio del primo prototipo [PROTOTIPO]

@@ -119,6 +119,12 @@ var beach := {}
 var beach_t := -1.0         # >= 0: frattura in corso dopo il relitto
 var beach_fog := 0.0
 const BEACH_O := Vector3(4000, 0, 0)   # la spiaggia è lontana dal mondo OSM
+var magic_on := false       # magia delle carte (storia.md SYS-MAGIC-01)
+var focus := 100.0          # concentrazione
+var trick := 0
+var has_ace := false        # Asso di Picche: sblocca "Il mazzo che vola"
+var marks := []             # carte sopra i nemici segnati: {z, node}
+const TRICKS := [["La carta scelta", 20.0], ["Spinta", 35.0], ["Presa", 55.0], ["Il mazzo che vola", 80.0]]
 var jump_req := false      # Spazio premuto: salta al prossimo passo fisico se a terra
 var was_air := false
 var obj_way := Vector3.ZERO      # prossimo punto sulle strade verso l'obiettivo
@@ -519,6 +525,10 @@ func _clear_actors() -> void:
 	for sp in slime_pools:
 		if is_instance_valid(sp["node"]):
 			sp["node"].queue_free()
+	for mk in marks:
+		if is_instance_valid(mk["node"]):
+			mk["node"].queue_free()
+	marks = []
 	flying = []
 	fires = []
 	slime_pools = []
@@ -590,6 +600,12 @@ func _spawn_actors(data) -> void:
 		if i in taken:
 			continue
 		_make_pickup(ITEM_KINDS[i], world.items[i], i)
+	# l'Asso di Picche, nascosto a Sabaudia (SYS-MAGIC-01)
+	if zone == "sabaudia" and not (1200 in taken):
+		var apts := _path_points()
+		if apts.size() > 2:
+			var ap: Vector3 = apts[apts.size() / 2]
+			_make_pickup("asso", ap + Vector3(-3.0, 0, 2.5), 1200)
 	# scorta prima dello scontro: tre celle e un kit a ~25 m dal boss (o dalla Torre), sulla via d'arrivo
 	var arena: Vector3 = world.landmark_pos if zone == "sabaudia" else Vector3.INF
 	for z in zombies:
@@ -689,6 +705,14 @@ func _make_pickup(kind: String, pos: Vector3, idx: int) -> void:
 			sm.radius = 0.06
 			sm.height = 0.05
 			_mesh(n, sm, Gen.glow(Color(0.85, 0.85, 0.2), 0.8), Vector3(0, 0.5, 0))
+		"asso":
+			var card := BoxMesh.new()
+			card.size = Vector3(0.18, 0.26, 0.01)
+			_mesh(n, card, Gen.mat(Color(0.95, 0.95, 0.92), 0.5), Vector3(0, 0.35, 0))
+			var spm := SphereMesh.new()
+			spm.radius = 0.035
+			spm.height = 0.07
+			_mesh(n, spm, Gen.mat(Color(0.05, 0.05, 0.05), 0.5), Vector3(0, 0.35, -0.01))
 		"cartucce":
 			var bx := BoxMesh.new()
 			bx.size = Vector3(0.2, 0.1, 0.14)
@@ -754,6 +778,10 @@ func new_game(data = null) -> void:
 	shells = 0
 	claw_mode = 1
 	vm.set_mode(1)
+	magic_on = false
+	has_ace = false
+	trick = 0
+	vm.set_cards(false)
 	kills = 0
 	play_time = float(data["time"]) if data != null else 0.0
 	_reset_timers()
@@ -787,6 +815,11 @@ func start_zone(id: String, from_cut: bool, data = null) -> void:
 		kills = int(data["kills"])
 		play_time = float(data["time"])
 		finale = int(data.get("finale", 0))
+		var mg: Dictionary = data.get("magic", {})
+		magic_on = bool(mg.get("on", false))
+		trick = int(mg.get("trick", 0))
+		has_ace = bool(mg.get("ace", false))
+		vm.set_cards(magic_on)
 		var cl: Dictionary = data.get("claw", {})
 		claw_unlocked = []
 		for u in cl.get("unlocked", [1]):
@@ -807,6 +840,8 @@ func start_zone(id: String, from_cut: bool, data = null) -> void:
 		molotovs = 0
 	_reset_timers()
 	set_claw_mode(claw_mode, true)
+	if id == "sabaudia" and not magic_on:
+		_unlock_magic()   # provvisorio: nella storia la insegna il Prestigiatore al Superstore (INT-02)
 	phase = "play"
 	ui.hide_menu()
 	ui.show_title(false)
@@ -927,6 +962,10 @@ func main_menu() -> void:
 func _skip_prologue() -> void:
 	done = []
 	keys_held = []
+	magic_on = false
+	has_ace = false
+	trick = 0
+	vm.set_cards(false)
 	claw_unlocked = [1]
 	claw_mode = 1
 	shells = 0
@@ -973,7 +1012,7 @@ func _snapshot() -> Dictionary:
 		var p: Vector3 = z["body"].global_position
 		zs.append({"k": z["kind"], "hp": z["hp"], "x": snappedf(p.x, 0.01), "z": snappedf(p.z, 0.01), "dead": z["dead"], "h": z.get("horde", false)})
 	var pp := player.global_position
-	return {"v": 2, "zone": zone, "phase": resume_to if phase == "paused" else phase, "pos": [pp.x, pp.y, pp.z], "yaw": yaw, "pitch": pitch, "hp": hp, "energy": energy, "kills": kills, "time": play_time, "zombies": zs, "taken": taken, "finale": finale, "done": done, "keys": keys_held, "molo": [bottles, fuel, molotovs], "claw": {"mode": claw_mode, "unlocked": claw_unlocked, "shells": shells}, "saved_at": Time.get_unix_time_from_system()}
+	return {"v": 2, "zone": zone, "phase": resume_to if phase == "paused" else phase, "pos": [pp.x, pp.y, pp.z], "yaw": yaw, "pitch": pitch, "hp": hp, "energy": energy, "kills": kills, "time": play_time, "zombies": zs, "taken": taken, "finale": finale, "done": done, "keys": keys_held, "molo": [bottles, fuel, molotovs], "claw": {"mode": claw_mode, "unlocked": claw_unlocked, "shells": shells}, "magic": {"on": magic_on, "trick": trick, "ace": has_ace}, "saved_at": Time.get_unix_time_from_system()}
 
 
 func save_game(manual: bool) -> void:
@@ -1095,6 +1134,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				punch()
 		elif mb.button_index == MOUSE_BUTTON_RIGHT:
 			punch()
+	elif event is InputEventKey and not event.pressed and (event as InputEventKey).physical_keycode == KEY_Q and phase == "play" and magic_on:
+		cast_trick()   # Q: si tiene premuto per mirare, al rilascio parte il trucco
 	elif event is InputEventKey and event.pressed and not event.echo:
 		var k: int = (event as InputEventKey).physical_keycode
 		if k == KEY_ESCAPE and phase != "read":
@@ -1111,6 +1152,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			_close_note()
 		elif (k == KEY_1 or k == KEY_2 or k == KEY_3) and phase == "play":
 			set_claw_mode(k - KEY_0)
+		elif k == KEY_R and phase == "play" and magic_on:
+			trick = (trick + 1) % (4 if has_ace else 3)
+			sfx.play("cards", -8.0, 1.3)
+			ui.toast("Trucco: " + TRICKS[trick][0])
 		elif k == KEY_C and phase == "play":
 			craft_molotov()
 		elif k == KEY_G and phase == "play":
@@ -1204,6 +1249,8 @@ func _damage(z: Dictionary, dmg: float, head: bool) -> void:
 		# pelle dura: la testa resta il punto debole, ma serve più di un caricatore.
 		# Mattew in fiamme perde la melma e prende il danno pieno.
 		dmg *= 1.0 if z["kind"] == "signora" and z.get("burn_t", 0.0) > 0.0 else 0.6
+	if z.get("marked_t", 0.0) > 0.0:
+		dmg *= 1.5   # la carta scelta
 	z["hp"] -= dmg
 	z["hurt_t"] = 0.35
 	z["state"] = "chase"
@@ -1560,6 +1607,7 @@ func _update_play(dt: float) -> void:
 		fire()
 	_update_molotov(dt)
 	_update_claw(dt)
+	_update_magic(dt)
 	autosave_t -= dt
 	if autosave_t <= 0.0:
 		autosave_t = 60.0
@@ -1608,7 +1656,7 @@ func _update_play(dt: float) -> void:
 		if z["boss"] and z["state"] == "chase" and _boss_special(z, to_p, dist, dt):
 			vel = body.velocity
 		elif z["hurt_t"] > 0.0 and not z["boss"]:
-			vel = body.velocity * 0.85
+			vel = body.velocity * maxf(0.0, 1.0 - dt * 4.0)   # lo slancio dei colpi si smorza in ~1/4 di secondo
 		elif z["state"] == "chase":
 			var atk_running: bool = z["atk_t"] < 0.7
 			if dist < float(t["reach"]) and z["cd"] <= 0.0 and not atk_running:
@@ -1625,7 +1673,7 @@ func _update_play(dt: float) -> void:
 				z["side_t"] -= dt
 				if z["side_t"] > 0.0:
 					dir = dir.rotated(Vector3.UP, 1.2 * z["side_dir"])
-				var sp: float = t["speed"] * (0.75 + 0.25 * sin(anim * 1.3 + z["idx"]))
+				var sp: float = t["speed"] * (0.75 + 0.25 * sin(anim * 1.3 + z["idx"])) * (0.6 if z.get("marked_t", 0.0) > 0.0 else 1.0)
 				if not run and randf() < dt * 0.25:
 					sp *= 2.2
 				vel = dir * sp if dist > 1.05 else Vector3.ZERO
@@ -1679,6 +1727,9 @@ func _update_play(dt: float) -> void:
 					else:
 						hp = minf(100.0, hp + 20.0)
 						ui.toast("Finocchietto selvatico: +20 salute")
+				"asso":
+					has_ace = true
+					ui.toast("L'Asso di Picche: nuovo trucco, Il mazzo che vola (R per sceglierlo)")
 				"cartucce":
 					shells = mini(24, shells + 4)
 					ui.toast("Cartucce d'argento: +4" + ("" if 2 in claw_unlocked else " (per la doppietta)"))
@@ -1932,6 +1983,11 @@ func _update_visuals(dt: float) -> void:
 	if vm.twitching():
 		sfx.play("click", -14.0)
 	ui.set_status(hp)
+	ui.magic_l.visible = magic_on and phase == "play"
+	ui.magic_bar.visible = magic_on and phase == "play"
+	if magic_on:
+		ui.magic_l.text = "%s   [Q]" % TRICKS[trick][0]
+		ui.magic_bar.value = focus
 	ui.ammo_title.text = CLAW_NAMES[claw_mode]
 	match claw_mode:
 		2: ui.ammo_l.text = "%d · %d" % [in_barrel if reload_t <= 0.0 else 0, shells]
@@ -2852,3 +2908,139 @@ func _end_beach() -> void:
 	ui.area("Papyrus", "La maledizione di Uekenbahr")
 	ui.caption("Il campo di cocomeri tra Bella Farnia e Colle Piuccio. Il mare è sparito. La chela no.")
 	get_tree().create_timer(6.0).timeout.connect(func(): if phase == "intro" and not beach_on: ui.caption(""))
+
+
+# ================================================================== magia delle carte (storia.md SYS-MAGIC-01)
+
+func _unlock_magic() -> void:
+	magic_on = true
+	focus = 100.0
+	vm.set_cards(true)
+	sfx.play("cards", -4.0)
+	ui.toast("Nella tasca della giacca, un mazzo di carte. Q per un trucco, R per cambiarlo")
+
+
+## Il nemico più vicino al mirino, entro distanza e cono (radianti), visibile.
+func _magic_target(rng: float, cone: float, bosses: bool) -> Dictionary:
+	var from := cam.global_position
+	var fwd := -cam.global_transform.basis.z
+	var best := {}
+	var best_a := cone
+	for z in zombies:
+		if z["dead"] or (z["boss"] and not bosses):
+			continue
+		var zp: Vector3 = (z["body"] as Node3D).global_position + Vector3(0, 1.0, 0)
+		var d := zp - from
+		if d.length() > rng:
+			continue
+		var a := fwd.angle_to(d)
+		if a < best_a and _ray(from, zp, L_WORLD).is_empty():
+			best_a = a
+			best = z
+	return best
+
+
+func cast_trick() -> void:
+	var cost: float = TRICKS[trick][1]
+	if focus < cost:
+		sfx.play("snap", -6.0, 1.5)
+		ui.toast("Serve più concentrazione")
+		return
+	var from := cam.global_position
+	var fwd := -cam.global_transform.basis.z
+	var hand := from + fwd * 0.8 - cam.global_transform.basis.x * 0.3 - cam.global_transform.basis.y * 0.2
+	var done_any := false
+	match trick:
+		0:   # la carta scelta: segna un nemico (anche un boss)
+			var z := _magic_target(30.0, 0.25, true)
+			if not z.is_empty():
+				z["marked_t"] = 8.0
+				_mark_card(z)
+				done_any = true
+		1:   # spinta: cono davanti, i comuni volano via
+			for z in zombies:
+				if z["dead"] or z["boss"]:
+					continue
+				var d: Vector3 = (z["body"] as Node3D).global_position - player.global_position
+				d.y = 0
+				if d.length() < 10.0 and fwd.angle_to(d) < 0.65:
+					_damage(z, 10.0, false)   # prima il danno: _damage reimposta hurt_t
+					z["body"].velocity = d.normalized() * 18.0
+					z["hurt_t"] = 0.9
+					done_any = true
+			shake = maxf(shake, 0.35)
+		2:   # presa: uno zombie scagliato lontano
+			var z := _magic_target(18.0, 0.3, false)
+			if not z.is_empty():
+				var dir := fwd
+				dir.y = 0
+				_damage(z, 40.0, false)
+				z["body"].velocity = dir.normalized() * 16.0
+				z["hurt_t"] = 1.1
+				z["thrown_t"] = 0.6
+				done_any = true
+		3:   # il mazzo che vola: stordisce tutti i comuni vicini
+			for z in zombies:
+				if z["dead"] or z["boss"]:
+					continue
+				if (z["body"] as Node3D).global_position.distance_to(player.global_position) < 7.0:
+					_damage(z, 8.0, false)
+					z["hurt_t"] = 3.0
+					done_any = true
+			for k in 3:
+				_burst(player.global_position + Vector3(0, 1.2, 0), 30, [Color(0.95, 0.95, 0.9), Color(0.6, 0.08, 0.08), Color(0.95, 0.95, 0.9)][k], 7.0, 0.5, 1.2, 1)
+	if not done_any and trick != 1:
+		ui.toast("Nessun bersaglio per " + String(TRICKS[trick][0]).to_lower())
+		return
+	focus -= cost
+	punch_t = 0.0   # gesto della mano sinistra
+	sfx.play("cards", -2.0, randf_range(0.9, 1.1))
+	_burst(hand, 16, Color(0.95, 0.95, 0.9), 3.0, 1.0, 0.5, 1)
+	_burst(hand, 8, Color(0.6, 0.08, 0.08), 3.0, 1.0, 0.5, 1)
+
+
+func _mark_card(z: Dictionary) -> void:
+	for mk in marks:
+		if mk["z"] == z:
+			return
+	var n := MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2(0.28, 0.4)
+	n.mesh = q
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	m.albedo_color = Color(0.95, 0.9, 0.85)
+	m.emission_enabled = true
+	m.emission = Color(0.9, 0.2, 0.2)
+	m.emission_energy_multiplier = 0.4
+	n.material_override = m
+	add_child(n)
+	marks.append({"z": z, "node": n})
+
+
+func _update_magic(dt: float) -> void:
+	if not magic_on:
+		return
+	var still := Vector2(player.velocity.x, player.velocity.z).length() < 0.5
+	focus = minf(100.0, focus + dt * (12.0 if still else 6.0))
+	for z in zombies:
+		if z.get("marked_t", 0.0) > 0.0:
+			z["marked_t"] -= dt
+		if z.get("thrown_t", 0.0) > 0.0:
+			z["thrown_t"] -= dt
+			if z["thrown_t"] <= 0.0:
+				# atterra: travolge chi c'è vicino
+				for q in zombies:
+					if q != z and not q["dead"] and not q["boss"] and (q["body"] as Node3D).global_position.distance_to((z["body"] as Node3D).global_position) < 2.2:
+						_damage(q, 20.0, false)
+						q["hurt_t"] = 0.6
+	for mk in marks:
+		var z: Dictionary = mk["z"]
+		var n: Node3D = mk["node"]
+		if z["dead"] or z.get("marked_t", 0.0) <= 0.0:
+			n.queue_free()
+			mk["gone"] = true
+			continue
+		n.global_position = (z["body"] as Node3D).global_position + Vector3(0, 2.3 * float(z["scale"]) + sin(anim * 3.0) * 0.06, 0)
+	marks = marks.filter(func(mk): return not mk.get("gone", false))

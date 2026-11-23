@@ -254,6 +254,11 @@ func _build() -> void:
 	_noise(b, 0.9, 0.9, 1800.0, 60.0)
 	_tone(b, "sine", 80.0, 30.0, 0.7, 0.6)
 	streams["explode"] = _wav(b)
+	b = _buf(0.5)   # mazzo di carte che frulla
+	for k in 14:
+		_noise(b, 0.012, 0.5, 9000.0, 2500.0, k * 0.03)
+	_tone(b, "sine", 900.0, 1600.0, 0.25, 0.06, 0.2)
+	streams["cards"] = _wav(b)
 	b = _buf(0.7)   # bottiglia che si rompe + vampata
 	_noise(b, 0.12, 0.6, 12000.0, 4000.0)
 	_tone(b, "sine", 2400.0, 1800.0, 0.08, 0.12, 0.01)

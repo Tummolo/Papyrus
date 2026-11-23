@@ -462,3 +462,51 @@ func tick(dt: float, show_combat: bool) -> void:
 	fps_l.text = "%d FPS" % Engine.get_frames_per_second()
 	status_l.get_parent().visible = show_combat
 	ammo_l.get_parent().visible = show_combat
+
+
+# ------------------------------------------------------------------ schermata del logo (avvio, morte, caricamento)
+var logo_layer: CanvasLayer = null
+var logo_box: Control
+var logo_sub: Label
+
+
+func _build_logo() -> void:
+	logo_layer = CanvasLayer.new()
+	logo_layer.layer = 20   # sopra tutto, cinematica e menu compresi
+	add_child(logo_layer)
+	logo_box = ColorRect.new()
+	(logo_box as ColorRect).color = Color.BLACK
+	logo_box.set_anchors_preset(Control.PRESET_FULL_RECT)
+	logo_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	logo_layer.add_child(logo_box)
+	var img := TextureRect.new()
+	img.texture = load("res://assets/ui/logo.png")
+	img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	img.anchor_left = 0.08
+	img.anchor_right = 0.92
+	img.anchor_top = 0.18
+	img.anchor_bottom = 0.7
+	img.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	logo_box.add_child(img)
+	logo_sub = _label(logo_box, "", 52, Color(0.75, 0.08, 0.06), f_title)
+	logo_sub.anchor_left = 0.0
+	logo_sub.anchor_right = 1.0
+	logo_sub.anchor_top = 0.74
+	logo_sub.anchor_bottom = 0.84
+	logo_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	logo_box.visible = false
+
+
+## Mostra il logo con una scritta sotto ("SEI MORTO", "Caricamento…"); off sfuma via.
+func logo(on: bool, text: String = "") -> void:
+	if logo_layer == null:
+		_build_logo()
+	if on:
+		logo_sub.text = text
+		logo_box.modulate.a = 1.0
+		logo_box.visible = true
+	elif logo_box.visible:
+		var tw := create_tween()
+		tw.tween_property(logo_box, "modulate:a", 0.0, 0.6)
+		tw.tween_callback(func(): logo_box.visible = false)

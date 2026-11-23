@@ -991,6 +991,7 @@ Legenda: ✅ fatto e provato · 🟡 parziale o da adattare · ❌ da fare.
     - Le colonne stanno su un livello di collisione a parte (16): fermano chi cammina, ma non le bolle né la mira.
     - La seconda fase di Lino è più regolare: si cura solo a un rintocco su due, di 40 invece che di 60, e il risucchio fa 6 di danno invece di 10.
   - **Prove:** boss di Sabaudia 3 su 3, con il bot a 40–46 di salute; finale e zona OK.
+- **23/11, logo:** il logo dell'autore (`media/originali/logo_papyrus.png`, nel gioco `assets/ui/logo.png`) compare all'avvio (schermata di Godot), alla morte (con «SEI MORTO» per circa 2,5 s prima del menu) e durante i caricamenti (cambio di livello, Continua, Nuova partita, Ricomincia). Prove morte, uscita, salvataggio e avvio OK. Changelog in `CHANGELOG.md`.
 - **Non ancora provato dal bot:** una partita intera dall'inizio alla fine; la strada con la chiave fino al boss di Colle Piuccio.
 
 ## 26. Archivio del primo prototipo [PROTOTIPO]

@@ -1,0 +1,68 @@
+# Changelog di Papyrus
+
+Le voci più recenti sono in alto. Il dettaglio tecnico e il registro delle prove sono in `storia.md` (Parte III).
+
+## 23/11/2026
+
+### Presentazione
+- **Logo ufficiale** (`media/originali/logo_papyrus.png`): schermata d'avvio, schermata di morte con «SEI MORTO» e schermata di caricamento tra i livelli, a Continua e a Nuova partita.
+- **Cinematica d'apertura** stile trailer, circa 30 s: sorvolo di Sabaudia, Bella Farnia, Colle Piuccio, Bosco del Circeo e Conad di notte, con titoli, musica sinistra, urla e ululati. Poi la spiaggia col papiro e il titolo. Un tasto la salta.
+- **Splash della spiaggia:** alba sul Circeo, il papiro che si accende, il titolo.
+- **Interfaccia proporzionata allo schermo:** a schermo intero le scritte si leggono.
+- **Barra della vita** senza scritte; sezione **Comandi** nella pausa (Esc), con la spiegazione e tutti i tasti.
+
+### Storia e livelli
+- **Ordine del viaggio:** Bella Farnia → Conad Superstore → Colle Piuccio → Conad di notte → **Bosco del Circeo** → Sabaudia.
+- **Prologo:** falso risveglio sulla spiaggia del Circeo con la chela, relitto da distruggere, frattura verso il campo di cocomeri.
+- **Filmato del lago:** Aniele non perde mai la chela. Il gambero lo colpisce, lui lo decapita, e la chela del gambero si scioglie nella luce verde rafforzando la sua.
+- **Conad Superstore:** supermercato visitabile (corsie, gastronomia, casse, magazzino, neon) con i Ricordi e le sfide a tempo.
+  - la tiella per la Sora Ida: +10 salute massima;
+  - le Peroni per Rocco: la chela spara più in fretta;
+  - il carrello per il Prestigiatore, di notte: insegna la magia, e con l'oro dà l'Asso.
+- **Bosco del Circeo:** sentieri veri, lecci, pini e boscaglia, nebbia verdastra; lupi mannari, daini demoniaci e sasquatch.
+- **Sabaudia:**
+  - Piazza del Comune lastricata in travertino;
+  - Torre Civica con loggia campanaria, campana e quattro orologi;
+  - portici a colonne sugli edifici della piazza.
+- **Freccia dell'obiettivo** che segue le strade.
+
+### Boss
+- **Nomi definitivi:** Maze il Soverchiatore, Mattew l'Immondo, Lino il Divoratore di Mondi.
+- **Maze:** carica annunciata e colpo a terra.
+- **Mattew:** sparisce e riappare alle spalle, lascia pozze di melma da cui escono striscianti, le mosche spengono la torcia, il fuoco lo rende vulnerabile.
+- **Lino:** rintocco che ferisce; sotto metà vita risucchia Aniele e divora i morti per curarsi.
+- **Difficoltà resa costante** per tutti e tre: il bot li batte sempre con circa 40–60 di salute.
+
+### Armi e abilità
+- **Chela a tre forme** (rotella o 1/2/3), che resta sempre una chela:
+  - bolle di cavitazione;
+  - doppietta "ammazza-lupi-mannari", sbloccata da Maze;
+  - lanciafiamme, sbloccato da Mattew.
+- **Supercarica (R):** si carica con i nemici abbattuti e con le conchiglie. Aniele si pianta una siringa nella chela, parte l'audio «scharger» e la bomba di cavitazione abbatte tutto intorno e toglie un terzo della vita ai boss.
+- **Magia delle carte:** Z per prendere le carte, clic per il trucco, rotella per cambiarlo. I trucchi sono la carta scelta, la spinta, la presa e il mazzo che vola; le carte orbitano intorno alla mano.
+- **V, bottiglia di Peroni rotta:** colpo corpo a corpo.
+- **U, urlo del diavolo:** stordisce bestie e morti vicini.
+- **Molotov:** C per crearla, G per lanciarla; il fuoco si propaga.
+- **Salto** con la barra spaziatrice.
+
+### Grafica (Blender + MPFB, senza perdere FPS)
+- **Chela, doppietta e lanciafiamme** modellate in Blender con texture cotte (placche, crepe, ruggine). Le dita della chela non si incrociano più.
+- **Mano sinistra** realistica da MPFB, con le ossa delle dita e le texture.
+- **Zombie, boss e bestie** con corpi umani veri da MPFB, vestiti veri (pacchetti CC0 di MakeHuman), volti mostruosi e texture.
+- **Effetti:** fuoco, vampata della doppietta, spruzzo delle bolle, onda della bomba.
+
+### Audio
+- Suoni sintetizzati propri per ogni forma della chela, per il bosco, per l'urlo, per la siringa e per la bomba.
+- Suoni d'ambiente dell'autore (`forest1-2`, `animal1-5`) a caso in tutti i livelli; nel bosco `forest1` parte 5 s dopo l'arrivo.
+
+### Strumenti
+- **Repository GitHub** con `Avvia Papyrus` (scarica gli aggiornamenti, e Godot se manca) e `Invia modifiche`, per Mac e Windows.
+- **Prove automatiche:** 24 prove con esito OK/FALLITO, a schermo intero o in finestra (`godot/tools/prova_tutto.sh`); il bot gioca con tastiera e mouse simulati.
+- **Script Blender** in `godot/tools/blender/` per rigenerare tutti i modelli.
+- **Media** in `media/originali/` (file dell'autore) e `godot/audio/` (versioni per il gioco).
+
+## 22/11/2026
+- Playtest automatico, protezioni del Mac, incontri lungo i percorsi, boss ribilanciati, il Campanaro rifatto, barra della vita, salvataggi delle prove separati.
+
+## 21/11/2026
+- Prima versione Godot: tre zone reali da OpenStreetMap, zombie, case e ville visitabili, boss, voce di Mauro, mappa nella pausa.

@@ -929,7 +929,7 @@ func next_zone() -> void:
 		return
 	flash_f = 1.0
 	sfx.play("click")
-	start_zone(nxt, false)
+	_loading(func(): start_zone(nxt, false))
 
 
 func _capture(on: bool) -> void:
@@ -954,14 +954,16 @@ func resume() -> void:
 
 func lose() -> void:
 	phase = "dead"
+	ui.logo(true, "SEI MORTO")
+	get_tree().create_timer(2.6).timeout.connect(func(): if phase == "dead": ui.logo(false))
 	_capture(false)
 	sfx.set_radio(0.0)
 	sfx.set_heart(0.0)
 	sfx.play_mauro()
 	var btns := []
 	if not save_cache.is_empty():
-		btns.append(["Carica il salvataggio", true, continue_game])
-	btns.append(["Ricomincia la zona", btns.is_empty(), _restart_zone])
+		btns.append(["Carica il salvataggio", true, func(): _loading(continue_game)])
+	btns.append(["Ricomincia la zona", btns.is_empty(), func(): _loading(_restart_zone)])
 	btns.append(["Menu principale", false, main_menu])
 	ui.show_menu({"eyebrow": "Agro Pontino · rapporto", "title": "Sei morto", "text": "I morti di %s ti hanno trascinato nella nebbia. Ne hai abbattuti %d." % [String(World.ZONES[zone]["name"]), kills], "info": _describe_save(save_cache), "buttons": btns})
 
@@ -1019,9 +1021,9 @@ func main_menu() -> void:
 	ui.caption("")
 	var btns := []
 	if not save_cache.is_empty():
-		btns.append(["Continua", true, continue_game])
-	btns.append(["Nuova partita", save_cache.is_empty(), func(): _confirm_new(false) if not save_cache.is_empty() else new_game()])
-	btns.append(["Salta il prologo", false, func(): _confirm_new(true) if not save_cache.is_empty() else _skip_prologue()])
+		btns.append(["Continua", true, func(): _loading(continue_game)])
+	btns.append(["Nuova partita", save_cache.is_empty(), func(): _confirm_new(false) if not save_cache.is_empty() else _loading(new_game)])
+	btns.append(["Salta il prologo", false, func(): _confirm_new(true) if not save_cache.is_empty() else _loading(_skip_prologue)])
 	btns.append(["Qualità: " + Q_NAMES[quality], false, func(): _cycle_quality(); main_menu()])
 	btns.append(["Esci", false, func(): get_tree().quit()])
 	ui.show_menu({"eyebrow": "Sabaudia · Agro Pontino · tra Bella Farnia e Colle Piuccio", "title": "Papyrus", "text": "All'alba Aniele si sveglia in un campo di cocomeri. Non ricorda come ci è arrivato. La nebbia copre tutto, e nella nebbia qualcosa si muove.", "keys": true, "info": _describe_save(save_cache), "note": "La partita si salva da sola ogni minuto, a ogni cambio di zona e in pausa. Mappe reali © OpenStreetMap.", "buttons": btns})
@@ -1051,7 +1053,7 @@ func _skip_prologue() -> void:
 
 
 func _confirm_new(skip: bool) -> void:
-	ui.show_menu({"eyebrow": "Nuova partita", "title": "Ricominciare?", "text": "La partita salvata resta finché non salvi di nuovo. Il primo salvataggio della nuova partita la sostituisce.", "buttons": [["Sì, ricomincia", true, func(): _skip_prologue() if skip else new_game()], ["Annulla", false, main_menu]]})
+	ui.show_menu({"eyebrow": "Nuova partita", "title": "Ricominciare?", "text": "La partita salvata resta finché non salvi di nuovo. Il primo salvataggio della nuova partita la sostituisce.", "buttons": [["Sì, ricomincia", true, func(): _loading(_skip_prologue if skip else new_game)], ["Annulla", false, main_menu]]})
 
 
 func _pause_menu() -> void:
@@ -3351,3 +3353,12 @@ func devil_scream() -> void:
 		z["body"].velocity = d.normalized() * 5.0
 	if n > 0:
 		ui.toast("L'urlo del diavolo: %d storditi" % n)
+
+
+## Logo durante i caricamenti: si mostra, si aspettano due fotogrammi (così compare davvero), si carica, sfuma.
+func _loading(f: Callable) -> void:
+	ui.logo(true, "Caricamento…")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	f.call()
+	ui.logo(false)

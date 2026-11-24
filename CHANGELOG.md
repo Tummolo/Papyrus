@@ -2,6 +2,16 @@
 
 Le voci più recenti sono in alto. Il dettaglio tecnico e il registro delle prove sono in `storia.md` (Parte III).
 
+## 24/11/2026
+- **Quarta forma della chela: il cecchino** (tasto 4 o rotella). Si impara raccogliendo il fucile del guardiaparco nel Bosco del Circeo (o a Sabaudia, se nel bosco non lo si è preso).
+  - Canna lunga con freno di bocca, cannocchiale e bipiede, modellati in Blender (`cecchino.glb`).
+  - **Otturatore a leva animato a ogni colpo:** si alza, va indietro, sputa il bossolo, torna avanti e giù, con i suoi clac e il tintinnio del bossolo.
+  - **Mirino col destro tenuto:** zoom a 18°, mouse più lento, cannocchiale con reticolo.
+  - Colpo fino a 160 m: un colpo in testa abbatte un morto, sui boss fa meno.
+  - Proiettili: 10 col fucile, scatole da 5 nel bosco e a Sabaudia, massimo 30; si salvano.
+  - Nuova prova automatica `cecchino`.
+- **Schermata d'avvio centrata:** il logo è in un'immagine 16:9 adattata allo schermo, senza spostarsi sui Mac Retina.
+
 ## 23/11/2026
 
 ### Presentazione

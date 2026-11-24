@@ -321,6 +321,24 @@ func _build() -> void:
 	for k in 30:
 		_noise(b, 0.03, rng.randf_range(0.15, 0.35), 3500.0, 800.0, rng.randf() * 1.95)
 	streams["flame"] = _wav(b, true)
+	b = _buf(1.8)    # cecchino: schiocco secco e supersonico, poi l'eco che rotola lontano
+	_noise(b, 0.03, 1.0, 12000.0, 1500.0)
+	_tone(b, "sine", 140.0, 40.0, 0.35, 0.8)
+	_noise(b, 0.25, 0.6, 3000.0, 150.0, 0.01)
+	_noise(b, 1.4, 0.22, 700.0, 60.0, 0.25, 0.1)
+	_noise(b, 0.6, 0.1, 1200.0, 100.0, 0.9, 0.05)
+	streams["sniper"] = _wav(b)
+	b = _buf(0.22)   # otturatore: clac metallico doppio
+	_noise(b, 0.025, 0.8, 7000.0, 1800.0)
+	_tone(b, "square", 900.0, 600.0, 0.02, 0.12)
+	_noise(b, 0.04, 0.6, 5000.0, 1200.0, 0.08)
+	_tone(b, "square", 700.0, 420.0, 0.03, 0.1, 0.08)
+	streams["bolt"] = _wav(b)
+	b = _buf(0.7)    # bossolo d'ottone che rimbalza a terra
+	for k in 4:
+		_tone(b, "sine", 3200.0 - k * 200.0, 3000.0 - k * 200.0, 0.06, 0.25 / (k + 1), 0.12 + k * 0.11 - k * k * 0.01)
+		_noise(b, 0.01, 0.2 / (k + 1), 9000.0, 3000.0, 0.12 + k * 0.11 - k * k * 0.01)
+	streams["casing"] = _wav(b)
 	b = _buf(0.45)   # la chela cambia forma: scricchiolio di guscio
 	for k in 6:
 		_noise(b, 0.02, 0.6, 6000.0, 1500.0, k * 0.05 + rng.randf() * 0.02)

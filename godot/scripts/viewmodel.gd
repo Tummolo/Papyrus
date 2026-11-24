@@ -501,6 +501,17 @@ func animate(dt: float, s: Dictionary) -> void:
 		0.92 + sprint * 0.2 + insE * 0.7 + cos(bob_t) * 0.03 * mv,
 		-0.08 + sin(bob_t) * 0.05 * mv + insE * 0.8)
 	var fire_t: float = s["fire_t"]
+	# cecchino: durante il ciclo dell'otturatore la chela si inclina per mostrare la leva; col mirino sale al centro
+	var bolt_t: float = s.get("bolt_t", 9.0)
+	bolt_anim(bolt_t)
+	if bolt_t < 0.85:
+		var cant := sin(clampf((bolt_t - 0.1) / 0.75, 0.0, 1.0) * PI)
+		tr += Vector3(-0.1, -0.25, 0.35) * cant
+		tp += Vector3(-0.04, 0.03, 0.02) * cant
+	var aim: float = s.get("scope", 0.0)
+	if aim > 0.0:
+		tp = tp.lerp(Vector3(0.0, -0.3, -0.35), aim)
+		tr = tr.lerp(Vector3(0.0, 0.0, 0.0), aim)
 	if s.get("kick", false):
 		sp_v.z += 1.4
 		sp_rv.x += 9.0
@@ -568,21 +579,22 @@ func set_mode(m: int) -> void:
 	if extras.is_empty():
 		_build_extras()
 	for shell in claw.get("shells", [claw["shell"]]):
-		shell.albedo_color = [Color(1, 1, 1), Color(0.42, 0.32, 0.3), Color(0.3, 0.26, 0.24)][m - 1]
+		shell.albedo_color = [Color(1, 1, 1), Color(0.42, 0.32, 0.3), Color(0.3, 0.26, 0.24), Color(0.36, 0.38, 0.34)][m - 1]
 		shell.emission_enabled = m == 3
 		shell.emission = Color(0.5, 0.12, 0.02)
 		shell.emission_energy_multiplier = 0.35
-	var glow: Color = [Color(0.6, 1.0, 1.0), Color(1.0, 0.35, 0.3), Color(1.0, 0.55, 0.15)][m - 1]
+	var glow: Color = [Color(0.6, 1.0, 1.0), Color(1.0, 0.35, 0.3), Color(1.0, 0.55, 0.15), Color(0.75, 0.95, 0.5)][m - 1]
 	var core_mat: StandardMaterial3D = (claw["core"] as MeshInstance3D).material_override
 	core_mat.albedo_color = glow
 	core_mat.emission = glow
 	(claw["halo_mat"] as StandardMaterial3D).albedo_color = Color(glow.r * 0.5, glow.g * 0.5, glow.b * 0.5, 0.25)
 	(claw["light"] as OmniLight3D).light_color = glow
-	var vc: Color = [Color(0.35, 0.85, 0.2), Color(0.85, 0.12, 0.08), Color(1.0, 0.45, 0.08)][m - 1]
+	var vc: Color = [Color(0.35, 0.85, 0.2), Color(0.85, 0.12, 0.08), Color(1.0, 0.45, 0.08), Color(0.55, 0.75, 0.2)][m - 1]
 	vein_mat.emission = vc
 	vein_mat.albedo_color = vein_mat.emission
 	extras["gun"].visible = m == 2
 	extras["flame"].visible = m == 3
+	extras["sniper"].visible = m == 4
 
 
 func _build_extras() -> void:
@@ -610,6 +622,7 @@ func _build_extras() -> void:
 		pilot_b.height = 0.02
 		_mi(flame_b, pilot_b, Gen.glow(Color(1.0, 0.5, 0.1), 4.0), Vector3(0, 0.03, -0.445))
 		extras["flame"] = flame_b
+		_build_sniper(_glb("cecchino"), metal)
 		return
 	# doppietta: due canne di guscio scuro lungo le pinze, borchie d'argento
 	var gun := Node3D.new()
@@ -652,6 +665,74 @@ func _build_extras() -> void:
 	pilot.height = 0.024
 	_mi(flame, pilot, Gen.glow(Color(1.0, 0.5, 0.1), 4.0), Vector3(0, -0.05, -0.4))
 	extras["flame"] = flame
+	_build_sniper(null, Gen.mat(Color(0.12, 0.12, 0.13), 0.4, 0.7))
+
+
+## Cecchino: modello Blender (canna, cannocchiale, castello) + otturatore a leva costruito qui, che si anima.
+func _build_sniper(mesh: Mesh, metal: Material) -> void:
+	var sn := Node3D.new()
+	sn.position = Vector3(-0.012, 0.03, 0.0)   # un filo più su e verso il centro: la canna si vede sopra le spine
+	claw["prop"].add_child(sn)
+	if mesh != null:
+		_mi(sn, mesh, metal)
+	else:   # senza Blender: canna e cannocchiale semplici
+		var barrel := CylinderMesh.new()
+		barrel.top_radius = 0.013
+		barrel.bottom_radius = 0.013
+		barrel.height = 0.62
+		_mi(sn, barrel, metal, Vector3(0, 0.12, -0.36), Vector3.ONE, Vector3(PI / 2, 0, 0))
+		var scope := CylinderMesh.new()
+		scope.top_radius = 0.018
+		scope.bottom_radius = 0.018
+		scope.height = 0.26
+		_mi(sn, scope, metal, Vector3(0, 0.182, -0.06), Vector3.ONE, Vector3(PI / 2, 0, 0))
+	# otturatore: perno dietro al castello, ruota per alzare la leva e scorre indietro
+	var steel := Gen.mat(Color(0.55, 0.55, 0.58), 0.25, 0.95)
+	var bolt := Node3D.new()
+	bolt.position = Vector3(0.0, 0.125, 0.06)
+	sn.add_child(bolt)
+	var body := CylinderMesh.new()
+	body.top_radius = 0.011
+	body.bottom_radius = 0.011
+	body.height = 0.07
+	body.radial_segments = 12
+	_mi(bolt, body, steel, Vector3(0, 0, 0.0), Vector3.ONE, Vector3(PI / 2, 0, 0))
+	var arm := CylinderMesh.new()
+	arm.top_radius = 0.004
+	arm.bottom_radius = 0.005
+	arm.height = 0.05
+	_mi(bolt, arm, steel, Vector3(0.026, -0.008, 0.02), Vector3.ONE, Vector3(0, 0, PI / 2 + 0.35))
+	var knob := SphereMesh.new()
+	knob.radius = 0.011
+	knob.height = 0.022
+	_mi(bolt, knob, Gen.mat(Color(0.08, 0.06, 0.05), 0.5, 0.3), Vector3(0.05, -0.017, 0.02))
+	sn.visible = false
+	extras["sniper"] = sn
+	extras["bolt"] = bolt
+
+
+## Ciclo dell'otturatore dopo il colpo (t = secondi dallo sparo): su, indietro (bossolo), avanti, giù.
+func bolt_anim(t: float) -> void:
+	if not extras.has("bolt"):
+		return
+	var b: Node3D = extras["bolt"]
+	var lift := 0.0
+	var back := 0.0
+	if t < 0.15:
+		pass
+	elif t < 0.3:
+		lift = (t - 0.15) / 0.15
+	elif t < 0.48:
+		lift = 1.0
+		back = (t - 0.3) / 0.18
+	elif t < 0.66:
+		lift = 1.0
+		back = 1.0 - (t - 0.48) / 0.18
+	elif t < 0.8:
+		lift = 1.0 - (t - 0.66) / 0.14
+	var e := func(x: float) -> float: return x * x * (3.0 - 2.0 * x)
+	b.rotation.z = e.call(clampf(lift, 0, 1)) * 1.25
+	b.position.z = 0.06 + e.call(clampf(back, 0, 1)) * 0.075
 
 
 # ------------------------------------------------------------------ magia delle carte: ventaglio nella sinistra

@@ -109,13 +109,17 @@ var torch_was_on := true
 var claw_mode := 1          # 1 bolle, 2 doppietta, 3 lanciafiamme (storia.md SYS-CLAW-03)
 var claw_unlocked := [1]
 var shells := 0             # cartucce d'argento della doppietta
+var bullets := 0            # proiettili del cecchino
+var bolt_t := 9.0           # secondi dall'ultimo colpo del cecchino (ciclo dell'otturatore)
+var scope_on := false       # destro tenuto premuto col cecchino
+var scope_a := 0.0          # 0..1 quanto è dentro il mirino
 var in_barrel := 2          # colpi in canna prima della ricarica
 var reload_t := 0.0
 var switch_t := 0.0         # la chela si riforma: niente colpi
 var flame_left := 0.0       # secondi di getto rimasti dalla tanica in uso
 var flame_tick := 0.0
 var flame_fx: CPUParticles3D = null
-const CLAW_NAMES := ["", "BOLLE DI CAVITAZIONE", "DOPPIETTA AMMAZZA-LUPI-MANNARI", "LANCIAFIAMME"]
+const CLAW_NAMES := ["", "BOLLE DI CAVITAZIONE", "DOPPIETTA AMMAZZA-LUPI-MANNARI", "LANCIAFIAMME", "CECCHINO"]
 var beach_on := false       # prologo 1.2: falso risveglio sulla spiaggia (storia.md NAR-02)
 var beach := {}
 var beach_t := -1.0         # >= 0: frattura in corso dopo il relitto
@@ -632,6 +636,18 @@ func _spawn_actors(data) -> void:
 		if apts.size() > 2:
 			var ap: Vector3 = apts[apts.size() / 2]
 			_make_pickup("asso", ap + Vector3(-3.0, 0, 2.5), 1200)
+	# il fucile del guardiaparco, nel Bosco del Circeo (a Sabaudia se nel bosco non l'hai preso): la chela impara il cecchino
+	if (zone == "circeo" or (zone == "sabaudia" and not (4 in claw_unlocked))) and not (1250 in taken):
+		var fpts := _path_points()
+		var fp: Vector3 = fpts[fpts.size() / 3] + Vector3(2.5, 0, -2.0) if fpts.size() > 0 else world.start_pos + Vector3(3.0, 0, -8.0)
+		_make_pickup("fucile", fp, 1250)
+	if zone == "circeo" or zone == "sabaudia":
+		var bpts := _path_points()
+		if bpts.size() < 3:
+			bpts = [world.start_pos + Vector3(-4.0, 0, -12.0), world.start_pos + Vector3(5.0, 0, -20.0), world.start_pos + Vector3(-3.0, 0, -28.0)]
+		for k in bpts.size():
+			if k % 3 == 2 and not ((1270 + k) in taken):
+				_make_pickup("proiettili", bpts[k] + Vector3(2.0, 0, 2.5), 1270 + k)
 	# scorta prima dello scontro: tre celle e un kit a ~25 m dal boss (o dalla Torre), sulla via d'arrivo
 	var arena: Vector3 = world.landmark_pos if zone == "sabaudia" else Vector3.INF
 	for z in zombies:
@@ -750,6 +766,28 @@ func _make_pickup(kind: String, pos: Vector3, idx: int) -> void:
 			spm.radius = 0.035
 			spm.height = 0.07
 			_mesh(n, spm, Gen.mat(Color(0.05, 0.05, 0.05), 0.5), Vector3(0, 0.35, -0.01))
+		"fucile":   # fucile a otturatore appoggiato a terra, canna lunga e cannocchiale
+			var gm := Gen.mat(Color(0.12, 0.12, 0.13), 0.35, 0.8)
+			var st := BoxMesh.new()
+			st.size = Vector3(0.06, 0.08, 0.5)
+			_mesh(n, st, Gen.mat(Color(0.35, 0.22, 0.12), 0.6), Vector3(0, 0.06, 0.25))
+			var br := BoxMesh.new()
+			br.size = Vector3(0.025, 0.025, 0.7)
+			_mesh(n, br, gm, Vector3(0, 0.09, -0.35))
+			var sc := BoxMesh.new()
+			sc.size = Vector3(0.04, 0.04, 0.28)
+			_mesh(n, sc, gm, Vector3(0, 0.15, 0.0))
+			_mesh(n, sm, Gen.glow(Color(0.7, 1.0, 0.5), 1.2), Vector3(0, 0.3, 0), Vector3.ONE * 0.12)
+		"proiettili":
+			var pb := BoxMesh.new()
+			pb.size = Vector3(0.16, 0.08, 0.1)
+			_mesh(n, pb, Gen.mat(Color(0.3, 0.35, 0.2), 0.6), Vector3(0, 0.04, 0))
+			var cart := CylinderMesh.new()
+			cart.top_radius = 0.006
+			cart.bottom_radius = 0.008
+			cart.height = 0.07
+			for k in 4:
+				_mesh(n, cart, Gen.mat(Color(0.85, 0.65, 0.25), 0.3, 0.9), Vector3(-0.05 + k * 0.033, 0.1, 0))
 		"cartucce":
 			var bx := BoxMesh.new()
 			bx.size = Vector3(0.2, 0.1, 0.14)
@@ -815,6 +853,7 @@ func new_game(data = null) -> void:
 	molotovs = 0
 	claw_unlocked = [1]
 	shells = 0
+	bullets = 0
 	claw_mode = 1
 	vm.set_mode(1)
 	magic_on = false
@@ -868,6 +907,7 @@ func start_zone(id: String, from_cut: bool, data = null) -> void:
 		for u in cl.get("unlocked", [1]):
 			claw_unlocked.append(int(u))
 		shells = int(cl.get("shells", 0))
+		bullets = int(cl.get("bullets", 0))
 		set_claw_mode(int(cl.get("mode", 1)), true)
 		var mo: Array = data.get("molo", [0, 0, 0])
 		bottles = int(mo[0])
@@ -941,6 +981,8 @@ func pause() -> void:
 		return
 	resume_to = phase
 	phase = "paused"
+	_scope_off()
+	vm.visible = true
 	_capture(false)
 	save_game(false)
 	_pause_menu()
@@ -954,6 +996,7 @@ func resume() -> void:
 
 func lose() -> void:
 	phase = "dead"
+	_scope_off()
 	ui.logo(true, "SEI MORTO")
 	get_tree().create_timer(2.6).timeout.connect(func(): if phase == "dead": ui.logo(false))
 	_capture(false)
@@ -1039,6 +1082,7 @@ func _skip_prologue() -> void:
 	claw_unlocked = [1]
 	claw_mode = 1
 	shells = 0
+	bullets = 0
 	bottles = 0
 	fuel = 0
 	molotovs = 0
@@ -1082,7 +1126,7 @@ func _snapshot() -> Dictionary:
 		var p: Vector3 = z["body"].global_position
 		zs.append({"k": z["kind"], "hp": z["hp"], "x": snappedf(p.x, 0.01), "z": snappedf(p.z, 0.01), "dead": z["dead"], "h": z.get("horde", false)})
 	var pp := player.global_position
-	return {"v": 2, "zone": zone, "phase": resume_to if phase == "paused" else phase, "pos": [pp.x, pp.y, pp.z], "yaw": yaw, "pitch": pitch, "hp": hp, "energy": energy, "kills": kills, "time": play_time, "zombies": zs, "taken": taken, "finale": finale, "done": done, "keys": keys_held, "molo": [bottles, fuel, molotovs], "claw": {"mode": claw_mode, "unlocked": claw_unlocked, "shells": shells}, "magic": {"on": magic_on, "trick": trick, "ace": has_ace}, "super": supercharge, "store": store.to_save(), "saved_at": Time.get_unix_time_from_system()}
+	return {"v": 2, "zone": zone, "phase": resume_to if phase == "paused" else phase, "pos": [pp.x, pp.y, pp.z], "yaw": yaw, "pitch": pitch, "hp": hp, "energy": energy, "kills": kills, "time": play_time, "zombies": zs, "taken": taken, "finale": finale, "done": done, "keys": keys_held, "molo": [bottles, fuel, molotovs], "claw": {"mode": claw_mode, "unlocked": claw_unlocked, "shells": shells, "bullets": bullets}, "magic": {"on": magic_on, "trick": trick, "ace": has_ace}, "super": supercharge, "store": store.to_save(), "saved_at": Time.get_unix_time_from_system()}
 
 
 func save_game(manual: bool) -> void:
@@ -1182,8 +1226,9 @@ func _input(event: InputEvent) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and (phase == "play" or phase == "intro") and shot_path == "":
 		var rel: Vector2 = event.relative
-		yaw -= rel.x * 0.0022
-		pitch = clampf(pitch - rel.y * 0.0022, -1.35, 1.35)
+		var sens := 0.0022 * lerpf(1.0, 0.3, scope_a)   # nel mirino la mira è più fine
+		yaw -= rel.x * sens
+		pitch = clampf(pitch - rel.y * sens, -1.35, 1.35)
 		sway.x = clampf(sway.x - rel.x * 0.00012, -0.03, 0.03)
 		sway.y = clampf(sway.y + rel.y * 0.00012, -0.03, 0.03)
 		mouse_vx += rel.x
@@ -1191,6 +1236,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		var mb := event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_LEFT and not mb.pressed:
 			mouse_l = false
+		if mb.button_index == MOUSE_BUTTON_RIGHT and not mb.pressed:
+			scope_on = false
 		if not mb.pressed:
 			return
 		if phase == "cut":
@@ -1211,7 +1258,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			else:
 				punch()
 		elif mb.button_index == MOUSE_BUTTON_RIGHT:
-			punch()
+			if claw_mode == 4 and has_claw and phase == "play" and not cards_out:
+				scope_on = true   # cecchino: il destro tenuto è il mirino
+				sfx.play("click", -10.0, 0.7)
+			else:
+				punch()
 	elif event is InputEventKey and event.pressed and not event.echo:
 		var k: int = (event as InputEventKey).physical_keycode
 		if k == KEY_ESCAPE and phase != "read":
@@ -1226,7 +1277,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_interact()
 		elif (k == KEY_E or k == KEY_ESCAPE) and phase == "read":
 			_close_note()
-		elif (k == KEY_1 or k == KEY_2 or k == KEY_3) and phase == "play":
+		elif (k == KEY_1 or k == KEY_2 or k == KEY_3 or k == KEY_4) and phase == "play":
 			set_claw_mode(k - KEY_0)
 		elif k == KEY_Z and phase == "play" and magic_on:
 			cards_out = not cards_out
@@ -1271,6 +1322,9 @@ func fire() -> void:
 		return   # il lanciafiamme spara tenendo premuto (_update_flame)
 	if claw_mode == 2:
 		_fire_shotgun()
+		return
+	if claw_mode == 4:
+		_fire_sniper()
 		return
 	fire_t = 0.0
 	if energy <= 0:
@@ -1837,6 +1891,11 @@ func _update_play(dt: float) -> void:
 				"asso":
 					has_ace = true
 					ui.toast("L'Asso di Picche: nuovo trucco, Il mazzo che vola (R per sceglierlo)")
+				"fucile":
+					_unlock_claw(4)
+				"proiettili":
+					bullets = mini(30, bullets + 5)
+					ui.toast("Proiettili: +5" + ("" if 4 in claw_unlocked else " (per il cecchino)"))
 				"cartucce":
 					shells = mini(24, shells + 4)
 					ui.toast("Cartucce d'argento: +4" + ("" if 2 in claw_unlocked else " (per la doppietta)"))
@@ -2088,7 +2147,7 @@ func _update_visuals(dt: float) -> void:
 			l.light_energy = 0.0
 	claw_light.light_energy = ((0.5 if energy > 0 else 0.1) + flash_f * 4.0) if has_claw and phase != "cut" else 0.0
 	vm.animate(dt, {"syr_t": super_t, "cards": cards_out, "cast_t": cast_t, "bottle_t": bottle_t, "anim": anim, "bob_t": bob_t, "move_amt": move_amt, "sway": sway, "sprint": sprint, "punch_t": punch_t, "fire_t": fire_t, "inspect_t": inspect_t,
-		"has_claw": has_claw, "claw_in": claw_in, "right_on": right_on, "energy": float(energy), "pick_glow": pick_glow, "mouse_vx": mouse_vx, "kick": kick,
+		"has_claw": has_claw, "claw_in": claw_in, "right_on": right_on, "energy": float(energy), "pick_glow": pick_glow, "mouse_vx": mouse_vx, "kick": kick, "bolt_t": bolt_t, "scope": scope_a,
 		"dim": 0.6 if phase == "cut" and cut_t > 1.4 else 1.0, "playing": phase == "play"})
 	kick = false
 	if vm.twitching():
@@ -2108,6 +2167,7 @@ func _update_visuals(dt: float) -> void:
 	match claw_mode:
 		2: ui.ammo_l.text = "%d · %d" % [in_barrel if reload_t <= 0.0 else 0, shells]
 		3: ui.ammo_l.text = "%d" % (fuel + (1 if flame_left > 0.0 else 0))
+		4: ui.ammo_l.text = str(bullets)
 		_: ui.ammo_l.text = str(energy)
 	ui.molo_l.text = ("MOLOTOV %d" % molotovs if molotovs > 0 else "") + ("   [G]" if molotovs > 0 else "") + ("\nbottiglie %d · benzina %d" % [bottles, fuel] if bottles + fuel > 0 else "")
 	ui.tick(dt, phase == "play")
@@ -2749,10 +2809,11 @@ func set_claw_mode(m: int, quiet: bool = false) -> void:
 	vm.set_mode(m)
 	if not quiet:
 		switch_t = 0.4
-		sfx.play("claw_switch", -4.0, [1.0, 0.8, 1.2][m - 1])
+		sfx.play("claw_switch", -4.0, [1.0, 0.8, 1.2, 0.65][m - 1])
 		kick = true
 	if flame_fx:
 		flame_fx.emitting = false
+	scope_on = false
 
 
 func _unlock_claw(m: int) -> void:
@@ -2763,10 +2824,109 @@ func _unlock_claw(m: int) -> void:
 	if m == 2:
 		shells = maxi(shells, 8)
 		ui.toast("La chela impara una forma nuova: la doppietta · premi 2")
+	elif m == 4:
+		bullets = maxi(bullets, 10)
+		ui.toast("La chela impara una forma nuova: il cecchino · premi 4, destro per il mirino")
 	else:
 		fuel = maxi(fuel, 2)
 		ui.toast("La chela impara una forma nuova: il lanciafiamme · premi 3")
 	set_claw_mode(m)
+
+
+## Cecchino (forma 4): colpo singolo a lunga gittata, poi l'otturatore va riarmato (bolt_t, animato nel viewmodel).
+func _fire_sniper() -> void:
+	if bolt_t < 0.9 or switch_t > 0.0:
+		return
+	fire_t = 0.0
+	if bullets <= 0:
+		fire_cd = 0.35
+		sfx.play("snap")
+		ui.toast("Proiettili finiti: cercali nel bosco, o cambia forma (1)")
+		return
+	bullets -= 1
+	mouse_l = false   # colpo singolo: si riarma, non va a raffica
+	bolt_t = 0.0
+	fire_cd = 0.95
+	flash_f = 1.0
+	kick = true
+	shake = maxf(shake, 0.2 if scope_a > 0.5 else 0.4)
+	sfx.play("sniper", 0.0, randf_range(0.95, 1.03))
+	var b := cam.global_transform.basis
+	var from := cam.global_position
+	var spread := 0.0 if scope_a > 0.8 else 0.03   # dal fianco è impreciso
+	var dir := (-b.z + b.x * randf_range(-spread, spread) + b.y * randf_range(-spread, spread)).normalized()
+	var mz := from - b.z * 1.1 + b.x * 0.2 - b.y * 0.08 if scope_a < 0.5 else from - b.z * 0.8 - b.y * 0.1
+	_burst(mz, 18, Color(1.6, 0.95, 0.45), 5.0, 2.0, 0.12, 1)
+	_burst(mz, 8, Color(0.4, 0.4, 0.4), 1.0, -0.5, 1.0, 1)
+	var end := from + dir * 160.0
+	var hit := _ray(from, end, L_WORLD | L_ZOMBIE)
+	if not hit.is_empty():
+		end = hit["position"]
+		var col: Object = hit["collider"]
+		if col.has_meta("z"):
+			var z: Dictionary = zombies[col.get_meta("z")]
+			var head: bool = z["kind"] != "strisciante" and end.y - z["body"].global_position.y > 1.45 * float(z["scale"])
+			var dmg := (400.0 if head else 150.0) if not z["boss"] else (150.0 if head else 70.0)
+			_damage(z, dmg, head)
+			_burst(end, 14, Color(0.5, 0.03, 0.02), 4.0, 9.0, 0.6, 1)
+			if not z["boss"] and not z["dead"]:
+				z["hurt_t"] = 0.6
+		else:
+			_burst(end + hit["normal"] * 0.05, 8, Color(0.6, 0.55, 0.5), 3.0, 8.0, 0.4, 1)
+	_tracer(mz, end)
+	last_sniper_hit = end
+
+
+var last_sniper_hit := Vector3.ZERO
+
+
+## Scia luminosa del proiettile, sparisce in un attimo.
+func _tracer(a: Vector3, b: Vector3) -> void:
+	var l := a.distance_to(b)
+	if l < 1.0:
+		return
+	var n := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.012, 0.012, l)
+	n.mesh = bm
+	n.material_override = Gen.glow(Color(1.0, 0.85, 0.5), 3.0)
+	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(n)
+	n.global_position = (a + b) * 0.5
+	n.look_at(b, Vector3.UP if absf((b - a).normalized().y) < 0.99 else Vector3.RIGHT)
+	var tw := create_tween()
+	tw.tween_property(n, "scale", Vector3(0.1, 0.1, 1.0), 0.12)
+	tw.tween_callback(n.queue_free)
+
+
+## Esce subito dal mirino (pausa, morte, filmati).
+func _scope_off() -> void:
+	scope_on = false
+	scope_a = 0.0
+	cam.fov = 72.0
+	ui.scope(false)
+
+
+## Otturatore e mirino del cecchino, a ogni frame.
+func _update_sniper(dt: float) -> void:
+	var prev := bolt_t
+	bolt_t += dt
+	if claw_mode == 4:
+		if prev < 0.3 and bolt_t >= 0.3:
+			sfx.play("bolt", -3.0, 1.0)     # leva su e indietro
+		if prev < 0.42 and bolt_t >= 0.42:
+			sfx.play("casing", -6.0, randf_range(0.9, 1.1))
+			var b := cam.global_transform.basis
+			_burst(cam.global_position - b.z * 0.45 + b.x * 0.3 - b.y * 0.05, 3, Color(0.9, 0.7, 0.25), 2.0, 9.0, 0.5, 1)   # bossolo
+		if prev < 0.66 and bolt_t >= 0.66:
+			sfx.play("bolt", -3.0, 1.25)    # avanti e giù
+	var want := scope_on and claw_mode == 4 and has_claw and phase == "play" and switch_t <= 0.0 and bolt_t > 0.3 and not cards_out
+	scope_a = move_toward(scope_a, 1.0 if want else 0.0, dt * 5.0)
+	cam.fov = lerpf(72.0, 18.0, scope_a * scope_a)
+	var inside := scope_a > 0.85
+	ui.scope(inside)
+	if phase == "play":
+		vm.visible = not inside
 
 
 func _fire_shotgun() -> void:
@@ -2821,6 +2981,7 @@ func _fire_shotgun() -> void:
 
 func _update_claw(dt: float) -> void:
 	switch_t -= dt
+	_update_sniper(dt)
 	if reload_t > 0.0:
 		reload_t -= dt
 		if reload_t <= 0.0:

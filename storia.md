@@ -51,7 +51,7 @@ Gli ID (`NAR-`, `LVL-`, `INT-`, `BOSS-`, `SYS-`, `ITM-`, `ENM-`, `EGG-`, `TASK-`
 - la **Piazza del Comune di Sabaudia** con la Torre Civica;
 - il **Conad Superstore** di Via del Parco Nazionale.
 
-**Il protagonista e le sue armi:** Aniele, detto Papyrus. La destra è una **chela viva** con tre modalità che si sbloccano battendo i boss: bolle di cavitazione, doppietta ammazza-lupi-mannari, lanciafiamme. La sinistra resta umana: dà pugni, impugna una bottiglia di Peroni rotta, lancia molotov e, più avanti, fa **giochi di magia con le carte** che danno una forza telecinetica.
+**Il protagonista e le sue armi:** Aniele, detto Papyrus. La destra è una **chela viva** con quattro modalità: bolle di cavitazione, doppietta ammazza-lupi-mannari e lanciafiamme (sbloccate battendo i boss), e il cecchino (il fucile del guardiaparco nel Bosco del Circeo). La sinistra resta umana: dà pugni, impugna una bottiglia di Peroni rotta, lancia molotov e, più avanti, fa **giochi di magia con le carte** che danno una forza telecinetica.
 
 **Obiettivo:** non uccidere ogni zombie, ma sopravvivere dentro il sogno-prigione, ricostruire il passato di Uekenbahr, spezzare i tre sigilli custoditi da **Maze**, **Mattew** e **Lino** e liberare gli antenati.
 
@@ -385,7 +385,8 @@ Abbattere le élite lascia **frammenti di sigillo**: tre frammenti sbloccano la 
 | Clic sinistro | Sparare con la modalità attiva della chela | [FATTO] solo bolle |
 | Clic destro | Pugno sinistro (o colpo di bottiglia rotta) | [FATTO] pugno |
 | **Rotella del mouse** | Cambiare modalità della chela tra quelle sbloccate | [FATTO] |
-| **1 / 2 / 3** | Bolle / doppietta / lanciafiamme | [FATTO] |
+| **1 / 2 / 3 / 4** | Bolle / doppietta / lanciafiamme / cecchino | [FATTO 24/11] |
+| **Clic destro tenuto, col cecchino** | Mirino a cannocchiale | [FATTO 24/11] |
 | **Z** | Prendere o mettere via le carte. Con le carte in mano il **clic sinistro** fa il trucco invece di sparare | [FATTO 23/11] |
 | **R** | Supercarica: bomba di cavitazione (barra azzurra piena) | [FATTO 23/11] |
 | **Rotella con le carte in mano** | Cambiare trucco | [FATTO] |
@@ -405,7 +406,7 @@ Abbattere le élite lascia **frammenti di sigillo**: tre frammenti sbloccano la 
 - **Bottiglia di Peroni rotta** [NUOVO DESIGN]: si trova nei casali e nei bar e sostituisce il pugno per 10 colpi (più danno, sanguinamento). Si può rompere apposta (E su una bottiglia piena).
 - Spinta ravvicinata e schivata breve con la resistenza [NUOVO DESIGN].
 
-### SYS-CLAW-03 — Le tre modalità della chela [NUOVO DESIGN, MVP]
+### SYS-CLAW-03 — Le quattro modalità della chela [NUOVO DESIGN, MVP]
 
 La chela cambia forma ma **resta sempre una chela**. Il cambio dura 0,4 s: la chela si contorce, scricchiola e si riforma, e in quel momento non si spara. Ogni modalità ha una silhouette e una luce diverse, riconoscibili anche nella nebbia.
 
@@ -414,14 +415,16 @@ La chela cambia forma ma **resta sempre una chela**. Il cambio dura 0,4 s: la ch
 | 1 | **Chela a bolle di cavitazione** [FATTO] | Quella di sempre: rosso e arancio, vene verdi, bagliore azzurro tra le pinze | Colpo singolo a distanza, preciso; testa = 62, corpo = 25 [FATTO] | Celle radioattive (bolle) | Prologo |
 | 2 | **Chela-doppietta "ammazza-lupi-mannari"** [FATTO 23/11] | Il guscio si scurisce fino al bruno-nero; le due pinze si allungano in **due canne di guscio** affiancate, borchie d'argento sulle giunture, vene rosse | Due colpi a rosa larga, devastanti da vicino, che sbalzano indietro; poi ricarica lunga (la chela "mastica" due cartucce) | Cartucce d'argento, nei poderi e negli armadi dei casali. Sulla scatola c'è scritto "per i lupi mannari": i vecchi ci credevano | Maze **oppure** 3 frammenti di sigillo a Bella Farnia |
 | 3 | **Chela lanciafiamme** [FATTO 23/11] | Il guscio è annerito e crepato, le punte incandescenti, le vene arancio; sotto il polso si gonfia una sacca, la pinza si apre a becco | Getto continuo di 6–8 m che incendia: lo stesso fuoco delle molotov, si propaga tra zombie vicini e brucia la melma di Mattew | Benzina: è la stessa risorsa delle molotov, quindi bisogna scegliere | Mattew **oppure** 3 frammenti di sigillo a Colle Piuccio |
+| 4 | **Chela-cecchino** [FATTO 24/11] | Guscio grigio-verde; lungo la pinza una canna lunga col freno di bocca, un cannocchiale sopra il castello, bipiede ripiegato e **otturatore a leva** | Colpo singolo a lunga gittata (160 m), poi la leva si alza, va indietro, sputa il bossolo, torna avanti e giù (0,9 s). Col destro tenuto si entra nel mirino | Proiettili, nel Bosco del Circeo e a Sabaudia | Il fucile del guardiaparco, nel Bosco del Circeo (a Sabaudia se nel bosco non lo si è preso) |
 
 **Come funziona oggi nel gioco (23/11):**
 - **Doppietta:** 9 pallettoni in un cono, 13 danni al corpo e 30 alla testa ciascuno, la metà oltre i 10 m. Sbalza indietro gli zombie comuni. Due colpi, poi ricarica di 1,6 s. Al massimo 24 cartucce; una scatola ne dà 4. Le scatole si trovano a terra, lungo i percorsi e nei mobili; battendo Maze se ne ricevono 8.
 - **Lanciafiamme:** getto fino a 8 m in un cono stretto. Incendia (come la molotov) e fa danno continuo. Una tanica di benzina dura 4 s di getto; battendo Mattew se ne ricevono 2.
 - **Cambio di forma:** dura 0,4 s; la rotella cicla tra le forme sbloccate, i tasti 1, 2 e 3 le scelgono direttamente. Una forma bloccata fa uno schiocco a vuoto.
 - **Aspetto:** la doppietta ha il guscio scuro, due canne di guscio e borchie d'argento, vene e bagliore rossi. Il lanciafiamme ha il guscio annerito con un riflesso di brace, una sacca sotto il polso, la fiammella pilota e il bagliore arancio.
+- **Cecchino [FATTO 24/11]:** colpo istantaneo fino a 160 m. 400 danni alla testa e 150 al corpo; sui boss 150 e 70 (poi la pelle dura li riduce al 60%). Dal fianco ha un po' di dispersione, nel mirino è esatto. Il mirino (destro tenuto) stringe la visuale da 72° a 18°, rallenta il mouse al 30%, nasconde le mani e mostra il cannocchiale: cerchio nero, reticolo e punto rosso. Colpo singolo: tenere premuto non fa raffica. Ciclo dell'otturatore: 0,15 s ferma, 0,15 s su, 0,18 s indietro (bossolo), 0,18 s avanti, 0,14 s giù, con due clac metallici e il tintinnio del bossolo; la chela si inclina per mostrare la leva. Il fucile dà 10 proiettili, ogni scatola 5, massimo 30. Modello in `godot/tools/blender/chela_extra.py` (`cecchino.glb`); l'otturatore è costruito nel gioco (`viewmodel.gd`, `_build_sniper` e `bolt_anim`) perché si anima. Prova: `t_cecchino`.
 - **HUD:** il nome della forma sopra il numero (bolle; colpi in canna · cartucce; taniche).
-- Le forme sbloccate e le cartucce si salvano.
+- Le forme sbloccate, le cartucce e i proiettili si salvano.
 - **Da fare:** frammenti di sigillo delle élite per sbloccare prima del boss (ENM-ELITE).
 
 **Regole:**

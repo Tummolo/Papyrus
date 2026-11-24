@@ -19,13 +19,14 @@ var hud: Control
 var status_l: Label
 var status_sub: Label
 const KEYS := [["W A S D", "Muoviti"], ["Mouse", "Guarda intorno"], ["Shift", "Corri"], ["Spazio", "Salta"],
-	["Clic sinistro", "Spara con la chela (o fai il trucco, con le carte in mano)"], ["Rotella / 1 2 3", "Forma della chela: bolle, doppietta, lanciafiamme"],
-	["R", "Supercarica: bomba di cavitazione (quando la barra azzurra è piena)"], ["Clic destro", "Pugno con la mano sinistra"],
+	["Clic sinistro", "Spara con la chela (o fai il trucco, con le carte in mano)"], ["Rotella / 1 2 3 4", "Forma della chela: bolle, doppietta, lanciafiamme, cecchino"],
+	["R", "Supercarica: bomba di cavitazione (quando la barra azzurra è piena)"], ["Clic destro", "Pugno con la mano sinistra (col cecchino: tieni premuto per il mirino)"],
 	["V", "Bottiglia di birra rotta (corpo a corpo)"], ["Z", "Prendi / metti via le carte (rotella = cambia trucco)"],
 	["C", "Crea una molotov (bottiglia + benzina)"], ["G", "Lancia la molotov"], ["E", "Apri porte, cerca nei mobili, leggi"],
 	["F", "Guarda la chela da vicino"], ["T", "Torcia"], ["U", "Urlo del diavolo: stordisce bestie e morti vicini"], ["Esc", "Pausa: mappa, comandi, salvataggio"]]
 var ammo_l: Label
 var timer_l: Label
+var scope_box: Control = null
 var super_bar: ProgressBar
 var super_l: Label
 var ammo_title: Label
@@ -432,6 +433,44 @@ func area(title: String, sub: String) -> void:
 
 func show_title(on: bool) -> void:
 	title_box.modulate.a = 1.0 if on else 0.0
+
+
+## Mirino del cecchino: cerchio nero intorno, reticolo sottile, lente appena verdina.
+func scope(on: bool) -> void:
+	if scope_box == null:
+		if not on:
+			return
+		scope_box = Control.new()
+		scope_box.set_anchors_preset(Control.PRESET_FULL_RECT)
+		scope_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var sh := ShaderMaterial.new()
+		sh.shader = Shader.new()
+		sh.shader.code = """shader_type canvas_item;
+uniform vec2 size = vec2(1280.0, 720.0);
+void fragment() {
+	vec2 p = (UV - 0.5) * size / size.y;
+	float r = length(p);
+	float ring = smoothstep(0.43, 0.445, r);
+	float line = (step(abs(p.x), 0.0012) + step(abs(p.y), 0.0012)) * step(0.02, r) * (1.0 - ring);
+	float post = step(abs(p.x), 0.004) * step(0.16, -p.y) + step(abs(p.y), 0.004) * step(0.16, abs(p.x));
+	float tint = smoothstep(0.25, 0.43, r) * 0.45;
+	vec3 col = vec3(0.0);
+	float a = max(ring, max(tint, clamp(line + post * (1.0 - ring), 0.0, 1.0)));
+	if (r < 0.012 && r > 0.007) { col = vec3(0.9, 0.1, 0.05); a = 1.0; }
+	COLOR = vec4(col, a);
+}"""
+		var rect := ColorRect.new()
+		rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+		rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		rect.material = sh
+		scope_box.add_child(rect)
+		hud.add_child(scope_box)
+		hud.move_child(scope_box, 0)
+	if on:
+		var vs := get_viewport().get_visible_rect().size
+		((scope_box.get_child(0) as ColorRect).material as ShaderMaterial).set_shader_parameter("size", vs)
+	scope_box.visible = on
+	cross.visible = not on
 
 
 func cinema(on: bool) -> void:

@@ -199,4 +199,33 @@ cyl((0.0, 0.03, -0.415), 0.05, 0.011, color=BRASS, r2=0.008)                    
 # filo di ferro avvolto sul guscio
 coil((0.0, 0.0), 0.08, 0.098, -0.06, -0.2, 3.5, 0.0022)
 export("lanciafiamme.glb")
+# ---------------------------------------------------------------- cecchino (forma 4): canna lunga, cannocchiale, castello
+# (l'otturatore a leva è costruito nel gioco perché si anima a ogni colpo)
+clear()
+Y = 0.12
+GUN = (0.12, 0.12, 0.13)                                                                  # acciaio brunito
+cyl((0.0, Y, -0.36), 0.62, 0.013, color=GUN, rust=0.15)                                   # canna lunga
+cyl((0.0, Y, -0.69), 0.07, 0.019, color=GUN, rust=0.1)                                    # freno di bocca
+for k in range(4):
+    box((0.0, Y + 0.012, -0.665 - k * 0.014), (0.042, 0.006, 0.006), color=RUBBER)       # sfoghi del freno
+box((0.0, Y - 0.005, -0.02), (0.05, 0.05, 0.16), color=GUN, rust=0.2)                     # castello
+box((0.0, Y - 0.04, 0.03), (0.022, 0.05, 0.04), color=GUN)                                # caricatore
+# cannocchiale sopra il castello, con anelli e lenti
+SY = Y + 0.062
+cyl((0.0, SY, -0.06), 0.26, 0.017, color=(0.06, 0.06, 0.07))
+cyl((0.0, SY, -0.205), 0.05, 0.026, color=(0.06, 0.06, 0.07), r2=0.019)                   # campana dell'obiettivo
+cyl((0.0, SY, 0.085), 0.04, 0.021, color=(0.06, 0.06, 0.07))                              # oculare
+cyl((0.0, SY, -0.232), 0.004, 0.023, color=(0.25, 0.45, 0.6))                             # lente
+cyl((0.0, SY + 0.022, -0.05), 0.02, 0.008, axis="y", color=(0.06, 0.06, 0.07))           # torretta di elevazione
+cyl((0.024, SY, -0.05), 0.02, 0.008, axis="x", color=(0.06, 0.06, 0.07))                 # torretta laterale
+for z in (-0.12, 0.0):
+    box((0.0, SY - 0.03, z), (0.012, 0.03, 0.018), color=GUN)                             # attacchi
+    ring((0.0, SY, z), 0.02, 0.02, 0.003, color=GUN, rust=0.0)
+# fascette che stringono il guscio e bipiede ripiegato sotto la canna
+for z in (-0.09, -0.21):
+    ring((0.0, 0.0, z), 0.08, 0.1, 0.0065, color=STEEL, rust=0.7)
+    box((0.0, Y - 0.045, z), (0.016, 0.06, 0.014), color=STEEL, rust=0.6)
+for sx in (-1, 1):
+    cyl((sx * 0.012, Y - 0.022, -0.47), 0.16, 0.004, color=GUN)
+export("cecchino.glb")
 print("EXTRA FATTI")

@@ -721,17 +721,17 @@ func _build_sniper(mesh: Mesh, metal: Material) -> void:
 	var housing_m := Gen.mat(Color(0.16, 0.16, 0.17), 0.35, 0.85)
 	var housing := BoxMesh.new()
 	housing.size = Vector3(0.026, 0.026, 0.13)
-	_mi(sn, housing, housing_m, Vector3(0.0, 0.125, 0.015))
+	_mi(sn, housing, housing_m, Vector3(0.0, 0.1, 0.015))
 	var plate := BoxMesh.new()
-	plate.size = Vector3(0.016, 0.11, 0.09)
-	_mi(sn, plate, housing_m, Vector3(0.0, 0.06, 0.0))
+	plate.size = Vector3(0.016, 0.08, 0.09)
+	_mi(sn, plate, housing_m, Vector3(0.0, 0.055, 0.0))
 	for zz in [-0.03, 0.04]:   # due fascette che stringono la piastra al guscio
 		var strap := TorusMesh.new()
 		strap.inner_radius = 0.085
 		strap.outer_radius = 0.097
 		_mi(sn, strap, housing_m, Vector3(0.0, -0.03, zz), Vector3(1.0, 1.0, 1.0), Vector3(PI / 2, 0, 0))
 	var bolt := Node3D.new()
-	bolt.position = Vector3(0.0, 0.125, 0.0)
+	bolt.position = Vector3(0.0, 0.1, 0.0)
 	sn.add_child(bolt)
 	var body := CylinderMesh.new()
 	body.top_radius = 0.011
@@ -742,20 +742,20 @@ func _build_sniper(mesh: Mesh, metal: Material) -> void:
 	var arm := CylinderMesh.new()
 	arm.top_radius = 0.004
 	arm.bottom_radius = 0.005
-	arm.height = 0.18
+	arm.height = 0.075
 	# leva a SINISTRA della chela, vista da Aniele: la chela è girata di ~50°, quindi nel sistema del fucile
 	# "sinistra sullo schermo" è in diagonale tra -x e avanti (misurato in t_cecchino). La mano sinistra la afferra.
-	var dir := Vector3(-0.66, 0.12, -0.74).normalized()
+	var dir := Vector3(-0.7, -0.08, -0.7).normalized()   # corta e bassa: il pomello resta sul fianco del guscio
 	var lever := MeshInstance3D.new()
 	lever.mesh = arm
 	lever.material_override = steel
 	lever.basis = Basis(Quaternion(Vector3.UP, dir))
-	lever.position = dir * 0.09
+	lever.position = dir * 0.0375
 	bolt.add_child(lever)
 	var knob := SphereMesh.new()
-	knob.radius = 0.02
-	knob.height = 0.04
-	extras["knob"] = _mi(bolt, knob, Gen.mat(Color(0.08, 0.06, 0.05), 0.5, 0.3), dir * 0.18)
+	knob.radius = 0.016
+	knob.height = 0.032
+	extras["knob"] = _mi(bolt, knob, Gen.mat(Color(0.08, 0.06, 0.05), 0.5, 0.3), dir * 0.082)
 	sn.visible = false
 	extras["sniper"] = sn
 	extras["bolt"] = bolt
@@ -781,7 +781,7 @@ func bolt_anim(t: float) -> void:
 	elif t < 0.8:
 		lift = 1.0 - (t - 0.66) / 0.14
 	var e := func(x: float) -> float: return x * x * (3.0 - 2.0 * x)
-	b.rotation.z = -e.call(clampf(lift, 0, 1)) * 0.95   # leva a sinistra: si alza ruotando verso l'alto
+	b.rotation.z = -e.call(clampf(lift, 0, 1)) * 0.8   # leva a sinistra: si alza ruotando verso l'alto
 	b.position.z = 0.0 + e.call(clampf(back, 0, 1)) * 0.05
 
 

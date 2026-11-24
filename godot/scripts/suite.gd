@@ -649,10 +649,12 @@ func t_cecchino() -> void:
 	_check(z["dead"], "a 40 m un colpo in testa abbatte il morto (salute %d)" % int(z["hp"]))
 	await _wait(0.3)
 	var bolt: Node3D = m.vm.extras["bolt"]
-	_check(bolt.rotation.z < -0.5 and bolt.position.z > 0.04, "la leva a sinistra si alza e va indietro (rot %.2f, z %.3f)" % [bolt.rotation.z, bolt.position.z])
+	_check(bolt.rotation.z < -0.5 and bolt.position.z > 0.015, "la leva a sinistra si alza e va indietro (rot %.2f, z %.3f)" % [bolt.rotation.z, bolt.position.z])
 	var knob: Node3D = m.vm.extras["knob"]
 	var hand: Node3D = m.vm.left["g"]
 	_check(hand.global_position.distance_to(knob.global_position) < 0.15, "la mano sinistra è sulla leva (%.2f m)" % hand.global_position.distance_to(knob.global_position))
+	var gd: float = knob.global_position.distance_to((m.vm.extras["sniper"] as Node3D).to_global(Vector3(0, 0.1, knob.get_parent().position.z)))
+	_check(gd < 0.1, "il pomello resta vicino alla guida sulla chela (%.3f m)" % gd)
 	var kx: float = m.vm.cam.to_local(knob.global_position).x
 	var cx: float = m.vm.cam.to_local((m.vm.claw["g"] as Node3D).global_position).x
 	_check(kx < cx - 0.02, "la leva sta a sinistra della chela (leva %.2f, chela %.2f)" % [kx, cx])

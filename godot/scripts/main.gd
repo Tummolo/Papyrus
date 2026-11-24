@@ -2037,7 +2037,10 @@ func _update_play(dt: float) -> void:
 	elif world.has_exit:
 		var exit2 := Vector2(world.exit_pos.x, world.exit_pos.z)
 		var near_exit := Vector2(pp.x, pp.z).distance_to(exit2) < 90.0
-		if not boss.is_empty() and near_exit:
+		var clue_first: Array = esplora.clue_objective()
+		if not clue_first.is_empty() and String(clue_first[0]).begins_with("Indizi"):
+			_objective(String(clue_first[0]), clue_first[1])   # gli indizi del sigillo vengono prima del guardiano
+		elif not boss.is_empty() and near_exit:
 			if boss["kind"] == "signora":
 				_objective("La strada è sbarrata. Cerca nella villa", Vector3(boss["body"].global_position))
 			else:
@@ -2057,7 +2060,11 @@ func _update_play(dt: float) -> void:
 		lock_toast_t -= dt
 	elif zone == "sabaudia":
 		if finale == 0:
-			_objective("Raggiungi la Torre Civica", world.landmark_pos)
+			var clue: Array = esplora.clue_objective()   # prima gli indizi del terzo sigillo
+			if clue.is_empty():
+				_objective("Raggiungi la Torre Civica", world.landmark_pos)
+			else:
+				_objective(String(clue[0]), clue[1])
 			if Vector2(pp.x, pp.z).distance_to(Vector2(world.landmark_pos.x, world.landmark_pos.z)) < 22.0:
 				_start_horde()
 		elif finale == 1:

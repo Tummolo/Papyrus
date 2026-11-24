@@ -281,6 +281,23 @@ In ogni mappa ci sono luoghi fuori dal percorso principale. Ognuno ha una strutt
 - **Da fare:** più luoghi per zona (3–4), luoghi con un piccolo evento (un'imboscata, un Ricordo), un conteggio dei luoghi nella mappa della pausa.
 - **Nel codice:** `scripts/esplora.gd` (costante `LUOGHI`). Prova: `t_luoghi`.
 
+### SYS-SEAL-01 — Gli indizi dei tre sigilli [FATTO 24/11]
+Ogni capitolo segue la stessa forma:
+1. **due indizi** fuori dal percorso, che si trovano passandoci accanto (didascalia e avviso) e si leggono per intero con E;
+2. **il guardiano:** gli indizi dicono chi è e come batterlo, così la storia insegna anche come si gioca;
+3. **gli antenati liberati:** quando il guardiano cade, cinque ombre salgono e svaniscono, con una didascalia.
+
+Gli indizi non sono obbligatori: le uscite restano aperte come prima.
+
+| Sigillo | Zona | Indizio 1 | Indizio 2 | Guardiano e consiglio | Liberazione |
+|---|---|---|---|---|---|
+| 1° | Bella Farnia | **Rimessa agricola:** il cilindro a carboncino, 1932, «lo custodisce chi ha le corna» | **Radio del casale:** «Uekenbahr», «Aniele», «quando cade, i primi tornano a casa» | Maze: corna e pelle dura | i contadini della bonifica salgono dal fango |
+| 2° | Colle Piuccio | **Cassetta delle lettere:** lettera dei custodi ad Aniele, 1934: «Teme una cosa sola: il fuoco» | **Specchio nel giardino:** nel riflesso Aniele ha due mani; «il secondo gruppo dorme sotto la melma» | Mattew, l'Immondo: melma e mosche, vulnerabile al fuoco | i villeggianti spariti si chiamano per nome |
+| 3° | Sabaudia | **Spartito del campanaro:** le note sono nomi; «il quarto rintocco chiama lui; mangia i caduti per guarire» | **Basamento senza nome:** i nomi di Sabaudia sono stati mangiati; «quando cade, i nomi sono liberi» | Lino, il Divoratore di Mondi: non lasciargli cadaveri | dalla Torre escono i nomi «come rintocchi al contrario», poi l'epilogo |
+
+- **Il filo dei nomi:** i sigilli tengono prigionieri i nomi degli antenati. Lino se li è mangiati, e l'epilogo chiude con «I nomi sono liberi». Lo specchio di Colle Piuccio, dove Aniele ha due mani, prepara la mano umana dell'epilogo.
+- **Nel codice:** `scripts/esplora.gd` (costanti `INDIZI` e `GUARDIANI`). Prove: `t_indizi` e `t_sigilli`.
+
 ### LVL-03 — Capitolo 3, Sabaudia: «La piazza dei morti»
 - **Ambiente:** il centro razionalista anni '30, con il Palazzo Comunale e la **Torre Civica** (circa 46 m).
   - Gli edifici sono chiari, in travertino e intonaco bianco, con tetti piani e **portici**; la piazza è **lastricata** in pietra.
@@ -326,7 +343,7 @@ Ricostruita dal codice (`world.gd`, `ZONES[...]["next"]`; `main.gd`), non solo d
 **Domande aperte per lo sceneggiatore:**
 - **Chela persa? Deciso il 24/11: no.** Aniele non perde mai la chela durante il sogno. La mano umana torna solo al vero risveglio (NAR-05), ed è per questo che l'epilogo funziona: la chela è il sogno, la mano è la liberazione. Al lago (NAR-03) la mano compare per un istante come presagio, non come perdita.
 - **Diadema della badessa (EGG-01):** non è nel gioco; senza, la scena dopo i titoli non c'è.
-- **Missione di Bella Farnia:** ~~mancavano gli indizi del primo sigillo~~ fatti il 24/11 (rimessa, radio, antenati liberati). Restano da fare i sigilli 2 e 3 con la stessa forma: indizi a Colle Piuccio per Mattew, e a Sabaudia per Lino (il pontile ne contiene già uno).
+- **Missione di Bella Farnia:** ~~mancavano gli indizi del primo sigillo~~ fatti il 24/11 (rimessa, radio, antenati liberati). Fatti anche i sigilli 2 e 3 (SYS-SEAL-01): lettera e specchio a Colle Piuccio, spartito e basamento a Sabaudia.
 
 ## 5. I tre boss [CANONE: nomi e titoli; NUOVO DESIGN: dettagli]
 

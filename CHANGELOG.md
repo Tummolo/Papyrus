@@ -3,6 +3,10 @@
 Le voci più recenti sono in alto. Il dettaglio tecnico e il registro delle prove sono in `storia.md` (Parte III).
 
 ## 24/11/2026
+- **Indizi del secondo e del terzo sigillo:**
+  - **Colle Piuccio:** la lettera dei custodi del 1934 («teme una cosa sola: il fuoco») e lo specchio in cui Aniele ha due mani; quando Mattew cade, i villeggianti spariti tornano come ombre.
+  - **Sabaudia:** lo spartito del campanaro («mangia i caduti per guarire») e il basamento senza nome; quando Lino cade, «dalla Torre escono i nomi».
+  - Nuova prova `sigilli`.
 - **Bella Farnia, gli indizi del primo sigillo:**
   - la rimessa con il cilindro disegnato a carboncino nel 1932;
   - la radio del casale che pronuncia «Uekenbahr» e il nome di Aniele;

@@ -1191,14 +1191,52 @@ func t_indizi() -> void:
 		_look_at((b["body"] as Node3D).global_position + Vector3(0, 1.5, 0))
 		m._damage(b, 99999.0, true)
 		await _wait(2.5)
-		_check(e.freed, "caduto Maze, i primi antenati sono liberi")
+		_check("bella_farnia" in e.freed, "caduto Maze, i primi antenati sono liberi")
 		_check(String(m.ui.cap_l.text).contains("antenati"), "la didascalia lo racconta")
 		await _shot("antenati")
 		await _wait(1.0)
 		_check(String(m.ui.obj_l.text).contains("Strada per"), "poi la strada per il Conad (%s)" % m.ui.obj_l.text)
 	m.save_game(true)
 	var d: Dictionary = m._read_save()
-	_check(d["esplora"]["clues"].size() == 2 and bool(d["esplora"]["freed"]), "il salvataggio ricorda indizi e antenati")
+	_check(d["esplora"]["clues"].size() == 2 and "bella_farnia" in d["esplora"]["freed"], "il salvataggio ricorda indizi e antenati")
+
+
+## Colle Piuccio e Sabaudia: indizi del secondo e del terzo sigillo, guardiani, antenati liberati.
+func t_sigilli() -> void:
+	for zd in [["colle_piuccio", "signora", "villa"], ["sabaudia", "campanaro", ""]]:
+		var zid: String = zd[0]
+		m.start_zone(zid, false)
+		await _wait(2.0)
+		_god()
+		var e: Node = m.esplora
+		_check(e.clue_spots.size() == 2, "%s: due indizi" % zid)
+		await _wait(0.4)
+		_check(String(m.ui.obj_l.text).contains("Indizi"), "%s: obiettivo, gli indizi (%s)" % [zid, m.ui.obj_l.text])
+		for c in e.clue_spots:
+			_god()
+			_teleport(c["pos"] + Vector3(0, 0, 4.0))
+			_look_at(c["pos"] + Vector3(0, 1.2, 0))
+			await _wait(0.8)
+			_check(c["id"] in e.clues, "%s: trovato %s" % [zid, c["name"]])
+			await _shot("%s_%s" % [zid, c["id"]])
+		await _wait(0.3)
+		if zd[2] != "":
+			_check(String(m.ui.obj_l.text).contains(zd[2]), "%s: poi il guardiano (%s)" % [zid, m.ui.obj_l.text])
+		else:
+			_check(String(m.ui.obj_l.text).contains("Torre"), "%s: poi la Torre (%s)" % [zid, m.ui.obj_l.text])
+		# il guardiano cade (a Sabaudia Lino si fa comparire come dopo l'orda)
+		var b := {}
+		if zid == "sabaudia":
+			b = m._make_zombie("campanaro", m.player.global_position + Vector3(0, 0, -12.0), 400)
+			m.finale = 2
+		else:
+			b = _boss()
+		if _check(not b.is_empty(), "%s: il guardiano c'è" % zid):
+			m._damage(b, 99999.0, true)
+			await _wait(1.5)
+			_check(zid in e.freed, "%s: gli antenati sono liberi" % zid)
+			await _shot("%s_antenati" % zid)
+		await _wait(3.0)
 
 
 func t_comandi() -> void:

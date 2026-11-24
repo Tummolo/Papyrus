@@ -39,7 +39,7 @@ Cosa c'è, dove sta e cosa resta da fare. Per la storia completa vedi [`storia.m
 ```bash
 MODO=finestra godot/tools/prova_tutto.sh
 ```
-Sono 30 prove; i risultati vanno in `prove_risultati/` e non sono inviati su GitHub. Per lanciarne solo alcune: `godot/tools/prova_tutto.sh cecchino urlo`.
+Sono 31 prove; i risultati vanno in `prove_risultati/` e non sono inviati su GitHub. Per lanciarne solo alcune: `godot/tools/prova_tutto.sh cecchino urlo`.
 
 Attenzione: la prova `cecchino` misura gli FPS nel mirino e fallisce se il Mac è carico (per esempio con un simulatore iPhone acceso).
 

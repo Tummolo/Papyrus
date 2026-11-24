@@ -43,6 +43,10 @@ var ash: CPUParticles3D
 var under: Node3D
 var ucam: Camera3D
 var shrimp := {}
+var under_lights := []      # luci del lago (si abbassano quando arrivano gli occhi)
+var under_weeds := []       # alghe che ondeggiano nel filmato
+var mouth_bub: CPUParticles3D
+var cut_said := []          # battute del filmato già mostrate
 
 var phase := "boot"
 var resume_to := "play"
@@ -425,6 +429,7 @@ func _build_under() -> void:
 	l.light_energy = 0.9
 	under.add_child(l)
 	l.look_at_from_position(under.global_position + Vector3(0, 6, 2), under.global_position)
+	under_lights = [l]
 	var pl := OmniLight3D.new()
 	pl.light_cull_mask = 2
 	pl.light_color = Color(0.4, 1.0, 0.5)
@@ -432,6 +437,7 @@ func _build_under() -> void:
 	pl.omni_range = 9.0
 	pl.position = Vector3(0, 1.5, -2)
 	under.add_child(pl)
+	under_lights.append(pl)
 	var floor_m := MeshInstance3D.new()
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(60, 60)
@@ -495,6 +501,108 @@ func _build_under() -> void:
 	bub.mesh = sm
 	bub.layers = 2
 	under.add_child(bub)
+	_build_under_detail(rng)
+
+
+## Il fondo del lago verde: cose affondate da decenni, polvere in sospensione, il respiro di Aniele che sale.
+func _build_under_detail(rng: RandomNumberGenerator) -> void:
+	var rust := Gen.mat(Color(0.32, 0.2, 0.1), 0.9, 0.4)
+	var mud := Gen.mat(Color(0.12, 0.11, 0.06), 1.0)
+	var bonem := Gen.mat(Color(0.78, 0.76, 0.62), 0.6)
+	var add := func(mesh: Mesh, mat: Material, pos: Vector3, sc := Vector3.ONE, rot := Vector3.ZERO) -> void:
+		var mi := MeshInstance3D.new()
+		mi.mesh = mesh
+		mi.material_override = mat
+		mi.position = pos
+		mi.scale = sc
+		mi.rotation = rot
+		mi.layers = 2
+		under.add_child(mi)
+	var box := BoxMesh.new()
+	var cyl := CylinderMesh.new()
+	cyl.radial_segments = 14
+	var sph := SphereMesh.new()
+	var tor := TorusMesh.new()
+	tor.inner_radius = 0.8
+	tor.outer_radius = 1.0
+	# trattore rovesciato, mezzo affondato nel fango
+	add.call(box, rust, Vector3(-3.2, -0.7, -7.5), Vector3(1.6, 1.0, 2.6), Vector3(0, 0.4, 2.9))
+	add.call(box, rust, Vector3(-3.0, -0.35, -6.6), Vector3(1.0, 0.8, 1.0), Vector3(0, 0.4, 2.9))
+	for w in [Vector3(-2.3, -0.5, -8.4), Vector3(-4.0, -0.4, -6.4)]:
+		add.call(tor, Gen.mat(Color(0.05, 0.05, 0.05), 0.9), w, Vector3.ONE * 0.6, Vector3(0.2, 0.4, PI / 2))
+	# bicicletta: due ruote e il telaio
+	for w in [Vector3(2.6, -1.0, -5.0), Vector3(3.5, -1.05, -5.3)]:
+		add.call(tor, rust, w, Vector3.ONE * 0.32, Vector3(PI / 2 - 0.3, 0.3, 0))
+	add.call(cyl, rust, Vector3(3.05, -0.95, -5.15), Vector3(0.02, 0.5, 0.02), Vector3(0, 0, 1.2))
+	# ossa e teschi, rocce, alghe lunghe che ondeggiano
+	for k in 9:
+		add.call(cyl, bonem, Vector3(rng.randf_range(-5, 5), -1.25, rng.randf_range(-12, -2)), Vector3(0.03, rng.randf_range(0.2, 0.45), 0.03), Vector3(PI / 2, rng.randf() * TAU, 0))
+	for k in 3:
+		var sp := Vector3(rng.randf_range(-3, 3), -1.15, rng.randf_range(-10, -4))
+		add.call(sph, bonem, sp, Vector3(0.13, 0.12, 0.15))
+		add.call(sph, Gen.mat(Color(0.02, 0.02, 0.02), 0.9), sp + Vector3(0.04, 0.02, 0.12), Vector3.ONE * 0.03)
+		add.call(sph, Gen.mat(Color(0.02, 0.02, 0.02), 0.9), sp + Vector3(-0.04, 0.02, 0.12), Vector3.ONE * 0.03)
+	for k in 14:
+		add.call(sph, mud, Vector3(rng.randf_range(-9, 9), -1.3, rng.randf_range(-16, 0)), Vector3(rng.randf_range(0.4, 1.2), rng.randf_range(0.2, 0.5), rng.randf_range(0.4, 1.2)))
+	under_weeds = []
+	var leaf := BoxMesh.new()
+	leaf.size = Vector3(0.12, 1.0, 0.01)
+	var weed_m := Gen.mat(Color(0.18, 0.38, 0.14), 0.8)
+	weed_m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	for k in 40:
+		var mi := MeshInstance3D.new()
+		mi.mesh = leaf
+		mi.material_override = weed_m
+		var h := rng.randf_range(1.2, 3.5)
+		mi.scale = Vector3(1, h, 1)
+		mi.position = Vector3(rng.randf_range(-7, 7), -1.3 + h * 0.5, rng.randf_range(-14, 0))
+		mi.rotation.y = rng.randf() * TAU
+		mi.layers = 2
+		under.add_child(mi)
+		under_weeds.append(mi)
+	# polvere verde in sospensione davanti alla camera
+	var dust := CPUParticles3D.new()
+	dust.amount = 160
+	dust.lifetime = 7.0
+	dust.preprocess = 7.0
+	dust.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	dust.emission_box_extents = Vector3(5, 3, 6)
+	dust.position = Vector3(0, 0.5, -4)
+	dust.gravity = Vector3(0, -0.02, 0)
+	dust.initial_velocity_min = 0.02
+	dust.initial_velocity_max = 0.08
+	dust.spread = 180.0
+	var dm := SphereMesh.new()
+	dm.radius = 0.008
+	dm.height = 0.016
+	dm.material = Gen.glow(Color(0.6, 0.9, 0.5), 0.8)
+	dust.mesh = dm
+	dust.layers = 2
+	under.add_child(dust)
+	# il respiro di Aniele: bolle dalla bocca, verso l'alto
+	mouth_bub = CPUParticles3D.new()
+	mouth_bub.amount = 30
+	mouth_bub.lifetime = 1.6
+	mouth_bub.emitting = false
+	mouth_bub.direction = Vector3.UP
+	mouth_bub.spread = 25.0
+	mouth_bub.gravity = Vector3(0, 1.2, 0)
+	mouth_bub.initial_velocity_min = 0.3
+	mouth_bub.initial_velocity_max = 0.8
+	mouth_bub.scale_amount_min = 0.6
+	mouth_bub.scale_amount_max = 2.0
+	var bm2 := SphereMesh.new()
+	bm2.radius = 0.012
+	bm2.height = 0.024
+	var bmat := StandardMaterial3D.new()
+	bmat.albedo_color = Color(0.85, 1.0, 0.95, 0.5)
+	bmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	bmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	bm2.material = bmat
+	mouth_bub.mesh = bm2
+	mouth_bub.layers = 2
+	ucam.add_child(mouth_bub)
+	mouth_bub.position = Vector3(0, -0.12, -0.35)
 
 
 # ================================================================== zone
@@ -2257,7 +2365,7 @@ func _update_visuals(dt: float) -> void:
 	claw_light.light_energy = ((0.5 if energy > 0 else 0.1) + flash_f * 4.0) if has_claw and phase != "cut" else 0.0
 	vm.animate(dt, {"syr_t": super_t, "cards": cards_out, "cast_t": cast_t, "bottle_t": bottle_t, "anim": anim, "bob_t": bob_t, "move_amt": move_amt, "sway": sway, "sprint": sprint, "punch_t": punch_t, "fire_t": fire_t, "inspect_t": inspect_t,
 		"has_claw": has_claw, "claw_in": claw_in, "right_on": right_on, "energy": float(energy), "pick_glow": pick_glow, "mouse_vx": mouse_vx, "kick": kick, "bolt_t": bolt_t, "scope": scope_a, "scream_t": scream_t,
-		"dim": 0.6 if phase == "cut" and cut_t > 1.4 else 1.0, "playing": phase == "play"})
+		"dim": 0.6 if phase == "cut" and cut_t > CUT_UNDER else 1.0, "playing": phase == "play"})
 	kick = false
 	if vm.twitching():
 		sfx.play("click", -14.0)
@@ -2307,28 +2415,71 @@ func start_cut() -> void:
 	save_game(false)
 
 
+## Filmato del lago (storia.md NAR-03), circa 55 s. Tempi in secondi dall'ingresso in acqua (u).
+## [u, chi parla ("" = didascalia), battuta, furia del gambero 0..1]
+const CUT_UNDER := 2.6
+const CUT_LINES := [
+	[0.4, "", "Aniele scivola nel lago. L'acqua è tiepida, e brilla di un verde che non è normale.", 0.0],
+	[4.4, "", "Il lago è più profondo del lago. Sul fondo: un trattore rovesciato, una bicicletta, ossa.", 0.0],
+	[8.2, "", "Nel buio, qualcosa ticchetta. Tic. Tac. Sempre più veloce.", 0.2],
+	[11.4, "", "Due occhi rossi. Poi altri tre, gialli, in mezzo alla fronte.", 0.5],
+	[14.6, "GAMBERO", "«Tic-tic-TAC! Ospiti! Nessuno scende a trovarmi da quarantamila anni!»", 0.9],
+	[18.0, "ANIELE", "«…Che cosa sei?»", 0.3],
+	[20.2, "GAMBERO", "«Sono il botto che spacca le conchiglie! Il cane da guardia del lago! Sono quello che sta SOTTO, Aniele. Sempre sotto.»", 0.8],
+	[24.6, "ANIELE", "«Come sai il mio nome?»", 0.3],
+	[26.8, "GAMBERO", "«Me l'ha detto il papiro, mentre ti mangiava! Ih-ih-ih! È buono, il tuo nome. Sa di sale.»", 1.0],
+	[30.8, "GAMBERO", "«E QUELLA? Quella chela è MIA! Me l'hai rubata nel sogno di prima. O in quello dopo. RIDAMMELA!»", 1.0],
+	[34.8, "ANIELE", "«Vieni a prendertela.»", 0.6],
+	[36.6, "GAMBERO", "«CON PIACEEEERE!»", 1.0],
+	[37.8, "", "Il gambero spara: la bolla di cavitazione esplode contro Aniele.", 1.0],
+	[39.6, "", "La chela sanguina. Per un istante, al suo posto, gli sembra di avere di nuovo una mano.", 0.7],
+	[41.6, "", "Ma Aniele non ci sta.", 0.7],
+	[42.6, "", "Con la chela gli stacca la testa. La testa ride ancora, mentre affonda.", 0.0],
+	[45.6, "", "La chela del gambero si scioglie nella luce verde. Quella di Aniele la beve, e diventa più forte.", 0.0],
+	[48.4, "", "Una voce distorta, da nessuna parte: «Ti ho dato una storia per la tua ferita.»", 0.0],
+]
+const CUT_ATTACK := 37.6   # lo sparo del gambero
+const CUT_HEAD := 42.4     # la testa staccata
+const CUT_ABSORB := 45.8   # la chela vola verso Aniele
+const CUT_ATTACH := 47.0   # la chela di Aniele la beve
+const CUT_VOICE := 48.4
+const CUT_TITLE := 52.0
+const CUT_END := 55.5
+
+
 func _enter_under() -> void:
 	if shrimp.has("g") and is_instance_valid(shrimp["g"]):
 		shrimp["g"].queue_free()
 	shrimp = Creatures.build_shrimp()
 	Creatures.set_layers(shrimp["g"], 2)
 	under.add_child(shrimp["g"])
-	shrimp["g"].position = Vector3(0.25, -0.25, -9.0)
-	ucam.position = Vector3.ZERO
-	ucam.rotation = Vector3.ZERO
+	shrimp["g"].position = Vector3(-0.05, 0.12, -16.0)
+	shrimp["g"].scale = Vector3.ONE * 1.25
+	var key := OmniLight3D.new()   # luce verde-oro sul muso, per leggere corazza e occhi
+	key.light_cull_mask = 2
+	key.light_color = Color(0.9, 1.0, 0.7)
+	key.light_energy = 1.6
+	key.omni_range = 4.0
+	key.position = Vector3(0.6, 1.2, 1.4)
+	shrimp["g"].add_child(key)
+	ucam.position = Vector3(0, 2.2, 0)
+	ucam.rotation = Vector3(-0.5, 0, 0)
 	ucam.current = true
 	ui.post.set_shader_parameter("under", 1.0)
+	cut_said = []
 
 
 func _skip_cut() -> void:
-	if cut_t < 11.0:
+	if cut_t < CUT_UNDER + CUT_TITLE:
 		if cut_stage < 2:
 			_enter_under()
-		cut_t = 11.0
+		cut_t = CUT_UNDER + CUT_TITLE
 		cut_stage = 10
 		right_on = false
 		has_claw = true
 		claw_in = 1.0
+		if mouth_bub:
+			mouth_bub.emitting = false
 		ui.caption("")
 		ui.show_title(true)
 		sfx.play("attach")
@@ -2345,6 +2496,8 @@ func _end_cut() -> void:
 		shrimp["big"]["g"].queue_free()
 	if bubble and is_instance_valid(bubble):
 		bubble.queue_free()
+	if mouth_bub:
+		mouth_bub.emitting = false
 	shrimp = {}
 	ui.post.set_shader_parameter("under", 0.0)
 	ui.show_title(false)
@@ -2359,33 +2512,97 @@ func _update_cut(dt: float) -> void:
 	cut_t += dt
 	punch_t += dt
 	var t := cut_t
-	if t < 1.4:
-		pitch = maxf(-1.2, pitch - dt * 1.4)
-		cam.position.y = EYE - t * 1.1
-		cam.rotation = Vector3(pitch, 0, t * 0.35)
-		if t > 0.9 and cut_stage == 0:
+	# --- la caduta: si sporge, scivola, l'acqua verde arriva in faccia
+	if t < CUT_UNDER:
+		var slip := clampf((t - 0.5) / 1.2, 0.0, 1.0)
+		pitch = lerpf(-0.3, -1.25, slip * slip)
+		cam.position.y = EYE - slip * 1.5
+		cam.rotation = Vector3(pitch, 0, sin(t * 2.0) * 0.08 + slip * 0.45)
+		if t > 1.25 and cut_stage == 0:
 			cut_stage = 1
-			flash_f = 1.0
+			flash_f = 0.8
+			sfx.play("splash")
+			shake = 0.5
+		ui.post.set_shader_parameter("under", clampf((t - 1.3) / 1.0, 0.0, 1.0))
 		return
 	if cut_stage < 2:
 		cut_stage = 2
 		_enter_under()
-		flash_f = 1.0
-		ui.caption("Aniele scivola nel lago. L'acqua brilla di un verde che non è normale.")
-	var u := t - 1.4
-	ucam.position = Vector3(sin(u * 0.7) * 0.05, sin(u * 1.1) * 0.04, 0)
-	ucam.rotation = Vector3(sin(u * 0.5) * 0.03, sin(u * 0.4) * 0.05, sin(u * 0.6) * 0.03)
+		flash_f = 0.9
+	var u := t - CUT_UNDER
+	# --- didascalie e dialogo
+	var fury := 0.2
+	var talking := false
+	var speaker := ""
+	for i in CUT_LINES.size():
+		var ln: Array = CUT_LINES[i]
+		if u >= float(ln[0]):
+			fury = float(ln[3])
+			speaker = String(ln[1])
+			if not (i in cut_said):
+				cut_said.append(i)
+				var txt := String(ln[2]) if String(ln[1]) == "" else "%s:  %s" % [ln[1], ln[2]]
+				ui.caption(txt)
+				if speaker == "GAMBERO":
+					sfx.play("growl", -4.0, randf_range(1.5, 1.8))   # voce stridula e gorgogliante
+					for k in 4:
+						get_tree().create_timer(0.15 * k + 0.1).timeout.connect(func(): sfx.play("snap", -10.0, randf_range(1.6, 2.2)))
+				elif speaker == "ANIELE":
+					sfx.play("bolla", -10.0, 0.6)
+	talking = speaker == "GAMBERO" and u < CUT_ATTACK
+	if mouth_bub:
+		mouth_bub.emitting = u < 6.0 or (speaker == "ANIELE" and u < CUT_ATTACK)
+	# --- il ticchettio nel buio, sempre più fitto
+	if u > 8.0 and u < 14.5:
+		var rate := lerpf(0.6, 0.12, clampf((u - 8.0) / 6.0, 0.0, 1.0))
+		if fmod(u, rate) < dt:
+			sfx.play("snap", -14.0 + (u - 8.0), randf_range(1.8, 2.4))
+	# --- luci: si abbassano quando arrivano gli occhi, risalgono quando il gambero è davanti
+	var dim := 1.0
+	if u > 7.0 and u < 11.0:
+		dim = lerpf(1.0, 0.25, (u - 7.0) / 4.0)
+	elif u >= 11.0 and u < 14.0:
+		dim = lerpf(0.25, 0.8, (u - 11.0) / 3.0)
+	elif u >= 14.0:
+		dim = 0.8
+	ucam.environment.fog_density = lerpf(0.18, 0.1, clampf((u - 11.0) / 3.0, 0.0, 1.0))
+	if under_lights.size() >= 2:
+		(under_lights[0] as DirectionalLight3D).light_energy = 0.9 * dim
+		(under_lights[1] as OmniLight3D).light_energy = 2.0 * dim
+	for k in under_weeds.size():
+		(under_weeds[k] as Node3D).rotation.z = sin(u * 0.9 + k * 0.7) * 0.18
+	# --- camera: scende guardando il fondo, poi davanti; piccole spinte sulle battute del gambero
+	var sink := clampf(u / 7.0, 0.0, 1.0)
+	var se := sink * sink * (3.0 - 2.0 * sink)
+	ucam.position = Vector3(sin(u * 0.7) * 0.05, lerpf(2.2, 0.0, se) + sin(u * 1.1) * 0.04, 0)
+	ucam.rotation = Vector3(lerpf(-0.5, 0.0, se) + sin(u * 0.5) * 0.03, sin(u * 0.4) * 0.05, sin(u * 0.6) * 0.03 + (1.0 - se) * 0.15)
+	ucam.fov = 70.0 - (6.0 if talking else 0.0) * clampf(fmod(u, 4.0) / 2.0, 0.0, 1.0)
+	# --- il gambero
 	var sh := shrimp
 	if sh.has("g") and is_instance_valid(sh["g"]):
-		var appr := clampf((u - 0.6) / 2.2, 0.0, 1.0)
+		var g: Node3D = sh["g"]
+		if not sh.get("dead", false):
+			Creatures.animate_shrimp(sh, u, fury, talking)
+		var appr := clampf((u - 11.0) / 3.0, 0.0, 1.0)
 		var ez := appr * appr * (3.0 - 2.0 * appr)
-		if not sh.get("flying", false):
-			sh["g"].position.z = -9.0 + ez * 6.2
-		sh["g"].position.y = -0.25 + sin(u * 2.0) * 0.04
-		var op := sin((u - 2.6) / 0.45 * PI) if u > 2.6 and u < 3.05 else 0.0
-		(sh["big"]["dactyl"] as Node3D).rotation.x = op * 0.7
+		if not sh.get("flying", false) and u < CUT_HEAD:
+			var jit := Vector3(sin(u * 13.0), sin(u * 11.0), 0) * 0.03 * fury
+			g.position = Vector3(0.35 + sin(u * 0.6) * 0.12, 0.42 + sin(u * 2.0) * 0.06, lerpf(-16.0, -3.3, ez)) + jit
+			g.rotation.y = PI - 0.75 + sin(u * 0.5) * 0.1   # di tre quarti: si vedono corazza, zampe e coda
+			if u > CUT_ATTACK - 1.0 and u < CUT_ATTACK:
+				g.position.z = lerpf(-3.8, -2.6, (u - CUT_ATTACK + 1.0))   # carica
+		# la chela grande schiocca mentre urla
+		var big_d: Node3D = sh["big"]["dactyl"]
+		if talking:
+			big_d.rotation.x = maxf(0.0, sin(u * 7.0)) * 0.6
+		else:
+			big_d.rotation.x = 0.0
+		var op := sin((u - CUT_ATTACK) / 0.45 * PI) if u > CUT_ATTACK and u < CUT_ATTACK + 0.45 else 0.0
+		if op > 0.0:
+			big_d.rotation.x = op * 0.8
 		(sh["big"]["carpus"] as Node3D).rotation.y = sin(u * 1.5) * 0.15
-	if u > 3.0 and cut_stage < 3:
+	# --- lo sparo
+	if u > CUT_ATTACK + 0.3 and cut_stage < 3:
 		cut_stage = 3
 		flash_f = 1.2
 		sfx.play("big_snap")
@@ -2401,43 +2618,50 @@ func _update_cut(dt: float) -> void:
 		bubble.layers = 2
 		under.add_child(bubble)
 		bubble.position = Vector3(0.35, -0.25, -1.4)
-		_burst(under.global_position + Vector3(0.3, -0.25, -0.6), 60, Color(0.6, 0.02, 0.02), 2.5, 1.0, 0.9, 2)
+		_burst(under.global_position + Vector3(0.3, -0.1, -1.6), 35, Color(0.6, 0.02, 0.02), 1.6, 1.0, 0.9, 2)
 		hurt_f = 1.0
-		ui.caption("Il gambero pistola schiocca la sua chela contro Aniele!")
 	if bubble and is_instance_valid(bubble):
-		var k := u - 3.0
+		var k := u - CUT_ATTACK - 0.3
 		bubble.scale = Vector3.ONE * (0.05 + k * 1.6)
 		(bubble.material_override as StandardMaterial3D).albedo_color.a = maxf(0.0, 0.7 - k * 0.7)
-	var shk := (4.4 - u) * 0.04 if u > 3.0 and u < 4.4 else 0.0
+	var shk := (CUT_ATTACK + 1.8 - u) * 0.04 if u > CUT_ATTACK + 0.3 and u < CUT_ATTACK + 1.8 else 0.0
 	ucam.position += Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * shk
-	if u > 4.6 and cut_stage < 4:
+	# la chela sanguina (la chela resta: il sogno non gliela toglie mai)
+	if u > 39.6 and cut_stage < 4:
 		cut_stage = 4
-		ui.caption("Ma Aniele non ci sta.")
-	if u > 5.2 and cut_stage < 5:
+		flash_f = 0.6
+		hurt_f = 0.8
+		_burst(under.global_position + Vector3(0.3, -0.2, -1.2), 25, Color(0.7, 0.02, 0.02), 0.8, 0.3, 1.4, 2)
+	if u > 41.9 and cut_stage < 5:
 		cut_stage = 5
 		punch_t = 0.0
 		sfx.play("punch")
-	if u > 5.45 and cut_stage < 6 and sh.has("head"):
+	if u > CUT_HEAD and cut_stage < 6 and sh.has("head"):
 		cut_stage = 6
+		sh["dead"] = true
 		sfx.play("headshot")
-		ui.caption("Con la chela, gli stacca la testa.")
+		sfx.play("growl", -6.0, 2.2)   # la testa ride ancora
 		var hd: Node3D = sh["head"]
 		var wp := hd.global_position
 		hd.get_parent().remove_child(hd)
 		under.add_child(hd)
 		hd.global_position = wp
 		head_vel = Vector3(-1.2, 1.4, -1.5)
-		_burst(wp, 80, Color(0.5, 1.2, 0.3), 2.2, 0.6, 1.2, 2)
+		_burst(wp, 90, Color(0.5, 1.2, 0.3), 2.2, 0.6, 1.4, 2)
 	if head_vel != Vector3.ZERO and sh.has("head") and is_instance_valid(sh["head"]):
 		var hd2: Node3D = sh["head"]
 		hd2.global_position += head_vel * dt
 		head_vel.y -= dt * 0.8
 		hd2.rotation += Vector3(4, 0, 3) * dt
-	if u > 7.0 and cut_stage < 7:
+		for mj in sh["mouth"]:   # le mandibole continuano a masticare
+			(mj as Node3D).rotation.z = sin(u * 20.0) * 0.4
+	if sh.get("dead", false) and sh.has("g") and is_instance_valid(sh["g"]):
+		(sh["g"] as Node3D).position.y -= dt * 0.25
+		(sh["g"] as Node3D).rotation.z += dt * 0.3
+	# --- la chela del gambero vola verso Aniele e lui la beve
+	if u > CUT_ABSORB and cut_stage < 8 and sh.has("big"):
 		cut_stage = 7
-		ui.caption("La chela del gambero si scioglie nella luce verde. Quella di Aniele la beve, e diventa più forte.")
-	if u > 7.4 and cut_stage < 8 and sh.has("big"):
-		var k2 := clampf((u - 7.4) / 1.1, 0.0, 1.0)
+		var k2 := clampf((u - CUT_ABSORB) / (CUT_ATTACH - CUT_ABSORB), 0.0, 1.0)
 		var bg: Node3D = sh["big"]["g"]
 		if not sh.get("flying", false):
 			sh["flying"] = true
@@ -2448,9 +2672,8 @@ func _update_cut(dt: float) -> void:
 			bg.rotation.y = PI
 			sh["from"] = bg.position
 		bg.position = (sh["from"] as Vector3).lerp(Vector3(0.35, -0.4, -0.25), k2 * k2)
-		bg.scale = Vector3.ONE * 3.4 * (1.0 - k2 * 0.8)
-		sh["g"].position.y -= dt * 0.3
-	if u > 8.4 and cut_stage < 8:
+		bg.scale = Vector3.ONE * 2.6 * (1.0 - k2 * 0.75)
+	if u > CUT_ATTACH and cut_stage < 8:
 		cut_stage = 8
 		has_claw = true
 		sfx.play("attach")
@@ -2459,16 +2682,15 @@ func _update_cut(dt: float) -> void:
 		_burst(under.global_position + Vector3(0.3, -0.3, -0.5), 60, Color(0.6, 1.4, 0.4), 1.5, -0.5, 1.0, 2)
 	if has_claw:
 		claw_in = minf(1.0, claw_in + dt * 1.6)
-	if u > 8.9 and cut_stage < 9:
+	if u > CUT_VOICE and cut_stage < 9:
 		cut_stage = 9
 		flash_f = 1.4
-		ui.caption("Una voce distorta, da nessuna parte: «Ti ho dato una storia per la tua ferita.»")
 		sfx.play("big_snap")
-	if u > 10.6 and cut_stage < 10:
+	if u > CUT_TITLE and cut_stage < 10:
 		cut_stage = 10
 		ui.caption("")
 		ui.show_title(true)
-	if u > 13.6:
+	if u > CUT_END:
 		_end_cut()
 
 

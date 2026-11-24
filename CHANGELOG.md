@@ -3,6 +3,17 @@
 Le voci più recenti sono in alto. Il dettaglio tecnico e il registro delle prove sono in `storia.md` (Parte III).
 
 ## 24/11/2026
+- **Filmato del lago rifatto, circa 55 s invece di 15:**
+  - caduta e discesa nel lago verde: raggi di luce, alghe, bolle del respiro, trattore, bicicletta, ossa sul fondo;
+  - occhi rossi nel buio e ticchettio;
+  - **gambero pistola mutante e demoniaco**, rifatto da capo: placche, spine, pustole, occhi sui peduncoli più tre occhi mutanti, mandibole, antenne che frustano, zampe, coda; animato da pazzo;
+  - **dialogo tra gambero e Aniele**, poi la bolla di cavitazione, la decapitazione, la chela assorbita, la voce.
+  - Nuova prova `lago`.
+- **Più dettagli:**
+  - nemici: occhi che brillano, ferite e costole scoperte;
+  - Maze: corna di bufalo e anello al naso; Mattew: colature di melma;
+  - pali della luce con i fili, siepi a Colle Piuccio, lampioni a Sabaudia, recinzioni, sangue e rifiuti sulle strade, tronchi, rocce e felci nel bosco.
+- **Avvio sempre a schermo intero** da `Avvia Papyrus` (Mac e Windows).
 - **Indizi del secondo e del terzo sigillo:**
   - **Colle Piuccio:** la lettera dei custodi del 1934 («teme una cosa sola: il fuoco») e lo specchio in cui Aniele ha due mani; quando Mattew cade, i villeggianti spariti tornano come ombre.
   - **Sabaudia:** lo spartito del campanaro («mangia i caduti per guarire») e il basamento senza nome; quando Lino cade, «dalla Torre escono i nomi».

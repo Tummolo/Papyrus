@@ -90,6 +90,7 @@ func build(id: String) -> void:
 	_build_trees()
 	_build_grass()
 	_build_props()
+	_build_details()
 
 
 # ---------------------------------------------------------------- utilità
@@ -1171,6 +1172,136 @@ func _sign(pos: Vector3, text: String) -> void:
 	l.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
 	l.position = pos
 	add_child(l)
+
+
+## Dettagli lungo le strade, tutti in MultiMesh (pochi draw call, niente ombre sui piccoli):
+## pali della luce con i fili in campagna, siepi dei lotti a Colle Piuccio, lampioni a Sabaudia,
+## recinzioni, macchie di sangue e rifiuti, e nel bosco tronchi caduti, rocce e felci.
+func _build_details() -> void:
+	var drng := RandomNumberGenerator.new()
+	drng.seed = hash(zone_id) + 77
+	var poles := []
+	var wires := []
+	var hedges := []
+	var lamps := []
+	var lamp_heads := []
+	var posts := []
+	var stains := []
+	var junk := []
+	var logs := []
+	var rocks := []
+	var ferns := []
+	var wood_zone := zone_id == "circeo"
+	var country := zone_id in ["bella_farnia", "colle_piuccio"]
+	for r in data["roads"]:
+		var pts: Array = r["p"]
+		var paved := bool(r["paved"])
+		var w := float(r["w"])
+		for i in pts.size() - 1:
+			var a := _v2(pts[i])
+			var b := _v2(pts[i + 1])
+			var L := a.distance_to(b)
+			if L < 1.0:
+				continue
+			var e := (b - a) / L
+			var n := Vector2(-e.y, e.x)
+			var yaw := -atan2(e.y, e.x)
+			var d := drng.randf_range(0.0, 10.0)
+			while d < L:
+				var p := a + e * d
+				if maxf(absf(p.x), absf(p.y)) > half - 6.0:
+					d += 10.0
+					continue
+				var side := 1.0 if drng.randf() < 0.5 else -1.0
+				var q := p + n * side * (w * 0.5 + 1.6)
+				var free := not near_building(q, 1.5)
+				if country and paved and free and fmod(d, 36.0) < 10.0 and poles.size() < 260:
+					poles.append(Transform3D(Basis(Vector3.UP, yaw), Vector3(q.x, 3.6, q.y)))
+					wires.append(Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3(36.0, 1, 1)), Vector3(q.x + e.x * 18.0, 6.6, q.y + e.y * 18.0)))
+				if zone_id == "colle_piuccio" and free and hedges.size() < 700:   # siepi dei lotti, a tratti
+					if drng.randf() < 0.7:
+						hedges.append(Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3(drng.randf_range(2.5, 4.5), drng.randf_range(1.1, 1.6), 0.9)), Vector3(q.x, 0.65, q.y)))
+				if zone_id == "sabaudia" and paved and free and fmod(d, 24.0) < 10.0 and lamps.size() < 220:
+					lamps.append(Transform3D(Basis.IDENTITY, Vector3(q.x, 2.6, q.y)))
+					lamp_heads.append(Transform3D(Basis.IDENTITY, Vector3(q.x - n.x * side * 0.5, 5.15, q.y - n.y * side * 0.5)))
+				if zone_id == "bella_farnia" and not paved and free and posts.size() < 900:   # recinzione di pali storti
+					for k in 3:
+						var pp := q + e * k * 2.5
+						posts.append(Transform3D(Basis(Vector3(1, 0, 0), drng.randf_range(-0.15, 0.15)), Vector3(pp.x, 0.55, pp.y)))
+				if not wood_zone and drng.randf() < 0.35 and stains.size() < 160:   # sangue sull'asfalto
+					var sp := p + n * drng.randf_range(-w * 0.4, w * 0.4)
+					stains.append(Transform3D(Basis(Vector3.UP, drng.randf() * TAU) * Basis.from_scale(Vector3(drng.randf_range(0.6, 2.2), 1, drng.randf_range(0.4, 1.4))), Vector3(sp.x, 0.025, sp.y)))
+				if not wood_zone and free and drng.randf() < 0.3 and junk.size() < 260:   # sacchi, scatole, copertoni
+					junk.append(Transform3D(Basis(Vector3.UP, drng.randf() * TAU) * Basis.from_scale(Vector3.ONE * drng.randf_range(0.3, 0.7)), Vector3(q.x, 0.18, q.y)))
+				if wood_zone and drng.randf() < 0.5:
+					var fp := q + n * side * drng.randf_range(1.0, 9.0)
+					if logs.size() < 120 and drng.randf() < 0.3:
+						logs.append(Transform3D(Basis(Vector3.UP, drng.randf() * TAU) * Basis(Vector3(0, 0, 1), PI / 2) * Basis.from_scale(Vector3(1, drng.randf_range(2.5, 6.0), 1)), Vector3(fp.x, 0.25, fp.y)))
+					if rocks.size() < 200:
+						rocks.append(Transform3D(Basis(Vector3.UP, drng.randf() * TAU) * Basis.from_scale(Vector3(drng.randf_range(0.4, 1.4), drng.randf_range(0.3, 0.8), drng.randf_range(0.4, 1.2))), Vector3(fp.x + 2.0, 0.1, fp.y)))
+					for k in 3:
+						if ferns.size() < 900:
+							ferns.append(Transform3D(Basis(Vector3.UP, drng.randf() * TAU) * Basis.from_scale(Vector3.ONE * drng.randf_range(0.6, 1.3)), Vector3(fp.x + drng.randf_range(-3, 3), 0.25, fp.y + drng.randf_range(-3, 3))))
+				d += 10.0
+	var cyl := CylinderMesh.new()
+	cyl.radial_segments = 6
+	if poles.size() > 0:
+		var pole := CylinderMesh.new()
+		pole.top_radius = 0.09
+		pole.bottom_radius = 0.13
+		pole.height = 7.2
+		pole.radial_segments = 6
+		_multimesh(pole, Gen.mat(Color(0.3, 0.22, 0.15), 0.9), poles, false)
+		var wire := BoxMesh.new()
+		wire.size = Vector3(1, 0.025, 0.025)
+		_multimesh(wire, Gen.mat(Color(0.05, 0.05, 0.05), 0.8), wires, false)
+	if hedges.size() > 0:
+		var hm := StandardMaterial3D.new()
+		hm.albedo_texture = Gen.noise_tex(0.25, 128, false, Gen.ramp([Color(0.08, 0.16, 0.06), Color(0.2, 0.32, 0.12)], [0.0, 1.0]))
+		hm.roughness = 1.0
+		_multimesh(BoxMesh.new(), hm, hedges, false)
+	if lamps.size() > 0:
+		var lp := CylinderMesh.new()
+		lp.top_radius = 0.05
+		lp.bottom_radius = 0.08
+		lp.height = 5.2
+		lp.radial_segments = 6
+		_multimesh(lp, Gen.mat(Color(0.15, 0.16, 0.17), 0.5, 0.7), lamps, false)
+		var lh := BoxMesh.new()
+		lh.size = Vector3(0.5, 0.12, 0.25)
+		_multimesh(lh, Gen.glow(Color(1.0, 0.85, 0.55), 0.9), lamp_heads, false)
+	if posts.size() > 0:
+		var pm := BoxMesh.new()
+		pm.size = Vector3(0.08, 1.1, 0.08)
+		_multimesh(pm, Gen.mat(Color(0.32, 0.25, 0.17), 0.95), posts, false)
+	if stains.size() > 0:
+		var st := CylinderMesh.new()
+		st.top_radius = 0.5
+		st.bottom_radius = 0.5
+		st.height = 0.01
+		st.radial_segments = 10
+		_multimesh(st, Gen.mat(Color(0.2, 0.02, 0.02), 0.3), stains, false)
+	if junk.size() > 0:
+		_multimesh(BoxMesh.new(), Gen.mat(Color(0.18, 0.17, 0.15), 0.9), junk, false)
+	if logs.size() > 0:
+		var lg := CylinderMesh.new()
+		lg.top_radius = 0.22
+		lg.bottom_radius = 0.28
+		lg.height = 1.0
+		lg.radial_segments = 7
+		_multimesh(lg, Gen.mat(Color(0.22, 0.16, 0.1), 0.95), logs, false)
+	if rocks.size() > 0:
+		var rk := SphereMesh.new()
+		rk.radial_segments = 7
+		rk.rings = 4
+		_multimesh(rk, Gen.mat(Color(0.4, 0.4, 0.37), 0.95), rocks, false)
+	if ferns.size() > 0:
+		var fe := CylinderMesh.new()
+		fe.top_radius = 0.55
+		fe.bottom_radius = 0.0
+		fe.height = 0.5
+		fe.radial_segments = 5
+		_multimesh(fe, Gen.mat(Color(0.12, 0.3, 0.1), 0.9), ferns, false)
 
 
 func _car(pos: Vector3, yaw: float, col: Color) -> void:

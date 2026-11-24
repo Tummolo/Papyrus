@@ -48,4 +48,4 @@ if ((Get-Command git -ErrorAction SilentlyContinue) -and (Test-Path (Join-Path $
 Write-Host 'Preparo le risorse...'
 $Proj = Join-Path $Radice 'godot'
 & $Godot --headless --path $Proj --import 2>$null | Out-Null
-& $Godot --path $Proj @args
+& $Godot --path $Proj --fullscreen @args   # sempre a schermo intero

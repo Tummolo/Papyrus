@@ -478,6 +478,7 @@ static func build_zombie(kind: String, seed_: int) -> Dictionary:
 		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if TYPES[kind].has("name") else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var sc: float = TYPES[kind].get("scale", rng.randf_range(0.94, 1.06))
 	root.scale = Vector3.ONE * sc
+	_details(kind, rng, head, chest, arms, forearms)
 	return {"root": root, "hips": hips, "spine": spine, "chest": chest, "neck": neck, "head": head, "arms": arms, "forearms": forearms, "legs": legs, "shins": shins, "mats": [skin, shirt, pants], "phase": rng.randf() * TAU, "drag": rng.randi_range(0, 1), "tilt": rng.randf_range(-0.45, 0.45), "kind": kind, "crawl": kind == "strisciante"}
 
 
@@ -548,42 +549,199 @@ static func set_layers(n: Node, layer: int) -> void:
 		set_layers(c, layer)
 
 
-## Gambero pistola gigante, per il filmato sott'acqua (guarda verso +Z, cioè verso la camera).
-static func build_shrimp() -> Dictionary:
-	var g := Node3D.new()
-	var shell := StandardMaterial3D.new()
-	shell.albedo_color = Color(0.85, 0.48, 0.3)
-	shell.roughness = 0.3
-	shell.emission_enabled = true
-	shell.emission = Color(0.1, 0.25, 0.05)
+## Dettagli che si leggono anche nella nebbia: occhi che brillano, ferite, costole scoperte;
+## Maze con le corna di bufalo («il guardiano ha le corna», storia.md SYS-SEAL-01), Mattew che cola melma.
+static func _details(kind: String, rng: RandomNumberGenerator, head: Node3D, chest: Node3D, arms: Array, forearms: Array) -> void:
 	var sm := SphereMesh.new()
 	sm.radius = 1.0
 	sm.height = 2.0
-	_part(g, sm, shell, Vector3.ZERO, Vector3(0.35, 0.3, 0.6))
-	for s in [[0.5, -0.02, 0.3], [0.8, -0.07, 0.27], [1.05, -0.14, 0.23], [1.25, -0.24, 0.19], [1.4, -0.36, 0.15]]:
-		_part(g, sm, shell, Vector3(0, s[1], s[0]), Vector3(s[2], s[2] * 0.85, s[2] * 0.8))
-	for k in [-1, 0, 1]:
-		_part(g, sm, shell, Vector3(k * 0.12, -0.45, 1.55), Vector3(0.12, 0.03, 0.18), Vector3(0, k * 0.4, 0))
-	var glow := Gen.glow(Color(0.5, 1.0, 0.3), 2.5)
-	for k in 9:
-		_part(g, sm, glow, Vector3(randf_range(-0.25, 0.25), randf_range(0.1, 0.25), randf_range(-0.45, 0.45)), Vector3.ONE * randf_range(0.025, 0.05))
+	var cone := CylinderMesh.new()
+	cone.top_radius = 0.0
+	cone.bottom_radius = 1.0
+	cone.height = 1.0
+	cone.radial_segments = 8
+	var human := kind in ["contadino", "corridore", "annegato", "gonfio", "strisciante", "bufalaro", "signora"]
+	if human:   # pupille che brillano, verde malato (rosse per i boss)
+		var ec := Color(1.0, 0.1, 0.05) if kind in ["bufalaro", "signora"] else Color(0.75, 1.0, 0.35)
+		var em := Gen.glow(ec, 2.2)
+		for sx in [-1, 1]:
+			_part(head, sm, em, Vector3(sx * 0.04, 0.035, -0.103), Vector3.ONE * 0.014)
+	if kind in ["contadino", "corridore", "annegato", "gonfio", "strisciante"]:
+		var wound := Gen.mat(Color(0.28, 0.02, 0.02), 0.25)
+		var bone := Gen.mat(Color(0.82, 0.78, 0.66), 0.5)
+		for k in rng.randi_range(1, 3):   # ferite aperte sul petto e sulle spalle
+			_part(chest, sm, wound, Vector3(rng.randf_range(-0.14, 0.14), rng.randf_range(-0.1, 0.12), -0.13), Vector3(rng.randf_range(0.04, 0.08), rng.randf_range(0.03, 0.07), 0.02))
+		if rng.randf() < 0.4:   # costole scoperte
+			for k in 4:
+				_part(chest, _capsule(0.008, 0.16), bone, Vector3(0.06, 0.06 - k * 0.04, -0.135), Vector3.ONE, Vector3(0, 0, PI / 2 + 0.2))
+	match kind:
+		"bufalaro":   # Maze: corna di bufalo a tre segmenti, anello al naso, finimenti di cuoio
+			var horn := Gen.mat(Color(0.82, 0.76, 0.62), 0.35)
+			var tip := Gen.mat(Color(0.12, 0.1, 0.08), 0.3)
+			for sx in [-1, 1]:
+				var h := _joint(head, Vector3(sx * 0.09, 0.08, -0.02))
+				h.rotation = Vector3(0, 0, -sx * 1.25)
+				_part(h, _capsule(0.035, 0.2), horn, Vector3(0, 0.08, 0))
+				var h2 := _joint(h, Vector3(0, 0.17, 0))
+				h2.rotation = Vector3(-0.3, 0, sx * 0.9)
+				_part(h2, _capsule(0.026, 0.18), horn, Vector3(0, 0.08, 0))
+				var h3 := _joint(h2, Vector3(0, 0.16, 0))
+				h3.rotation = Vector3(-0.4, 0, sx * 0.7)
+				_part(h3, cone, tip, Vector3(0, 0.06, 0), Vector3(0.022, 0.14, 0.022))
+			var ring := TorusMesh.new()
+			ring.inner_radius = 0.018
+			ring.outer_radius = 0.026
+			_part(head, ring, Gen.mat(Color(0.3, 0.3, 0.32), 0.3, 0.9), Vector3(0, -0.02, -0.115), Vector3.ONE, Vector3(PI / 2, 0, 0))
+			var leather := Gen.mat(Color(0.22, 0.13, 0.07), 0.7)
+			for sx in [-1, 1]:
+				var strap := BoxMesh.new()
+				strap.size = Vector3(0.05, 0.5, 0.02)
+				_part(chest, strap, leather, Vector3(sx * 0.08, 0.0, -0.16), Vector3.ONE, Vector3(0, 0, sx * 0.45))
+		"signora":   # Mattew: melma che cola da braccia e petto
+			var slime := Gen.glow(Color(0.35, 0.6, 0.1), 0.6)
+			slime.albedo_color = Color(0.25, 0.35, 0.08)
+			for k in 7:
+				var par: Node3D = forearms[k % forearms.size()] if k < 4 else chest
+				_part(par, _capsule(0.012, rng.randf_range(0.15, 0.35)), slime, Vector3(rng.randf_range(-0.08, 0.08), -0.25, rng.randf_range(-0.12, 0.05)))
+
+
+## Gambero pistola gigante, mutante e demoniaco, per il filmato sott'acqua (guarda verso +Z, cioè verso la camera).
+## Costruito con la testa verso -Z e poi girato. Restituisce i giunti per animarlo (testa, antenne, zampe, addome, bocca).
+static func build_shrimp() -> Dictionary:
+	var g := Node3D.new()
+	var shell := StandardMaterial3D.new()     # corazza rosso-arancio, lucida e bagnata
+	shell.albedo_color = Color(0.72, 0.28, 0.14)
+	shell.roughness = 0.22
+	shell.metallic_specular = 0.8
+	shell.rim_enabled = true
+	shell.rim = 0.35
+	shell.emission_enabled = true
+	shell.emission = Color(0.08, 0.2, 0.04)
+	var dark := StandardMaterial3D.new()      # giunture e bande scure tra le placche
+	dark.albedo_color = Color(0.25, 0.07, 0.05)
+	dark.roughness = 0.4
+	var spike := Gen.mat(Color(0.12, 0.05, 0.04), 0.3)
+	var bone := Gen.mat(Color(0.85, 0.8, 0.68), 0.4)
+	var pus := Gen.glow(Color(0.5, 1.0, 0.3), 2.5)
+	var red_eye := Gen.glow(Color(1.0, 0.0, 0.0), 3.2)
+	red_eye.disable_fog = true                 # gli occhi si vedono nel buio prima del corpo
+	var yel_eye := Gen.glow(Color(1.0, 0.75, 0.1), 1.8)
+	yel_eye.disable_fog = true
+	var sm := SphereMesh.new()
+	sm.radius = 1.0
+	sm.height = 2.0
+	var cone := CylinderMesh.new()
+	cone.top_radius = 0.0
+	cone.bottom_radius = 1.0
+	cone.height = 1.0
+	cone.radial_segments = 6
+	# carapace con cresta di spine e pustole
+	_part(g, sm, shell, Vector3.ZERO, Vector3(0.36, 0.31, 0.62))
+	for k in 7:
+		var z := -0.45 + k * 0.15
+		_part(g, cone, spike, Vector3(0, 0.3 - absf(z) * 0.12, z), Vector3(0.035, 0.16 + (k % 2) * 0.06, 0.035), Vector3(-0.25, 0, 0))
+	for k in 12:
+		_part(g, sm, pus, Vector3(randf_range(-0.3, 0.3), randf_range(0.05, 0.26), randf_range(-0.5, 0.5)), Vector3.ONE * randf_range(0.02, 0.055))
+	for s in [-1, 1]:   # fianchi segnati da cicatrici scure
+		_part(g, sm, dark, Vector3(s * 0.3, -0.02, 0.1), Vector3(0.05, 0.08, 0.4), Vector3(0, 0, s * 0.3))
+	# addome a sei placche articolate, coda a ventaglio
+	var abd := []
+	var parent: Node3D = g
+	var seg_z := 0.5
+	for k in 6:
+		var j := _joint(parent, Vector3(0, -0.02 - k * 0.012, seg_z if k == 0 else 0.27 - k * 0.012))
+		var r := 0.3 - k * 0.03
+		_part(j, sm, shell, Vector3(0, 0, 0.1), Vector3(r, r * 0.82, 0.17))
+		_part(j, sm, dark, Vector3(0, -0.005, 0.0), Vector3(r * 1.02, r * 0.84, 0.03))   # banda tra le placche
+		_part(j, cone, spike, Vector3(0, r * 0.82, 0.08), Vector3(0.025, 0.1, 0.025), Vector3(-0.4, 0, 0))
+		for s in [-1, 1]:   # pleopodi sotto l'addome
+			_part(j, sm, shell, Vector3(s * r * 0.5, -r * 0.8, 0.1), Vector3(0.03, 0.09, 0.05), Vector3(0.4, 0, s * 0.3))
+		abd.append(j)
+		parent = j
+	var tail := _joint(parent, Vector3(0, -0.02, 0.24))
+	_part(tail, sm, shell, Vector3(0, 0, 0.18), Vector3(0.07, 0.025, 0.22))   # telson
+	for k in [-2, -1, 1, 2]:
+		_part(tail, sm, shell, Vector3(k * 0.07, 0, 0.16), Vector3(0.07, 0.02, 0.2), Vector3(0, k * 0.28, 0))
+	abd.append(tail)
+	# testa: rostro a pugnale, occhi su peduncoli, occhi mutanti in più, bocca con mandibole
 	var head := _joint(g, Vector3(0, 0.03, -0.55))
-	_part(head, sm, shell, Vector3(0, 0, -0.1), Vector3(0.25, 0.2, 0.3))
-	var blk := Gen.mat(Color(0.02, 0.02, 0.02), 0.1)
+	_part(head, sm, shell, Vector3(0, 0, -0.1), Vector3(0.26, 0.21, 0.3))
+	_part(head, cone, spike, Vector3(0, 0.08, -0.5), Vector3(0.05, 0.42, 0.05), Vector3(-PI / 2 + 0.12, 0, 0))
+	var eyes := []
 	for s in [-1, 1]:
-		_part(head, sm, blk, Vector3(s * 0.13, 0.13, -0.28), Vector3.ONE * 0.065)
-		var ant := _capsule(0.012, 1.8)
-		_part(head, ant, shell, Vector3(s * 0.5, 0.35, -1.0), Vector3.ONE, Vector3(-1.1, 0, -s * 0.9))
+		var stalk := _joint(head, Vector3(s * 0.12, 0.13, -0.24))
+		_part(stalk, _capsule(0.025, 0.16), shell, Vector3(0, 0.06, 0), Vector3.ONE, Vector3(0, 0, -s * 0.5))
+		eyes.append(_part(stalk, sm, red_eye, Vector3(s * 0.05, 0.13, -0.02), Vector3.ONE * 0.06))
+		_part(stalk, sm, Gen.mat(Color(0.02, 0.02, 0.02), 0.05), Vector3(s * 0.06, 0.135, -0.07), Vector3.ONE * 0.025)   # pupilla
+	for k in 3:   # tre occhi mutanti sulla fronte, gialli
+		eyes.append(_part(head, sm, yel_eye, Vector3((k - 1) * 0.07, 0.17 - absf(k - 1) * 0.02, -0.3), Vector3.ONE * 0.028))
+	var mouth := []
+	for s in [-1, 1]:   # mandibole e denti d'osso
+		var mj := _joint(head, Vector3(s * 0.07, -0.12, -0.3))
+		_part(mj, cone, bone, Vector3(0, -0.04, -0.03), Vector3(0.025, 0.1, 0.025), Vector3(PI, 0, s * 0.3))
+		_part(mj, cone, bone, Vector3(s * 0.03, -0.03, 0.0), Vector3(0.018, 0.07, 0.018), Vector3(PI, 0, s * 0.5))
+		mouth.append(mj)
+	# antenne lunghe a sei segmenti (frustano) e antennule corte
+	var ant := []
+	for s in [-1, 1]:
+		var chain := []
+		var p: Node3D = _joint(head, Vector3(s * 0.1, 0.12, -0.32))
+		p.rotation = Vector3(-0.6, 0, -s * 0.5)
+		for k in 6:
+			var seg := _joint(p, Vector3(0, 0, 0) if k == 0 else Vector3(0, 0.3, 0))
+			_part(seg, _capsule(0.012 - k * 0.0015, 0.32), shell, Vector3(0, 0.15, 0))
+			chain.append(seg)
+			p = seg
+		ant.append(chain)
+		_part(head, _capsule(0.01, 0.4), shell, Vector3(s * 0.05, 0.05, -0.45), Vector3.ONE, Vector3(-1.2, 0, -s * 0.3))
+	# cinque paia di zampe articolate
+	var legs := []
+	for k in 5:
+		for s in [-1, 1]:
+			var hip := _joint(g, Vector3(s * 0.22, -0.2, -0.3 + k * 0.14))
+			hip.rotation = Vector3(0, 0, s * 0.9)
+			_part(hip, _capsule(0.018, 0.3), shell, Vector3(0, -0.15, 0))
+			var knee := _joint(hip, Vector3(0, -0.3, 0))
+			knee.rotation = Vector3(0, 0, -s * 1.4)
+			_part(knee, _capsule(0.013, 0.3), dark, Vector3(0, -0.15, 0))
+			legs.append(hip)
+	# chela gigante (quella che diventerà di Aniele) e chela piccola
 	var big: Dictionary = Viewmodel.build_claw(false)
-	big["g"].scale = Vector3.ONE * 3.4
-	big["g"].position = Vector3(0.38, -0.12, -0.7)
+	big["g"].scale = Vector3.ONE * 2.6
+	big["g"].position = Vector3(0.7, -0.4, -0.25)   # di lato e in basso: non copre la faccia
+	big["g"].rotation = Vector3(0.15, -0.5, 0.25)
 	g.add_child(big["g"])
 	var small: Dictionary = Viewmodel.build_claw(false)
 	small["g"].scale = Vector3.ONE * 1.4
-	small["g"].position = Vector3(-0.32, -0.15, -0.6)
+	small["g"].position = Vector3(-0.42, -0.25, -0.5)
 	g.add_child(small["g"])
 	g.rotation.y = PI
-	return {"g": g, "head": head, "big": big}
+	return {"g": g, "head": head, "big": big, "small": small, "eyes": eyes, "ant": ant, "legs": legs, "abd": abd, "mouth": mouth}
+
+
+## Il gambero è pazzo: scatti di testa, antenne che frustano, zampe che remano, addome che pompa, bocca che mastica.
+## fury 0..1: quanto è agitato. talk: true mentre parla (la bocca va più veloce).
+static func animate_shrimp(sh: Dictionary, t: float, fury: float, talk: bool) -> void:
+	var head: Node3D = sh["head"]
+	var jerk := 0.0
+	if fmod(t * (1.3 + fury * 2.0), 1.0) < 0.12:
+		jerk = sin(t * 47.0) * (0.15 + fury * 0.25)   # scatto nervoso
+	head.rotation = Vector3(sin(t * 2.3) * 0.08 + jerk * 0.5, sin(t * 1.7) * 0.15 + jerk, sin(t * 3.1) * 0.06 * (1.0 + fury))
+	for i in sh["ant"].size():
+		var chain: Array = sh["ant"][i]
+		for k in chain.size():
+			var seg: Node3D = chain[k]
+			seg.rotation.x = (-0.6 if k == 0 else 0.0) + sin(t * (3.0 + fury * 5.0) + k * 0.7 + i * 2.0) * (0.12 + fury * 0.25)
+			seg.rotation.z = (0.5 * (1 if i == 0 else -1) if k == 0 else 0.0) + cos(t * 2.1 + k * 0.5 + i) * 0.1
+	for k in sh["legs"].size():
+		var hip: Node3D = sh["legs"][k]
+		hip.rotation.x = sin(t * (5.0 + fury * 6.0) + k * 0.9) * 0.35
+	for k in sh["abd"].size():
+		(sh["abd"][k] as Node3D).rotation.x = sin(t * 2.0 - k * 0.5) * (0.06 + fury * 0.08)
+	for k in sh["mouth"].size():
+		(sh["mouth"][k] as Node3D).rotation.z = sin(t * (18.0 if talk else 6.0) + k * PI) * (0.35 if talk else 0.12)
+	for k in sh["eyes"].size():   # gli occhi pulsano, quelli mutanti sfarfallano
+		(sh["eyes"][k] as Node3D).scale = Vector3.ONE * ((0.06 if k < 2 else 0.028) * (1.0 + 0.15 * sin(t * 9.0 + k)))
 
 
 # ------------------------------------------------------------------ corpi realistici da MPFB (godot/tools/blender/mostri.py)

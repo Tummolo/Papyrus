@@ -49,4 +49,4 @@ fi
 # importa le risorse nuove o cambiate (serve dopo un clone o un pull; se non c'è niente di nuovo è veloce)
 echo "Preparo le risorse..."
 "$GODOT" --headless --path "$DIR/godot" --import >/dev/null 2>&1 || true
-exec "$GODOT" --path "$DIR/godot" "$@"
+exec "$GODOT" --path "$DIR/godot" --fullscreen "$@"   # sempre a schermo intero

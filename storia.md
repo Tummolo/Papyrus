@@ -187,10 +187,23 @@ Una figura che non si vede quasi mai, legata al collezionabile segreto e alla sc
   - la campagna: serre e campi a strisce, rotoballe, il Podere O.N.C. 1 e i casali ocra;
   - il laghetto verde inventato, con il Circeo all'orizzonte.
 - **Verso il lago, tre momenti di tensione [FATTO]:** una figura attraversa la nebbia; una radiolina nel fango dice di non bere l'acqua; qualcosa respira alle spalle di Aniele.
-- **NAR-03, la visione del lago [FATTO 23/11]:** sott'acqua «La chela sanguina. Per un istante, al suo posto, c'è di nuovo una mano» (si vedono due mani umane). Poi il gambero, la mutilazione, la chela innestata. Alla fine la voce distorta «Ti ho dato una storia per la tua ferita» e il titolo «La maledizione di Uekenbahr».
-  - Il gambero pistola gigante attacca. Prima che lo mutili, la chela sanguina e torna braccio umano per un istante.
-  - Aniele lo uccide e "si innesta" la chela, ma è un ricordo imposto da Uekenbahr per dargli una causa materiale. Ne riemerge con la stessa chela, più forte.
-  - Il gambero è un'apparizione unica.
+- **NAR-03, la visione del lago [RIFATTA 24/11, circa 55 s]:** il filmato ha sei parti.
+  1. **La caduta:** Aniele si sporge, scivola, il lago verde gli arriva in faccia.
+  2. **La discesa:** raggi di luce, alghe che ondeggiano, polvere verde in sospensione, le bolle del respiro. Sul fondo un trattore rovesciato, una bicicletta, ossa e teschi. «Il lago è più profondo del lago.»
+  3. **Il ticchettio nel buio:** le luci si abbassano e il tic-tac si fa sempre più fitto. Si accendono due occhi rossi, poi tre gialli sulla fronte.
+  4. **Il gambero pistola, mutante e demoniaco:** corazza a placche con cresta di spine, pustole verdi luminose, rostro a pugnale, occhi su peduncoli più tre occhi mutanti, mandibole con denti d'osso, antenne a sei segmenti che frustano, cinque paia di zampe, coda a ventaglio. È pazzo: scatta con la testa e schiocca la chela mentre urla.
+  5. **Il dialogo** (didascalie con chi parla):
+     - GAMBERO: «Tic-tic-TAC! Ospiti! Nessuno scende a trovarmi da quarantamila anni!»
+     - ANIELE: «…Che cosa sei?»
+     - GAMBERO: «Sono il botto che spacca le conchiglie! Il cane da guardia del lago! Sono quello che sta SOTTO, Aniele. Sempre sotto.»
+     - ANIELE: «Come sai il mio nome?»
+     - GAMBERO: «Me l'ha detto il papiro, mentre ti mangiava! Ih-ih-ih! È buono, il tuo nome. Sa di sale.»
+     - GAMBERO: «E QUELLA? Quella chela è MIA! Me l'hai rubata nel sogno di prima. O in quello dopo. RIDAMMELA!»
+     - ANIELE: «Vieni a prendertela.»
+     - GAMBERO: «CON PIACEEEERE!»
+  6. **Lo scontro:** la bolla di cavitazione esplode contro Aniele, la chela sanguina («per un istante gli sembra di avere di nuovo una mano»: la chela resta), «Ma Aniele non ci sta». Gli stacca la testa, che ride ancora mentre affonda. La chela del gambero si scioglie nella luce verde e quella di Aniele la beve. Poi la voce: «Ti ho dato una storia per la tua ferita.», e il titolo.
+  - Il gambero è un'apparizione unica. Un tasto salta al titolo.
+  - **Nel codice:** `main.gd` (`CUT_LINES`, `_update_cut`, `_build_under_detail`) e `creatures.gd` (`build_shrimp`, `animate_shrimp`). Prove: `t_lago` (fotogrammi a tempo fermo) e `t_prologo`.
 - **Missione:** raccogliere gli indizi del primo sigillo (un disegno del cilindro nella rimessa, la radio che pronuncia un nome in una lingua sconosciuta), abbattere **Maze**, liberare il primo gruppo di antenati, raggiungere il cartello «Colle Piuccio».
 - **Nel gioco [FATTO 24/11]:** dopo il lago l'obiettivo è «Indizi del primo sigillo (0/2)». Gli indizi si trovano passandoci accanto (didascalia e avviso) e si leggono per intero con E.
   - **La rimessa agricola**, aperta sul davanti: sul muro di fondo il cilindro disegnato a carboncino, con la data 1932 (l'inizio della bonifica) e la frase «Il primo sigillo è dove il fango si muove. Lo custodisce chi ha le corna.»
@@ -280,6 +293,18 @@ In ogni mappa ci sono luoghi fuori dal percorso principale. Ognuno ha una strutt
 
 - **Da fare:** più luoghi per zona (3–4), luoghi con un piccolo evento (un'imboscata, un Ricordo), un conteggio dei luoghi nella mappa della pausa.
 - **Nel codice:** `scripts/esplora.gd` (costante `LUOGHI`). Prova: `t_luoghi`.
+
+### ART-DET-01 — Più dettagli a nemici e luoghi [FATTO 24/11]
+- **Nemici:** pupille che brillano (verde malato; rosse per i boss), ferite aperte, a volte costole scoperte.
+- **Maze:** corna di bufalo a tre segmenti con le punte nere, anello al naso, finimenti di cuoio. Ora gli indizi («ha le corna») tornano con quello che si vede.
+- **Mattew:** colature di melma da braccia e petto.
+- **Luoghi** (in MultiMesh, senza ombre: gli FPS restano 60/53/41 nelle tre qualità):
+  - campagna: pali della luce con i fili, sangue sull'asfalto, rifiuti;
+  - Bella Farnia: recinzioni di pali storti lungo gli sterrati;
+  - Colle Piuccio: siepi dei lotti;
+  - Sabaudia: lampioni accesi;
+  - bosco: tronchi caduti, rocce, felci.
+- **Avvio:** gli script `Avvia Papyrus` aprono il gioco sempre a schermo intero.
 
 ### SYS-SEAL-01 — Gli indizi dei tre sigilli [FATTO 24/11]
 Ogni capitolo segue la stessa forma:

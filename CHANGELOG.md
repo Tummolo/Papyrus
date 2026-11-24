@@ -3,6 +3,17 @@
 Le voci più recenti sono in alto. Il dettaglio tecnico e il registro delle prove sono in `storia.md` (Parte III).
 
 ## 24/11/2026
+- **Bosco del Circeo, «La notte di Circe»:**
+  - si arriva di notte; il fucile del cecchino è nel capanno del guardiaparco, con il suo diario;
+  - tre fuochi dei custodi da riaccendere tra i menhir; ogni fuoco richiama le bestie mannare;
+  - al terzo sorge l'alba e si apre il sentiero per Sabaudia (premio: supercarica +50% e 5 proiettili).
+- **Luoghi da scoprire in ogni mappa:** 9 luoghi fuori dal percorso (edicole, idrovora, meridiana, piscina vuota, furgone, cabina, recinto, pontile). Ognuno ha un appunto che aggiunge un pezzo di storia e una scorta; le scoperte si salvano.
+- **Epilogo:** dopo Lino, il vero risveglio sulla spiaggia del Circeo, con la mano umana e «I nomi sono liberi»; poi la schermata «Fine».
+- **Continuità della storia verificata:**
+  - il menu non dice più che si parte dal campo;
+  - il Prestigiatore manda Aniele nel bosco;
+  - le ore del giorno seguono la storia (Conad di notte → bosco notte e alba → Sabaudia di mattina).
+- Nuove prove `bosco` e `luoghi`; la prova `finale` controlla l'epilogo.
 - **Tolti gli script `Invia modifiche`:** si invia con `git add`, `git commit` e `git push`. Resta solo `Avvia Papyrus`, che scarica gli aggiornamenti e apre il gioco.
 - **storia.md riallineato:** il Bosco del Circeo è nella tabella dei capitoli, e il backlog non segna più come mancanti Conad, timer e munizioni.
 - **Quarta forma della chela: il cecchino** (tasto 4 o rotella). Si impara raccogliendo il fucile del guardiaparco nel Bosco del Circeo (o a Sabaudia, se nel bosco non lo si è preso).

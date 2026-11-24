@@ -145,7 +145,7 @@ Una figura che non si vede quasi mai, legata al collezionabile segreto e alla sc
 | I | **Interludio I — «La spesa»** | Conad Superstore, Sabaudia | Le prime sfide a tempo dei Ricordi | Sfide: tiella, birre | +salute massima, potenziamento chela |
 | 2 | **Capitolo 2 — «Le case chiuse»** | Colle Piuccio | La rivelazione: è un sogno, e lui è un discendente dei custodi | **Mattew, l'Immondo** (2° sigillo) | Chela lanciafiamme (modalità 3) |
 | II | **Interludio II — «Il mazzo»** | Conad Superstore, di notte | Il Prestigiatore insegna la magia delle carte | Sfida del carrello + prova di magia | **Magia delle carte** |
-| B | **Il Bosco del Circeo** [FATTO 23/11] | Bosco del Parco Nazionale del Circeo | Attraversare il bosco di notte tra lupi mannari, daini demoniaci e sasquatch, verso Sabaudia | Nessun boss: arrivare all'uscita | **Chela-cecchino** (modalità 4), dal fucile del guardiaparco |
+| B | **Il Bosco del Circeo** «La notte di Circe» [FATTO 24/11] | Bosco del Parco Nazionale del Circeo | La notte di Circe: le bestie mannare (lupi mannari, daini demoniaci, sasquatch) e i fuochi dei custodi | Capanno del guardiaparco, tre fuochi da riaccendere, l'alba | **Chela-cecchino** (modalità 4), dal fucile del guardiaparco |
 | 3 | **Capitolo 3 — «La piazza dei morti»** | Sabaudia, Piazza del Comune | L'orda sotto la Torre Civica | **Lino, il Divoratore di Mondi** (3° sigillo) | Fine del sogno |
 | E | **Epilogo** | Litorale del Circeo (vero) | Il vero risveglio | — | Titoli di coda; scena segreta se hai il diadema |
 
@@ -238,6 +238,42 @@ Una figura che non si vede quasi mai, legata al collezionabile segreto e alla sc
 - **Lezione di magia:** tre trucchi insegnati in uno spazio sicuro, il magazzino tra i bancali, come tutorial. Sbloccano la **magia delle carte** (SYS-MAGIC-01).
 - Gli antenati del secondo gruppo indicano a gesti la Torre Civica.
 
+### LVL-B — Il Bosco del Circeo: «La notte di Circe» [FATTO 24/11]
+- **Perché si passa di qui:** il Prestigiatore, al Conad di notte, lo dice ad Aniele: «Per Sabaudia si passa dal bosco del Circeo. Di notte. Porta il fuoco con te.» Il cartello sulla cabina del parcheggio aggiunge che il custode è andato a cercare l'alba nel bosco e non è tornato.
+- **Il mito:** nel bosco del Circeo la maga Circe trasformava gli uomini in bestie. Le bestie mannare del livello sono questo: lupi che camminano dritti come uomini, daini demoniaci con gli occhi rossi, il sasquatch che spezza i pini. I custodi, gli antenati di Aniele, accesero tre fuochi sulle pietre antiche per tenere Circe chiusa nella notte.
+- **Si arriva di notte**, quasi al buio: si usa la torcia (T).
+- **1. Il capanno del guardiaparco**, vicino al sentiero. Dentro:
+  - il fucile, che insegna alla chela la forma **cecchino**;
+  - la lanterna rimasta accesa;
+  - il **diario del guardiaparco**, che spiega i tre fuochi: «Li ho lasciati spegnere io. Chi trova il mio fucile: riaccendili.»
+- **2. I tre fuochi dei custodi**, fuori dal sentiero tra i menhir: la Pietra della Maga, la Pietra del Lago e la Pietra del Promontorio.
+  - Si accendono con E.
+  - Ogni fuoco richiama le bestie dal buio: due lupi; poi due daini e un lupo; infine il sasquatch con un lupo.
+  - Ogni fuoco riporta un po' di luce.
+- **3. L'alba:** al terzo fuoco compare il titolo «Alba sul Circeo. La notte di Circe si è spezzata».
+  - Premio: supercarica +50% e 5 proiettili.
+  - Solo ora il sentiero per Sabaudia si apre; prima, all'uscita, «la nebbia verde chiude il sentiero».
+- **Perché funziona nella storia:** il bosco fa da ponte temporale. Il Conad di notte, il bosco al buio, l'alba, Sabaudia di mattina: il giocatore vive la notte che separa l'interludio dal capitolo finale.
+- **Nel codice:** `scripts/esplora.gd` (costanti `FUOCHI` e `DIARIO`). Prova: `t_bosco`.
+
+### SYS-EXPLORE-01 — Luoghi da scoprire [FATTO 24/11]
+In ogni mappa ci sono luoghi fuori dal percorso principale. Ognuno ha una struttura riconoscibile, un appunto che aggiunge un tassello alla storia e una scorta. Avvicinarsi lo **scopre** («Luogo scoperto: … (1/2 in questa zona)»), e le scoperte si salvano.
+
+| Zona | Luogo | Appunto: che cosa aggiunge alla storia | Scorta |
+|---|---|---|---|
+| Bella Farnia | Edicola della Bonifica | Ex voto del 1934: «La palude non se n'è andata. Dorme sotto i campi. E sogna.» | kit |
+| Bella Farnia | Idrovora abbandonata | Le pompe girano al contrario; il lago verde cresce quando qualcuno si addormenta | cartucce |
+| Conad, di giorno | Furgone delle consegne | «Data di consegna: oggi», cento volte: qui il giorno non finisce mai | kit |
+| Colle Piuccio | Meridiana dello Zodiaco | L'ombra gira al contrario e segna «l'ora di Uekenbahr» | cella |
+| Colle Piuccio | Piscina vuota | Una cartolina mai spedita: qualcuno nuotava sul fondo, ed era vuota | benzina |
+| Conad, di notte | Cabina del parcheggio | Il custode è andato a cercare l'alba nel bosco del Circeo (ponte verso LVL-B) | bottiglia |
+| Bosco del Circeo | Recinto dei daini | «Non sono più daini. Circe è tornata.» | proiettili |
+| Sabaudia | Pontile sul lago di Paola | La città costruita in 253 giorni: «Sotto la Torre c'è il terzo sigillo» | kit |
+| Sabaudia | Edicola del Pescatore | Un pescatore trovò un cilindro sulla riva, tanto tempo fa: la firma è di Aniele | cartucce |
+
+- **Da fare:** più luoghi per zona (3–4), luoghi con un piccolo evento (un'imboscata, un Ricordo), un conteggio dei luoghi nella mappa della pausa.
+- **Nel codice:** `scripts/esplora.gd` (costante `LUOGHI`). Prova: `t_luoghi`.
+
 ### LVL-03 — Capitolo 3, Sabaudia: «La piazza dei morti»
 - **Ambiente:** il centro razionalista anni '30, con il Palazzo Comunale e la **Torre Civica** (circa 46 m).
   - Gli edifici sono chiari, in travertino e intonaco bianco, con tetti piani e **portici**; la piazza è **lastricata** in pietra.
@@ -252,6 +288,38 @@ Una figura che non si vede quasi mai, legata al collezionabile segreto e alla sc
 - Una sola riga, per la prima volta leggibile: «I nomi sono liberi».
 - La campana di Sabaudia risuona debolmente, troppo lontana per essere sentita. È un'eco inquietante, ma **la liberazione è vera** e il finale non la annulla.
 - **Dopo i titoli:** solo con il diadema della badessa (EGG-01) parte una scena in più.
+- **Nel gioco [FATTO 24/11]:** quando Lino cade parte un lampo bianco, e si è sulla spiaggia del prologo all'alba, senza HUD e con le bande da cinema.
+  - Aniele ha due mani umane; il papiro è sulla sabbia, spento.
+  - Cinque didascalie seguono il canone: le onde giuste, il cilindro spaccato, la mano «È sua», «I nomi sono liberi», la campana troppo lontana.
+  - Poi la schermata «Fine» (tempo, morti abbattuti, «I nomi sono liberi»). Un tasto salta l'epilogo.
+  - **Manca ancora:** la scena del diadema (EGG-01).
+
+### NAR-CONT — La catena degli eventi, verificata nel gioco (24/11)
+Ricostruita dal codice (`world.gd`, `ZONES[...]["next"]`; `main.gd`), non solo dal design. Ogni passaggio ha una causa e un'ora del giorno coerente.
+
+| # | Momento | Dove | Ora | Aniele | Che cosa lo porta avanti |
+|---|---|---|---|---|---|
+| 0 | Cinematica e splash | sorvolo delle mappe, poi la spiaggia | alba | — | Trova il cilindro, il papiro lo cattura |
+| 1 | Falso risveglio (giocabile) | spiaggia del Circeo, nel sogno | alba ferma («il sole non sorge») | **ha già la chela** | Distrugge il relitto: la sabbia diventa papiri |
+| 2 | Prologo nel campo | campo di cocomeri, Bella Farnia | alba nella nebbia | chela | «Segui il bagliore verde» verso il lago |
+| 3 | Visione del lago | sott'acqua | — | per un istante **due mani umane**, poi il gambero e la chela più forte | La chela **non si perde mai**: si rafforza |
+| 4 | Capitolo 1 | Bella Farnia | giorno nebbioso | chela a bolle | Maze sbarra la strada → doppietta |
+| 5 | Interludio I | Conad Superstore | giorno | | Sora Ida e Rocco (sfide a tempo) |
+| 6 | Capitolo 2 | Colle Piuccio | giorno nebbioso | | Mattew nella villa → lanciafiamme |
+| 7 | Interludio II | Conad di notte | notte | | Il Prestigiatore: magia delle carte, e «per Sabaudia si passa dal bosco, di notte» |
+| 8 | Il bosco | Bosco del Circeo | notte → **alba** | | Capanno, diario, tre fuochi → cecchino; l'alba apre il sentiero |
+| 9 | Capitolo 3 | Sabaudia | mattina | | Torre Civica, orda, Lino |
+| 10 | Epilogo | spiaggia del Circeo, reale | alba vera | **mano umana** | «I nomi sono liberi» |
+
+**Incongruenze trovate e corrette il 24/11:**
+- **Menu principale:** diceva «All'alba Aniele si sveglia in un campo di cocomeri», ma la partita comincia sulla spiaggia. Ora racconta il cilindro, il papiro e la chela al risveglio.
+- **Bosco del Circeo:** non era nella struttura e non aveva una causa né un'ora. Ora lo annunciano il Prestigiatore e la cabina del parcheggio, e fa da notte tra il Conad notturno e la mattina di Sabaudia.
+- **Epilogo:** mancava del tutto (dopo Lino c'era solo «Fine»). Ora chiude il cerchio sulla spiaggia del prologo, con la mano umana.
+
+**Domande aperte per lo sceneggiatore:**
+- **Chela persa?** Per decisione dell'autore (23/11) Aniele non perde mai la chela: al lago torna mano per un istante, poi la chela si rafforza. Se si vuole un momento in cui la perde davvero, il punto naturale è il lago (NAR-03) o la Torre prima di Lino.
+- **Diadema della badessa (EGG-01):** non è nel gioco; senza, la scena dopo i titoli non c'è.
+- **Missione di Bella Farnia:** il design chiede gli indizi del primo sigillo (il disegno del cilindro nella rimessa, la radio che pronuncia un nome); nel gioco oggi c'è solo «raggiungi il lago, abbatti Maze».
 
 ## 5. I tre boss [CANONE: nomi e titoli; NUOVO DESIGN: dettagli]
 
@@ -824,7 +892,7 @@ Legenda: ✅ fatto e provato · 🟡 parziale o da adattare · ❌ da fare.
 - **Munizioni:** non bilanciate. Il bot finisce le bolle in un minuto; da tarare con un giocatore vero.
 
 ### Mondo e contenuti
-- **Luoghi:** la fedeltà al satellite è bassa (SYS-ATM-03). Gli interni sono ripetitivi: case a un piano con due stanze, niente scale né piani superiori. Il Conad Superstore e la spiaggia del prologo ci sono (23/11). Il Bosco del Circeo ha solo l'attraversamento: manca una missione propria, mentre al Conad ci sono le sfide dei Ricordi.
+- **Luoghi:** la fedeltà al satellite è bassa (SYS-ATM-03). Gli interni sono ripetitivi: case a un piano con due stanze, niente scale né piani superiori. Il Conad Superstore e la spiaggia del prologo ci sono (23/11). Il Bosco del Circeo ha la sua missione (LVL-B), e ogni mappa ha luoghi secondari da scoprire (SYS-EXPLORE-01). Le mappe restano zone chiuse in sequenza, non un open world.
 - **Testi:** pochi appunti, e scritti sulla storia vecchia.
 - **Audio:** niente doppiaggio, poca musica (suspense e boss), niente suoni d'ambiente diversi per luogo.
 

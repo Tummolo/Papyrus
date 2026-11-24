@@ -14,6 +14,7 @@ const Splash = preload("res://scripts/splash.gd")
 const Cine = preload("res://scripts/cinematic.gd")
 const Suite = preload("res://scripts/suite.gd")
 const Store = preload("res://scripts/superstore.gd")
+const Esplora = preload("res://scripts/esplora.gd")
 
 const SAVE_PATH := "user://papyrus_salvataggio.json"
 const TEST_SAVE_PATH := "user://prova_salvataggio.json"   # le prove (--auto) usano questo, mai quello vero
@@ -140,6 +141,7 @@ var super_boom := false
 const SUPER_KILL := 12.0
 const SUPER_SHELL := 34.0
 var store: Node            # interludi al Conad: Ricordi e sfide a tempo
+var esplora: Node          # luoghi da scoprire e missione notturna del Bosco del Circeo
 var scream_t := 9.0        # secondi dall'urlo (animazione delle braccia)
 var urlo_cd := 0.0         # urlo del diavolo (U)
 var amb_t := 6.0           # suoni sinistri del bosco
@@ -182,6 +184,8 @@ func _ready() -> void:
 	ui.build(post_layer)
 	store = Store.new()
 	add_child(store)
+	esplora = Esplora.new()
+	add_child(esplora)
 	_build_under()
 	save_cache = _read_save()
 	load_zone("bella_farnia", null)
@@ -560,6 +564,8 @@ func _clear_actors() -> void:
 	projs = []
 	if store:
 		store.clear()
+	if esplora:
+		esplora.clear()
 
 
 func _spawn_actors(data) -> void:
@@ -641,6 +647,8 @@ func _spawn_actors(data) -> void:
 	if (zone == "circeo" or (zone == "sabaudia" and not (4 in claw_unlocked))) and not (1250 in taken):
 		var fpts := _path_points()
 		var fp: Vector3 = fpts[fpts.size() / 3] + Vector3(2.5, 0, -2.0) if fpts.size() > 0 else world.start_pos + Vector3(3.0, 0, -8.0)
+		if zone == "circeo":
+			fp = esplora.hut_spot() + Vector3(0.7, 0, -0.9)   # appoggiato nel capanno del guardiaparco
 		_make_pickup("fucile", fp, 1250)
 	if zone == "circeo" or zone == "sabaudia":
 		var bpts := _path_points()
@@ -844,6 +852,7 @@ func new_game(data = null) -> void:
 	world.set_lake_solid(false)
 	if data == null:
 		store.from_save({})
+		esplora.from_save({})
 	has_claw = true    # storia 1.2: la chela c'è già al falso risveglio, prima del lago
 	claw_in = 1.0
 	right_on = false
@@ -897,6 +906,7 @@ func start_zone(id: String, from_cut: bool, data = null) -> void:
 		finale = int(data.get("finale", 0))
 		supercharge = float(data.get("super", 0.0))
 		store.from_save(data.get("store", {}))
+		esplora.from_save(data.get("esplora", {}))
 		var mg: Dictionary = data.get("magic", {})
 		magic_on = bool(mg.get("on", false))
 		trick = int(mg.get("trick", 0))
@@ -936,6 +946,7 @@ func start_zone(id: String, from_cut: bool, data = null) -> void:
 	forest_t = 5.0 if id == "circeo" else randf_range(15.0, 30.0)
 	forest_first = false
 	store.setup(id)
+	esplora.setup(id)
 	ui.area(String(World.ZONES[id]["name"]), String(sub[id]))
 	if from_cut:
 		ui.toast("Ora sei Papyrus. I morti si sono alzati.")
@@ -1018,13 +1029,63 @@ func _restart_zone() -> void:
 	start_zone(zone, false)
 
 
+## NAR-05, epilogo: battuto Lino il sogno si spezza. Aniele si sveglia davvero sulla spiaggia del prologo,
+## con la mano al posto della chela. Le didascalie chiudono il cerchio, poi la schermata di fine. Un tasto la salta.
+const EPILOGO := [   # storia.md NAR-05 (canone)
+	[0.5, "Aniele riapre gli occhi, nel punto in cui era svenuto. Questa volta le onde hanno il ritmo giusto."],
+	[4.5, "Il sole sorge sul Circeo. Il cilindro è spaccato. Il papiro è sulla sabbia, i geroglifici spenti."],
+	[8.5, "Al posto della chela, la sua mano destra. La stringe. È sua."],
+	[12.5, "Sul papiro, una sola riga, per la prima volta leggibile: «I nomi sono liberi»."],
+	[16.5, "Lontanissima, la campana di Sabaudia. Troppo lontana per essere sentita."],
+]
+var epilogue_on := false
+
+
 func win() -> void:
 	phase = "won"
 	_capture(false)
 	sfx.set_radio(0.0)
+	sfx.set_music(0.0, 0.0, 1.0)
 	_delete_save()
+	epilogue_on = true
+	_clear_actors()
+	_start_beach()
+	beach_on = false   # niente obiettivi del prologo: qui si guarda e basta
+	if beach.has("relitto") and is_instance_valid(beach["relitto"]):
+		beach["relitto"].queue_free()
+		beach.erase("relitto")
+	has_claw = false   # il vero risveglio: la mano umana
+	right_on = true
+	_scope_off()
+	vm.visible = true
+	sun.light_energy = 0.9
+	sun.light_color = Color(1.0, 0.82, 0.62)
+	env.ambient_light_energy = 0.6
+	env.fog_light_color = Color(0.85, 0.72, 0.6)
+	flash_f = 1.6
+	pitch = -0.08
+	ui.hud.visible = false
+	ui.cinema(true)
+	ui.area("Litorale del Circeo", "Il vero risveglio")
+	ui.caption("")
+	sfx.play("saved", -6.0, 0.6)
+	for c in EPILOGO:
+		get_tree().create_timer(float(c[0])).timeout.connect(func(): if epilogue_on: ui.caption(String(c[1])))
+	# il papiro del prologo resta sulla sabbia, ma spento
+	for mi in (beach["root"] as Node3D).find_children("*", "MeshInstance3D", false, false):
+		if (mi as MeshInstance3D).mesh is PlaneMesh and ((mi as MeshInstance3D).mesh as PlaneMesh).size == Vector2(0.45, 0.32):
+			(mi as MeshInstance3D).material_override = Gen.mat(Color(0.72, 0.64, 0.46), 0.9)
+	get_tree().create_timer(21.0).timeout.connect(_end_epilogue)
+
+
+func _end_epilogue() -> void:
+	if not epilogue_on:
+		return
+	epilogue_on = false
+	ui.caption("")
+	ui.cinema(false)
 	var m := int(play_time / 60.0)
-	ui.show_menu({"eyebrow": "Sabaudia · Piazza del Comune", "title": "Fine", "text": "L'orda della piazza è a terra. La campana della Torre Civica suona nella nebbia. Papyrus ha attraversato l'Agro Pontino in %d minuti e ha abbattuto %d morti. Ma il lago è ancora lì." % [m, kills], "buttons": [["Nuova partita", true, func(): new_game()], ["Menu principale", false, main_menu]]})
+	ui.show_menu({"eyebrow": "Litorale del Circeo · il vero risveglio", "title": "Fine", "text": "Aniele si è svegliato. Ha attraversato il sogno di Uekenbahr in %d minuti, ha spezzato i tre sigilli e abbattuto %d morti.\n\nI nomi sono liberi." % [m, kills], "buttons": [["Nuova partita", true, func(): new_game()], ["Menu principale", false, main_menu]]})
 
 
 ## Splash d'avvio stile trailer (prologo sul litorale), poi il menu.
@@ -1055,6 +1116,8 @@ func main_menu() -> void:
 	phase = "menu"
 	_capture(false)
 	_clear_actors()
+	epilogue_on = false
+	_clear_beach()
 	if zone != "bella_farnia" or world == null:
 		load_zone("bella_farnia", null)
 	player.global_position = world.start_pos + Vector3(0, 0.05, 0)
@@ -1070,7 +1133,7 @@ func main_menu() -> void:
 	btns.append(["Salta il prologo", false, func(): _confirm_new(true) if not save_cache.is_empty() else _loading(_skip_prologue)])
 	btns.append(["Qualità: " + Q_NAMES[quality], false, func(): _cycle_quality(); main_menu()])
 	btns.append(["Esci", false, func(): get_tree().quit()])
-	ui.show_menu({"eyebrow": "Sabaudia · Agro Pontino · tra Bella Farnia e Colle Piuccio", "title": "Papyrus", "text": "All'alba Aniele si sveglia in un campo di cocomeri. Non ricorda come ci è arrivato. La nebbia copre tutto, e nella nebbia qualcosa si muove.", "keys": true, "info": _describe_save(save_cache), "note": "La partita si salva da sola ogni minuto, a ogni cambio di zona e in pausa. Mappe reali © OpenStreetMap.", "buttons": btns})
+	ui.show_menu({"eyebrow": "Sabaudia · Agro Pontino · tra Bella Farnia e Colle Piuccio", "title": "Papyrus", "text": "All'alba, sul litorale del Circeo, il pescatore Aniele trova un cilindro tra le alghe. Dentro c'è un papiro che non dovrebbe esistere. Quando riapre gli occhi, al posto della mano destra ha una chela, e il sogno di Uekenbahr è cominciato.", "keys": true, "info": _describe_save(save_cache), "note": "La partita si salva da sola ogni minuto, a ogni cambio di zona e in pausa. Mappe reali © OpenStreetMap.", "buttons": btns})
 
 
 func _skip_prologue() -> void:
@@ -1127,7 +1190,7 @@ func _snapshot() -> Dictionary:
 		var p: Vector3 = z["body"].global_position
 		zs.append({"k": z["kind"], "hp": z["hp"], "x": snappedf(p.x, 0.01), "z": snappedf(p.z, 0.01), "dead": z["dead"], "h": z.get("horde", false)})
 	var pp := player.global_position
-	return {"v": 2, "zone": zone, "phase": resume_to if phase == "paused" else phase, "pos": [pp.x, pp.y, pp.z], "yaw": yaw, "pitch": pitch, "hp": hp, "energy": energy, "kills": kills, "time": play_time, "zombies": zs, "taken": taken, "finale": finale, "done": done, "keys": keys_held, "molo": [bottles, fuel, molotovs], "claw": {"mode": claw_mode, "unlocked": claw_unlocked, "shells": shells, "bullets": bullets}, "magic": {"on": magic_on, "trick": trick, "ace": has_ace}, "super": supercharge, "store": store.to_save(), "saved_at": Time.get_unix_time_from_system()}
+	return {"v": 2, "zone": zone, "phase": resume_to if phase == "paused" else phase, "pos": [pp.x, pp.y, pp.z], "yaw": yaw, "pitch": pitch, "hp": hp, "energy": energy, "kills": kills, "time": play_time, "zombies": zs, "taken": taken, "finale": finale, "done": done, "keys": keys_held, "molo": [bottles, fuel, molotovs], "claw": {"mode": claw_mode, "unlocked": claw_unlocked, "shells": shells, "bullets": bullets}, "magic": {"on": magic_on, "trick": trick, "ace": has_ace}, "super": supercharge, "store": store.to_save(), "esplora": esplora.to_save(), "saved_at": Time.get_unix_time_from_system()}
 
 
 func save_game(manual: bool) -> void:
@@ -1233,6 +1296,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		sway.x = clampf(sway.x - rel.x * 0.00012, -0.03, 0.03)
 		sway.y = clampf(sway.y + rel.y * 0.00012, -0.03, 0.03)
 		mouse_vx += rel.x
+	elif epilogue_on and ((event is InputEventKey and event.pressed and not event.echo) or (event is InputEventMouseButton and event.pressed)):
+		_end_epilogue()   # un tasto salta l'epilogo
+		return
 	elif event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_LEFT and not mb.pressed:
@@ -1963,8 +2029,11 @@ func _update_play(dt: float) -> void:
 			inside = true
 	sfx.set_music(1.0 if inside else 0.0, 1.0 if ui.boss_box.visible else 0.0, dt)
 	# obiettivi
+	var explore_obj: bool = esplora.update(dt)
 	if store.update(dt):
 		pass
+	elif explore_obj:
+		pass   # Bosco del Circeo di notte: la missione dei fuochi tiene chiusa l'uscita
 	elif world.has_exit:
 		var exit2 := Vector2(world.exit_pos.x, world.exit_pos.z)
 		var near_exit := Vector2(pp.x, pp.z).distance_to(exit2) < 90.0
@@ -2415,6 +2484,8 @@ func _update_interact(dt: float) -> void:
 			ui.prompt_l.text = "%s — vuoto" % looking["name"] if looking["done"] else "E — Cerca: %s" % looking["name"]
 		"note":
 			ui.prompt_l.text = "E — Leggi: " + String(looking["title"])
+		"fire":
+			ui.prompt_l.text = esplora.prompt(looking)
 		"npc", "pick":
 			ui.prompt_l.text = store.prompt(looking)
 
@@ -2473,6 +2544,12 @@ func _interact() -> void:
 			_capture(false)
 			sfx.play("search", -6.0)
 			ui.show_menu({"eyebrow": String(World.ZONES[zone]["name"]) + " · appunto", "title": String(it["title"]), "text": String(it["text"]), "buttons": [["Chiudi", true, _close_note]]})
+			if not (String(it["id"]) in done):
+				done.append(String(it["id"]))
+			if it.has("on_read"):
+				(it["on_read"] as Callable).call()
+		"fire":
+			esplora.interact(it)
 
 
 func _close_note() -> void:
@@ -3074,7 +3151,20 @@ func _update_claw(dt: float) -> void:
 
 # ================================================================== prologo 1.2: il falso risveglio (storia.md NAR-02)
 
+## Toglie la spiaggia (prologo o epilogo) senza le didascalie del passaggio al campo.
+func _clear_beach() -> void:
+	if beach.has("root") and is_instance_valid(beach["root"]):
+		beach["root"].queue_free()
+		env.fog_density = beach_fog
+		cam.far = 160.0
+		world.visible = true
+	beach = {}
+	beach_on = false
+	beach_t = -1.0
+
+
 func _start_beach() -> void:
+	_clear_beach()
 	beach_on = true
 	beach_t = -1.0
 	var root := Node3D.new()

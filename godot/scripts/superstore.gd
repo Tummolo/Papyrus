@@ -236,6 +236,7 @@ func _reward(id: String, gold: bool) -> void:
 			if gold:
 				m.has_ace = true
 			m.ui.area("Il Prestigiatore", "«Le carte non mentono. Le persone sì.»" + (" · Asso di Picche" if gold else ""))
+			m.ui.toast("Il Prestigiatore: «Per Sabaudia si passa dal bosco del Circeo. Di notte. Porta il fuoco con te.»")
 
 
 ## Ogni passo: tempo che scende, obiettivo verso l'oggetto o il Ricordo. true = obiettivo gestito qui.

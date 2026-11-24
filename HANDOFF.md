@@ -13,6 +13,10 @@ Cosa c'è, dove sta e cosa resta da fare. Per la storia completa vedi [`storia.m
   - Bosco del Circeo;
   - Sabaudia, con i tre boss Maze, Mattew e Lino.
 - **Ultime aggiunte (24/11):**
+  - Bosco del Circeo «La notte di Circe»: capanno del guardiaparco, tre fuochi dei custodi, alba (`scripts/esplora.gd`);
+  - 9 luoghi da scoprire nelle mappe, ognuno con un appunto che aggiunge un pezzo di storia;
+  - epilogo sulla spiaggia, con il vero risveglio;
+  - catena degli eventi verificata (storia.md, NAR-CONT);
   - chela **cecchino**, tasto 4: si prende nel Bosco del Circeo. Il destro tenuto apre il mirino; la leva dell'otturatore è a sinistra della chela e la mano sinistra la riarma;
   - **bottigliata (V)** come fendente diagonale;
   - **urlo del diavolo (U)** con l'audio `urlo.opus`, le braccia che spingono, i nemici scaraventati e i boss indeboliti;
@@ -24,6 +28,7 @@ Cosa c'è, dove sta e cosa resta da fare. Per la storia completa vedi [`storia.m
 | Logica di gioco: armi, zombie, livelli, salvataggi | `godot/scripts/main.gd` |
 | Mani, chela e animazioni in prima persona | `godot/scripts/viewmodel.gd` |
 | Interfaccia, mirino, logo, comandi | `godot/scripts/ui.gd` |
+| Luoghi da scoprire, missione del bosco | `godot/scripts/esplora.gd` |
 | Suoni sintetizzati e caricati | `godot/scripts/sfx.gd` |
 | Prove automatiche | `godot/scripts/suite.gd`, avviate da `godot/tools/prova_tutto.sh` |
 | Modelli Blender (chela, armi, mostri) | `godot/tools/blender/*.py`; i `.glb` vanno in `godot/assets/` |
@@ -33,7 +38,7 @@ Cosa c'è, dove sta e cosa resta da fare. Per la storia completa vedi [`storia.m
 ```bash
 MODO=finestra godot/tools/prova_tutto.sh
 ```
-Sono 26 prove; i risultati vanno in `prove_risultati/` e non sono inviati su GitHub. Per lanciarne solo alcune: `godot/tools/prova_tutto.sh cecchino urlo`.
+Sono 28 prove; i risultati vanno in `prove_risultati/` e non sono inviati su GitHub. Per lanciarne solo alcune: `godot/tools/prova_tutto.sh cecchino urlo`.
 
 Attenzione: la prova `cecchino` misura gli FPS nel mirino e fallisce se il Mac è carico (per esempio con un simulatore iPhone acceso).
 
@@ -42,3 +47,5 @@ Attenzione: la prova `cecchino` misura gli FPS nel mirino e fallisce se il Mac �
 - Bella Farnia: lotti con siepi, diario, diadema.
 - Inventario e più slot di salvataggio.
 - Effetti visivi extra: sagoma luminosa dell'onda dell'urlo, aspetto dei boss indeboliti.
+- Bella Farnia: gli indizi del primo sigillo (disegno del cilindro, radio). Diadema della badessa e scena dopo i titoli (EGG-01).
+- Più luoghi per zona (3–4), con piccoli eventi.

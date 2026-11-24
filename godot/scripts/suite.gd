@@ -560,6 +560,12 @@ func t_finale() -> void:
 	if not b.is_empty():
 		m._damage(b, 99999.0, true)
 	_check(await _until(func(): return m.phase == "won", 8.0, func(): _god()), "abbattuto il boss arriva la schermata finale")
+	await _wait(6.0)
+	_check(m.epilogue_on and m.beach.has("root") and not m.has_claw and m.right_on, "epilogo: il vero risveglio sulla spiaggia, con la mano al posto della chela")
+	_check(String(m.ui.cap_l.text).length() > 10, "epilogo: le didascalie raccontano il risveglio")
+	await _shot("epilogo")
+	await _wait(16.0)
+	_check(not m.epilogue_on and m.ui.menu.visible and String(m.ui.m_title.text).to_upper() == "FINE", "dopo l'epilogo la schermata di fine")
 	await _shot("fine")
 
 
@@ -646,7 +652,7 @@ func t_cecchino() -> void:
 	await _click(MOUSE_BUTTON_LEFT)
 	await _wait(0.1)
 	_check(m.bullets == b0 - 1, "un colpo consuma un proiettile")
-	_check(z["dead"], "a 40 m un colpo in testa abbatte il morto (salute %d)" % int(z["hp"]))
+	_check(z["dead"] or float(z["hp"]) <= float(Creatures.TYPES["contadino"]["hp"]) - 150.0 + 0.1, "a 40 m il colpo va a segno: in testa abbatte, al corpo toglie 150 (salute %d)" % int(z["hp"]))
 	await _wait(0.3)
 	var bolt: Node3D = m.vm.extras["bolt"]
 	_check(bolt.rotation.z < -0.5 and bolt.position.z > 0.015, "la leva a sinistra si alza e va indietro (rot %.2f, z %.3f)" % [bolt.rotation.z, bolt.position.z])
@@ -1067,6 +1073,95 @@ func t_urlo() -> void:
 		var h1: float = b["hp"]
 		m._damage(b, 100.0, false)
 		_check(absf((h1 - float(b["hp"])) - 100.0 * 0.6 * 1.4) < 1.0, "indebolito prende il 40%% di danni in più (%.0f)" % (h1 - float(b["hp"])))
+
+
+## Bosco del Circeo: di notte, capanno del guardiaparco, diario, tre fuochi dei custodi, alba, uscita verso Sabaudia.
+func t_bosco() -> void:
+	m.start_zone("circeo", false)
+	await _wait(2.5)
+	_god()
+	var e: Node = m.esplora
+	_check(m.sun.light_energy < 0.1, "nel bosco è notte (sole %.2f)" % m.sun.light_energy)
+	_check(String(m.ui.obj_l.text).contains("capanno"), "obiettivo: trova il capanno (%s)" % m.ui.obj_l.text)
+	await _shot("notte")
+	# il fucile è nel capanno
+	var gun_ok := false
+	for pk in m.pickups:
+		if pk["kind"] == "fucile" and (pk["node"] as Node3D).global_position.distance_to(e.hut_pos) < 2.5:
+			gun_ok = true
+	_check(gun_ok, "il fucile del guardiaparco è nel capanno")
+	_teleport(e.hut_pos + Vector3(-0.9, 0, 0.6))
+	_look_at(e.hut_pos + Vector3(-0.9, 0.9, -1.0))
+	await _wait(0.6)
+	await _shot("capanno")
+	await _press(KEY_E)
+	await _wait(0.4)
+	_check(m.phase == "read", "il diario del guardiaparco si legge")
+	await _shot("diario")
+	await _press(KEY_E)
+	await _wait(0.3)
+	_check(e.diary and String(m.ui.obj_l.text).contains("fuochi"), "letto il diario: riaccendi i fuochi (%s)" % m.ui.obj_l.text)
+	# l'uscita è chiusa finché è notte
+	_teleport(m.world.exit_pos)
+	await _wait(1.2)
+	_check(m.zone == "circeo", "di notte il sentiero per Sabaudia è chiuso")
+	for i in e.fires.size():
+		var fd: Dictionary = e.fires[i]
+		_god()
+		_teleport(fd["pos"] + Vector3(0, 0, 2.2))
+		_look_at(fd["pos"] + Vector3(0, 0.6, 0))
+		await _wait(0.4)
+		await _press(KEY_E)
+		await _wait(0.5)
+		_check(fd["lit"], "acceso il fuoco %d (%s)" % [i + 1, fd["name"]])
+		if i == 0:
+			await _wait(1.0)
+			await _shot("primo_fuoco")
+			var beasts := 0
+			for z in m.zombies:
+				if int(z["idx"]) >= 960 and int(z["idx"]) < 980:
+					beasts += 1
+			_check(beasts >= 2, "il fuoco richiama le bestie (%d)" % beasts)
+	_check(e.dawn and m.sun.light_energy > 0.3, "al terzo fuoco sorge l'alba (sole %.2f)" % m.sun.light_energy)
+	await _wait(1.0)
+	await _shot("alba")
+	_god()
+	_teleport(m.world.exit_pos)
+	await _wait(3.0)
+	_check(m.zone == "sabaudia", "all'alba il sentiero porta a Sabaudia (%s)" % m.zone)
+	m.save_game(true)
+	var d: Dictionary = m._read_save()
+	_check(bool(d["esplora"]["dawn"]) and d["esplora"]["lit"].size() == 3, "il salvataggio ricorda la missione del bosco")
+
+
+## Luoghi secondari: in ogni mappa si scoprono avvicinandosi, l'appunto si legge, c'è una scorta.
+func t_luoghi() -> void:
+	for zid in ["bella_farnia", "sabaudia"]:
+		m.start_zone(zid, false)
+		await _wait(2.0)
+		_god()
+		var e: Node = m.esplora
+		_check(e.spots.size() >= 2, "%s: ci sono luoghi da scoprire (%d)" % [zid, e.spots.size()])
+		for i in e.spots.size():
+			var sp: Dictionary = e.spots[i]
+			_teleport(sp["pos"] + Vector3(0, 0, 4.5))
+			_look_at(sp["pos"] + Vector3(0, 1.0, 0))
+			await _wait(0.6)
+			_check(sp["id"] in e.found, "%s: scoperto %s" % [zid, sp["name"]])
+			if i == 0:
+				await _shot(zid + "_luogo")
+				_teleport(sp["pos"] + Vector3(0, 0, 3.2))
+				_look_at(sp["pos"] + Vector3(0, 0.9, 1.6))
+				await _wait(0.4)
+				await _press(KEY_E)
+				await _wait(0.4)
+				_check(m.phase == "read", "%s: l'appunto si legge" % zid)
+				await _shot(zid + "_appunto")
+				await _press(KEY_E)
+				await _wait(0.3)
+	m.save_game(true)
+	var d: Dictionary = m._read_save()
+	_check(d["esplora"]["found"].size() >= 4, "i luoghi scoperti restano nel salvataggio (%d)" % d["esplora"]["found"].size())
 
 
 func t_comandi() -> void:

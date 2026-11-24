@@ -633,6 +633,8 @@ func t_cecchino() -> void:
 	_check(m.bullets >= 10, "con 10 proiettili (%d)" % m.bullets)
 	await _wait(0.6)
 	await _shot("cecchino_fianco")
+	_teleport(m.world.start_pos)   # fuori dal capanno del guardiaparco, dove il fucile si raccoglie
+	await _wait(0.3)
 	# bersaglio lontano: 40 m
 	_god()
 	var z := _spawn_ahead("contadino", 40.0, 980)
@@ -652,7 +654,7 @@ func t_cecchino() -> void:
 	await _click(MOUSE_BUTTON_LEFT)
 	await _wait(0.1)
 	_check(m.bullets == b0 - 1, "un colpo consuma un proiettile")
-	_check(z["dead"] or float(z["hp"]) <= float(Creatures.TYPES["contadino"]["hp"]) - 150.0 + 0.1, "a 40 m il colpo va a segno: in testa abbatte, al corpo toglie 150 (salute %d)" % int(z["hp"]))
+	_check(z["dead"], "a 40 m un colpo abbatte il morto (salute %d)" % int(z["hp"]))
 	await _wait(0.3)
 	var bolt: Node3D = m.vm.extras["bolt"]
 	_check(bolt.rotation.z < -0.5 and bolt.position.z > 0.015, "la leva a sinistra si alza e va indietro (rot %.2f, z %.3f)" % [bolt.rotation.z, bolt.position.z])

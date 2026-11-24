@@ -136,7 +136,7 @@ La voce di `Mauro.m4a` apre il gioco e accompagna ogni morte con la scritta **«
 ### CHAR-06 — La Badessa di Uruk [NUOVO DESIGN, segreto]
 Una figura che non si vede quasi mai, legata al collezionabile segreto e alla scena dopo i titoli di coda (vedi EGG-01).
 
-## 4. Struttura: prologo, tre capitoli, due interludi, epilogo
+## 4. Struttura: prologo, tre capitoli, due interludi, il bosco, epilogo
 
 | # | Parte | Luogo | Cuore drammatico | Boss / sfida | Sblocchi |
 |---|---|---|---|---|---|
@@ -145,6 +145,7 @@ Una figura che non si vede quasi mai, legata al collezionabile segreto e alla sc
 | I | **Interludio I — «La spesa»** | Conad Superstore, Sabaudia | Le prime sfide a tempo dei Ricordi | Sfide: tiella, birre | +salute massima, potenziamento chela |
 | 2 | **Capitolo 2 — «Le case chiuse»** | Colle Piuccio | La rivelazione: è un sogno, e lui è un discendente dei custodi | **Mattew, l'Immondo** (2° sigillo) | Chela lanciafiamme (modalità 3) |
 | II | **Interludio II — «Il mazzo»** | Conad Superstore, di notte | Il Prestigiatore insegna la magia delle carte | Sfida del carrello + prova di magia | **Magia delle carte** |
+| B | **Il Bosco del Circeo** [FATTO 23/11] | Bosco del Parco Nazionale del Circeo | Attraversare il bosco di notte tra lupi mannari, daini demoniaci e sasquatch, verso Sabaudia | Nessun boss: arrivare all'uscita | **Chela-cecchino** (modalità 4), dal fucile del guardiaparco |
 | 3 | **Capitolo 3 — «La piazza dei morti»** | Sabaudia, Piazza del Comune | L'orda sotto la Torre Civica | **Lino, il Divoratore di Mondi** (3° sigillo) | Fine del sogno |
 | E | **Epilogo** | Litorale del Circeo (vero) | Il vero risveglio | — | Titoli di coda; scena segreta se hai il diadema |
 
@@ -689,7 +690,7 @@ Recinzioni e siepi vanno disegnate come le erbe e gli alberi, con una sola mesh 
 - **Repository:** `github.com/Tummolo/Papyrus`, branch `main`. Le istruzioni passo passo per lavorare su due PC sono nel `README.md` principale.
 - **Ciclo di lavoro:**
   1. `Avvia Papyrus …` scarica da solo gli aggiornamenti dell'altro PC (pull) e apre il gioco;
-  2. alla fine, `Invia modifiche …` (commit + push, chiede una descrizione).
+  2. alla fine, a mano: `git add -A`, `git commit -m "…"`, `git push` (gli script `Invia modifiche` sono stati tolti il 24/11).
 - **Non viaggiano tra i PC:** `.godot/` (cache di Godot), `.godot-motore/` (Godot scaricato), `prove_risultati/`, salvataggi e impostazioni (nella cartella utente di Godot).
 - **Provato:** clone pulito, avvio con lo script (import automatico delle risorse, senza il quale il gioco non parte su un PC nuovo), modifica inviata da una copia e scaricata nell'altra.
 - **Regola per gli agenti:** fare commit e push solo quando l'autore lo chiede. Messaggi di commit in italiano.
@@ -823,23 +824,23 @@ Legenda: ✅ fatto e provato · 🟡 parziale o da adattare · ❌ da fare.
 - **Munizioni:** non bilanciate. Il bot finisce le bolle in un minuto; da tarare con un giocatore vero.
 
 ### Mondo e contenuti
-- **Luoghi:** la fedeltà al satellite è bassa (SYS-ATM-03). Gli interni sono ripetitivi: case a un piano con due stanze, niente scale né piani superiori. Mancano il Conad Superstore e la spiaggia del Circeo giocabile.
+- **Luoghi:** la fedeltà al satellite è bassa (SYS-ATM-03). Gli interni sono ripetitivi: case a un piano con due stanze, niente scale né piani superiori. Il Conad Superstore e la spiaggia del prologo ci sono (23/11). Il Bosco del Circeo ha solo l'attraversamento: manca una missione propria, mentre al Conad ci sono le sfide dei Ricordi.
 - **Testi:** pochi appunti, e scritti sulla storia vecchia.
 - **Audio:** niente doppiaggio, poca musica (suspense e boss), niente suoni d'ambiente diversi per luogo.
 
 ### Interfaccia e opzioni
 - **Impostazioni:** c'è solo la qualità. Mancano volume (musica, effetti, voce), sensibilità del mouse, asse Y invertito, campo visivo, schermo intero, tasti rimappabili, sottotitoli.
 - **Comandi:** niente gamepad.
-- **HUD:** mancano l'icona della modalità della chela, le munizioni per tipo, la concentrazione della magia e il timer delle sfide.
+- **HUD:** ci sono il nome della forma della chela con le sue munizioni, la barra della magia e il timer delle sfide (23–24/11). Manca un'icona disegnata per ogni forma.
 - **Salvataggi:** un solo slot.
 
 ### Strumenti per lo sviluppo
-- **Controllo di versione:** ~~non c'era~~ fatto il 23/11 (repository GitHub e script per due PC).
+- **Controllo di versione:** ~~non c'era~~ fatto il 23/11 (repository GitHub). Dal 24/11 si invia a mano con `git push`; resta solo lo script di avvio, che fa `git pull`.
 - **Menu di debug in gioco** (oggi ci sono solo le opzioni da riga di comando): teletrasporto tra zone, dare oggetti, invulnerabilità, far comparire i boss, mostrare gli FPS per zona.
-- **Prove automatiche con esito:** ~~mancavano~~ fatte il 23/11 (18 prove, `tools/prova_tutto.sh`). Vanno estese man mano che arrivano sistemi nuovi (chela, magia, sfide).
+- **Prove automatiche con esito:** ~~mancavano~~ fatte il 23/11, oggi 26 prove (`tools/prova_tutto.sh`). Vanno estese man mano che arrivano sistemi nuovi (chela, magia, sfide).
 - **Piazzamento dei contenuti:** oggi tutto (oggetti, eventi, élite) è nel codice. Un file di dati per zona permetterebbe allo sceneggiatore di spostare appunti e oggetti senza programmare.
 - **Import OSM:** lo script va reso parametrico per le zone nuove (Superstore, spiaggia del Circeo).
-- **Esportazione:** mancano gli eseguibili per Mac e Windows (modelli di esportazione, icona, firma per macOS).
+- **Esportazione:** per la beta si usano i due script di avvio, non gli eseguibili (decisione dell'autore, 24/11).
 
 ## 24. Backlog con criteri di verifica
 
@@ -927,7 +928,7 @@ Legenda: ✅ fatto e provato · 🟡 parziale o da adattare · ❌ da fare.
 - **23/11, carte e bottiglia:**
   - **Z:** il mazzo esce in mano, tenuto tra pollice e polpastrelli. Da fermo la mano giocherella: taglio a una mano ogni 3 secondi, una carta che fa la capriola.
   - **Trucco:** al clic otto carte si staccano, orbitano intorno alla mano sinistra girando su se stesse e rientrano.
-  - **V, senza carte:** fendente con la bottiglia di Peroni rotta (vetro ambrato, etichetta, schegge): 32 danni entro 2,3 m, spinta e sangue.
+  - **V, senza carte:** fendente con la bottiglia di Peroni rotta (vetro ambrato, etichetta, schegge): 32 danni entro 2,3 m, spinta e sangue. Dal 24/11 il movimento è un taglio, non un affondo: carica alta a sinistra col vetro in su, colpo diagonale verso destra in 0,12 s, ritorno.
   - **Prove:** `magia` e `bottiglia` OK.
 - **23/11, vestiti veri e volti:**
   - **Vestiti:** pacchetti CC0 di MakeHuman (sistema, camicie, pantaloni, scarpe), installati nella cartella utente di MPFB e non nel repository; vanno riscaricati su un altro PC per rigenerare i modelli.

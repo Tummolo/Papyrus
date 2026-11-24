@@ -38,10 +38,18 @@ Gli script cercano Godot 4.7; se non c'è lo **scaricano da soli una volta** in 
 
 ### Ogni volta
 
-| Momento | Mac | Windows |
-|---|---|---|
-| **Giocare o provare**: scarica da solo le modifiche fatte sull'altro PC, poi apre il gioco | `Avvia Papyrus (Mac).command` | `Avvia Papyrus (Windows).bat` |
-| **Quando hai finito**: salva e invia le modifiche (commit + push) | `Invia modifiche (Mac).command` | `Invia modifiche (Windows).bat` |
+- **Prima di lavorare:** `git pull`. Il comando di avvio lo fa già da solo: doppio clic su `Avvia Papyrus (Mac).command` o su `Avvia Papyrus (Windows).bat`, che scarica le modifiche fatte sull'altro PC e apre il gioco.
+- **Quando hai finito:**
+  ```bash
+  git add -A
+  ```
+  ```bash
+  git commit -m "cosa hai cambiato"
+  ```
+  ```bash
+  git push
+  ```
+  Se `git push` viene rifiutato perché l'altro PC ha inviato qualcosa nel frattempo, prima `git pull --rebase`, poi di nuovo `git push`.
 
 **Regola d'oro:** invia **appena hai finito**, così l'altro PC trova tutto al prossimo avvio.
 
@@ -60,7 +68,7 @@ Gli script cercano Godot 4.7; se non c'è lo **scaricano da soli una volta** in 
 ## Struttura
 
 ```text
-Avvia Papyrus / Invia modifiche (Mac .command, Windows .bat)
+Avvia Papyrus (Mac .command, Windows .bat): scarica gli aggiornamenti e apre il gioco
 storia.md        storia, design, stato, backlog, registro dei test
 Mauro.m4a        voce originale (nel gioco: godot/audio/mauro.wav)
 godot/           progetto Godot: scripts/, data/ (mappe OSM), audio/, tools/

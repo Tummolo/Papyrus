@@ -3,6 +3,8 @@
 Le voci più recenti sono in alto. Il dettaglio tecnico e il registro delle prove sono in `storia.md` (Parte III).
 
 ## 24/11/2026
+- **Tolti gli script `Invia modifiche`:** si invia con `git add`, `git commit` e `git push`. Resta solo `Avvia Papyrus`, che scarica gli aggiornamenti e apre il gioco.
+- **storia.md riallineato:** il Bosco del Circeo è nella tabella dei capitoli, e il backlog non segna più come mancanti Conad, timer e munizioni.
 - **Quarta forma della chela: il cecchino** (tasto 4 o rotella). Si impara raccogliendo il fucile del guardiaparco nel Bosco del Circeo (o a Sabaudia, se nel bosco non lo si è preso).
   - Canna lunga con freno di bocca, cannocchiale e bipiede, modellati in Blender (`cecchino.glb`).
   - **Leva a sinistra della chela, riarmata con la mano sinistra**; l'otturatore scorre in una guida d'acciaio fissata alla chela con due fascette.  Leva corta: il pomello sta sul fianco del guscio.

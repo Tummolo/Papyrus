@@ -294,6 +294,25 @@ In ogni mappa ci sono luoghi fuori dal percorso principale. Ognuno ha una strutt
 - **Da fare:** più luoghi per zona (3–4), luoghi con un piccolo evento (un'imboscata, un Ricordo), un conteggio dei luoghi nella mappa della pausa.
 - **Nel codice:** `scripts/esplora.gd` (costante `LUOGHI`). Prova: `t_luoghi`.
 
+### SYS-MELEE-02 — Bottiglia, urlo, munizioni [FATTO 24/11]
+- **Bottiglia (V):** fendente ad arco. Colpisce tutti i nemici davanti entro 2,4 m dal bordo del corpo, così arriva anche ai grossi (prima il gonfio, a 2,4 m, non veniva toccato).
+  - Danno: 48 ai nemici comuni, 30 ai boss (che con la pelle dura diventa 18).
+  - Spinge i nemici via e fa tremare un po' la camera.
+- **Urlo (U):** ai nemici comuni toglie da 35 a 85 di vita (prima da 20 a 65). Ai boss nessun danno: solo l'indebolimento.
+- **Segno di colpo:** il mirino diventa una ✕ bianca quando un colpo ferisce, rossa quando abbatte o prende la testa. Vale per tutte le armi.
+- **Munizioni:**
+  - restano poche, ma in ogni mappa ce ne sono 16 scorte sparse lungo tutte le strade, non solo sul percorso: celle, cartucce, benzina e, nel bosco e a Sabaudia, proiettili;
+  - i morti lasciano qualcosa nel 45% dei casi (prima nel 30%): soprattutto celle, a volte cartucce o proiettili se hai quelle forme.
+- Prova: `t_mischia` (bottiglia e urlo contro morti e bestie che attaccano davvero).
+
+### SYS-CLAW-04 — Le armi sparano dalle canne, con suoni satanici [FATTO 24/11]
+- **Dove nasce il colpo:** solo le bolle escono dalla chela (la pinza scatta e il nucleo si accende). Doppietta e cecchino fanno la vampata alla bocca delle canne: una stella di fiamma e una luce calda (due vampate per la doppietta, una per il cecchino). Il lanciafiamme getta dall'ugello, con la fiammella pilota.
+- **Suoni**, con il tritono come firma, l'intervallo che nel Medioevo si chiamava «diabolus in musica»:
+  - **doppietta:** il boato, poi un accordo di tritono che scende, un ringhio cupo e un rantolo;
+  - **lanciafiamme:** all'accensione una risata d'inferno «ah-ah-ah»; nel getto un bordone di tritono e un sussurro sotto il ruggito;
+  - **cecchino:** lo schiocco supersonico e l'eco, poi una campana stonata in tritono e un ringhio lontano.
+- **Nel codice:** `viewmodel.gd` (`_make_flash`, `_muzzle`), `sfx.gd` (`shotgun`, `flame_start`, `flame`, `sniper`). Prova: `t_armi` (vampata a tempo fermo).
+
 ### ART-DET-01 — Più dettagli a nemici e luoghi [FATTO 24/11]
 - **Nemici:** pupille che brillano (verde malato; rosse per i boss), ferite aperte, a volte costole scoperte.
 - **Maze:** corna di bufalo a tre segmenti con le punte nere, anello al naso, finimenti di cuoio. Ora gli indizi («ha le corna») tornano con quello che si vede.

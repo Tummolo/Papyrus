@@ -300,11 +300,15 @@ func _build() -> void:
 	_noise(b, 0.08, 0.5, 9000.0, 3000.0, 0.08)
 	_tone(b, "sine", 120.0, 50.0, 0.2, 0.3, 0.08)
 	streams["bolla"] = _wav(b)
-	b = _buf(1.3)    # doppietta: boato basso, coda lunga, eco
+	b = _buf(2.2)    # doppietta satanica: boato, poi un accordo di tritono che scende e un ringhio sotto
 	_tone(b, "sine", 75.0, 28.0, 0.9, 0.9)
 	_noise(b, 0.18, 1.0, 7000.0, 200.0)
 	_noise(b, 1.1, 0.35, 900.0, 40.0, 0.05)
 	_noise(b, 0.4, 0.15, 1500.0, 200.0, 0.55)
+	_tone(b, "saw", 110.0, 55.0, 1.6, 0.16, 0.08, 0.04)          # la
+	_tone(b, "saw", 155.56, 77.78, 1.6, 0.13, 0.08, 0.04)        # re diesis: il tritono, «diabolus in musica»
+	_tone(b, "square", 55.0, 27.5, 1.8, 0.12, 0.1, 0.08)         # ringhio cupo
+	_noise(b, 1.2, 0.12, 400.0, 60.0, 0.6, 0.3)                  # rantolo che si spegne
 	streams["shotgun"] = _wav(b)
 	b = _buf(0.5)    # pompa e chela che "mastica" le cartucce
 	_noise(b, 0.05, 0.6, 5000.0, 1200.0)
@@ -312,21 +316,29 @@ func _build() -> void:
 	_noise(b, 0.06, 0.7, 4000.0, 900.0, 0.22)
 	_tone(b, "square", 300.0, 180.0, 0.05, 0.12, 0.22)
 	streams["pump"] = _wav(b)
-	b = _buf(0.6)    # accensione del lanciafiamme
+	b = _buf(1.0)    # accensione del lanciafiamme: soffio e una risata d'inferno che sale
 	_noise(b, 0.6, 0.6, 2500.0, 150.0, 0.0, 0.4)
 	_tone(b, "sine", 90.0, 160.0, 0.5, 0.2)
+	for k in 5:
+		_tone(b, "saw", 180.0 - k * 12.0, 260.0 - k * 15.0, 0.1, 0.1, 0.35 + k * 0.11, 0.1)   # «ah-ah-ah» demoniaco
 	streams["flame_start"] = _wav(b)
-	b = _buf(2.0)    # ruggito del getto (loop)
+	b = _buf(2.0)    # ruggito del getto (loop) con un bordone di tritono e un respiro che sussurra
 	_noise(b, 2.0, 0.35, 1200.0, 90.0)
 	for k in 30:
 		_noise(b, 0.03, rng.randf_range(0.15, 0.35), 3500.0, 800.0, rng.randf() * 1.95)
+	_tone(b, "saw", 73.42, 73.42, 2.0, 0.07, 0.0, 0.02)     # re
+	_tone(b, "saw", 103.83, 103.83, 2.0, 0.06, 0.0, 0.02)   # sol diesis: tritono
+	_noise(b, 2.0, 0.08, 2200.0, 1200.0, 0.0, 0.8)          # sussurro
 	streams["flame"] = _wav(b, true)
-	b = _buf(1.8)    # cecchino: schiocco secco e supersonico, poi l'eco che rotola lontano
+	b = _buf(2.4)    # cecchino satanico: schiocco supersonico, eco, poi una campana stonata in tritono
 	_noise(b, 0.03, 1.0, 12000.0, 1500.0)
 	_tone(b, "sine", 140.0, 40.0, 0.35, 0.8)
 	_noise(b, 0.25, 0.6, 3000.0, 150.0, 0.01)
 	_noise(b, 1.4, 0.22, 700.0, 60.0, 0.25, 0.1)
 	_noise(b, 0.6, 0.1, 1200.0, 100.0, 0.9, 0.05)
+	_tone(b, "sine", 440.0, 436.0, 2.0, 0.12, 0.05, 0.01)    # la
+	_tone(b, "sine", 622.25, 616.0, 2.0, 0.1, 0.05, 0.01)    # re diesis
+	_tone(b, "saw", 55.0, 41.0, 1.5, 0.08, 0.2, 0.06)        # ringhio lontano
 	streams["sniper"] = _wav(b)
 	b = _buf(0.22)   # otturatore: clac metallico doppio
 	_noise(b, 0.025, 0.8, 7000.0, 1800.0)

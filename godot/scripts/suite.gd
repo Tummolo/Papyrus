@@ -1270,6 +1270,69 @@ func t_lago() -> void:
 	_check(m.has_claw and m.cut_stage >= 7, "il filmato arriva all'assorbimento della chela (fase %d)" % m.cut_stage)
 
 
+## Diagnosi: bottiglia e urlo contro morti e bestie che attaccano davvero (in movimento, a distanza di morso).
+func t_mischia() -> void:
+	for zid in ["bella_farnia", "circeo"]:
+		m.start_zone(zid, false)
+		await _wait(2.0)
+		var kinds := ["contadino", "corridore", "gonfio"] if zid == "bella_farnia" else ["lupo", "daino", "sasquatch"]
+		for k in kinds.size():
+			_god()
+			var z := _spawn_ahead(kinds[k], 5.0, 930 + k)
+			z["state"] = "chase"
+			await _until(func(): return (z["body"] as Node3D).global_position.distance_to(m.player.global_position) < 1.9, 6.0, func(): _look_at((z["body"] as Node3D).global_position + Vector3(0, 1.3, 0)))
+			var h0: float = z["hp"]
+			m.bottle_t = 9.0
+			await _press(KEY_V)
+			await _wait(0.4)
+			_check(z["dead"] or float(z["hp"]) < h0, "%s: la bottiglia ferisce %s (%d -> %d)" % [zid, kinds[k], h0, z["hp"]])
+			if k == 0:
+				_check(m.ui.hit_t > -0.5, "segno di colpo sul mirino (%.2f s fa)" % (0.22 - m.ui.hit_t))
+			if not z["dead"]:
+				var h1: float = z["hp"]
+				m.urlo_cd = 0.0
+				await _press(KEY_U)
+				await _wait(0.6)
+				_check(z["dead"] or float(z["hp"]) < h1, "%s: l'urlo ferisce %s (%d -> %d)" % [zid, kinds[k], h1, z["hp"]])
+			if not z["dead"]:
+				m._damage(z, 9999.0, false)
+			await _wait(0.5)
+		var ammo := 0
+		for pk in m.pickups:
+			if pk["kind"] in ["cella", "cartucce", "benzina", "proiettili"] and int(pk["idx"]) >= 1500 and int(pk["idx"]) < 1600:
+				ammo += 1
+		_check(ammo >= 12, "%s: munizioni sparse per la mappa (%d)" % [zid, ammo])
+
+
+## Le armi sparano dalle canne: vampata alla bocca, la chela non scatta (solo le bolle escono dalla chela).
+func t_armi() -> void:
+	m.start_zone("bella_farnia", false)
+	await _wait(1.5)
+	_god()
+	for f in [2, 3, 4]:
+		m._unlock_claw(f)
+	m.ui.area_t = 0.0
+	for md in [[2, "doppietta", "flash_gun"], [4, "cecchino", "flash_sniper"], [1, "bolle", ""]]:
+		m.set_claw_mode(int(md[0]), true)
+		await _wait(0.6)
+		Engine.time_scale = 0.0
+		m.fire_t = 0.02
+		await _render_frames(4)
+		var dac: float = (m.vm.claw["dactyl"] as Node3D).rotation.x
+		if md[2] != "":
+			var vis := false
+			for fl in m.vm.extras[md[2]]:
+				vis = vis or (fl as Node3D).visible
+			_check(vis, "%s: la vampata esce dalla bocca delle canne" % md[1])
+			_check(dac < 0.3, "%s: la chela non scatta (%.2f)" % [md[1], dac])
+		else:
+			_check(dac > 0.3, "bolle: la pinza scatta (%.2f)" % dac)
+		await _shot("sparo_" + String(md[1]))
+		Engine.time_scale = 1.0
+		m.fire_t = 9.0
+	_check(m.sfx.streams["shotgun"].get_length() > 2.0 and m.sfx.streams["sniper"].get_length() > 2.0, "suoni satanici lunghi (doppietta %.1f s, cecchino %.1f s)" % [m.sfx.streams["shotgun"].get_length(), m.sfx.streams["sniper"].get_length()])
+
+
 func t_comandi() -> void:
 	m.start_zone("colle_piuccio", false)
 	await _wait(1.5)

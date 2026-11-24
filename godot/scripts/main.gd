@@ -740,6 +740,28 @@ func _spawn_actors(data) -> void:
 		if i in taken:
 			continue
 		_make_pickup(ITEM_KINDS[i], world.items[i], i)
+	# scorte sparse per tutta la mappa, non solo sul percorso: munizioni poche ma da cercare (con un bagliore)
+	var arng := RandomNumberGenerator.new()
+	arng.seed = hash(zone) + 4242
+	var ammo_kinds := ["cella", "cella", "cella", "cartucce", "benzina", "cella", "cartucce", "cella"]
+	if zone in ["circeo", "sabaudia"]:
+		ammo_kinds += ["proiettili", "proiettili"]
+	var roads: Array = world.data.get("roads", [])
+	var placed := 0
+	var tries := 0
+	while placed < 16 and tries < 600 and roads.size() > 0:
+		tries += 1
+		var rp: Array = roads[arng.randi_range(0, roads.size() - 1)]["p"]
+		if rp.size() < 1:
+			continue
+		var q: Array = rp[arng.randi_range(0, rp.size() - 1)]
+		var v := Vector2(float(q[0]), float(q[1])) + Vector2(arng.randf_range(-6, 6), arng.randf_range(-6, 6))
+		if maxf(absf(v.x), absf(v.y)) > world.half - 10.0 or world.near_building(v, 1.5) or v.distance_to(Vector2(world.start_pos.x, world.start_pos.z)) < 20.0:
+			continue
+		var kidx := 1500 + placed
+		if not (kidx in taken):
+			_make_pickup(ammo_kinds[placed % ammo_kinds.size()], Vector3(v.x, 0, v.y), kidx)
+		placed += 1
 	# conchiglie lungo i percorsi: ricaricano la supercarica della chela
 	var cpts := _path_points()
 	for k in cpts.size():
@@ -1567,6 +1589,7 @@ func _damage(z: Dictionary, dmg: float, head: bool) -> void:
 	if z.get("weak_t", 0.0) > 0.0:
 		dmg *= 1.4   # indebolito dall'urlo del diavolo
 	z["hp"] -= dmg
+	ui.hitmark(head or z["hp"] <= 0.0)   # segno sul mirino: il colpo è andato a segno
 	z["hurt_t"] = 0.35
 	z["state"] = "chase"
 	var hp_pos: Vector3 = z["body"].global_position + Vector3(0, 1.6 if head else 1.1, 0)
@@ -1589,8 +1612,14 @@ func _kill(z: Dictionary, head: bool, instant: bool) -> void:
 		if super_t < 0.0:   # le vittime della bomba non ricaricano la bomba
 			_add_super(SUPER_KILL)
 		sfx.play("fall", -4.0)
-		if randf() < 0.3:
-			_make_pickup("cella", z["body"].global_position + Vector3(0.4, 0, 0.3), 100 + z["idx"])
+		if randf() < 0.45:   # i morti lasciano munizioni: soprattutto celle, a volte cartucce o proiettili
+			var drop := "cella"
+			var r := randf()
+			if r < 0.15 and 2 in claw_unlocked:
+				drop = "cartucce"
+			elif r < 0.25 and 4 in claw_unlocked:
+				drop = "proiettili"
+			_make_pickup(drop, z["body"].global_position + Vector3(0.4, 0, 0.3), 100 + z["idx"])
 	var pool := MeshInstance3D.new()
 	var pm := CylinderMesh.new()
 	pm.top_radius = 0.9
@@ -3190,6 +3219,7 @@ func _fire_sniper() -> void:
 	kick = true
 	shake = maxf(shake, 0.2 if scope_a > 0.5 else 0.4)
 	sfx.play("sniper", 0.0, randf_range(0.95, 1.03))
+	sfx.play("growl", -12.0, 0.4)
 	var b := cam.global_transform.basis
 	var from := cam.global_position
 	var spread := 0.0 if scope_a > 0.8 else 0.03   # dal fianco è impreciso
@@ -3284,6 +3314,7 @@ func _fire_shotgun() -> void:
 	kick = true
 	shake = maxf(shake, 0.35)
 	sfx.play("shotgun", 0.0, randf_range(0.92, 1.05))
+	sfx.play("growl", -8.0, randf_range(0.45, 0.55))   # la bestia nella doppietta
 	var mz := cam.global_position - cam.global_transform.basis.z * 1.0 + cam.global_transform.basis.x * 0.2 - cam.global_transform.basis.y * 0.12
 	_burst(mz, 26, Color(1.6, 0.9, 0.35), 6.0, 2.0, 0.18, 1)    # vampata
 	_burst(mz, 14, Color(1.4, 0.6, 0.15), 10.0, 9.0, 0.5, 1)    # scintille
@@ -3687,29 +3718,31 @@ func bottle_attack() -> void:
 func _bottle_hit() -> void:
 	if phase != "play":
 		return
-	var from := cam.global_position
+	# fendente ad arco: prende tutti quelli davanti entro 2,4 m dal bordo del corpo (anche i grossi)
+	var from := player.global_position
 	var fwd := -cam.global_transform.basis.z
-	var best := {}
-	var bd := 2.3
+	fwd.y = 0
+	fwd = fwd.normalized()
+	var hit := 0
 	for z in zombies:
 		if z["dead"]:
 			continue
-		var zp: Vector3 = (z["body"] as Node3D).global_position + Vector3(0, 1.0, 0)
-		var d := zp - from
-		if d.length() < bd and fwd.angle_to(d) < 0.7:
-			bd = d.length()
-			best = z
-	if best.is_empty():
+		var d: Vector3 = (z["body"] as Node3D).global_position - from
+		d.y = 0
+		var edge := d.length() - 0.3 * float(z["scale"])   # distanza dal bordo, non dal centro
+		if edge < 2.4 and (d.length() < 0.6 or fwd.angle_to(d) < 0.95):
+			hit += 1
+			var dmg := 30.0 if z["boss"] else 48.0
+			_damage(z, dmg, false)
+			_burst((z["body"] as Node3D).global_position + Vector3(0, 1.2, 0), 28, Color(0.5, 0.02, 0.02), 3.0, 8.0, 0.6, 1)
+			if not z["boss"] and not z["dead"]:
+				z["body"].velocity = d.normalized() * 6.0
+				z["hurt_t"] = 0.7
+	if hit == 0:
 		sfx.play("snap", -10.0, 1.8)   # fendente a vuoto
 		return
-	sfx.play("molotov", -10.0, 1.6)   # vetro che lacera
-	_damage(best, 32.0, false)
-	_burst((best["body"] as Node3D).global_position + Vector3(0, 1.2, 0), 28, Color(0.5, 0.02, 0.02), 3.0, 8.0, 0.6, 1)
-	if not best["boss"] and not best["dead"]:
-		var push := fwd
-		push.y = 0
-		best["body"].velocity = push.normalized() * 5.0
-		best["hurt_t"] = 0.6
+	sfx.play("molotov", -8.0, 1.6)   # vetro che lacera
+	shake = maxf(shake, 0.25)
 
 
 func _commands_menu() -> void:
@@ -3881,7 +3914,7 @@ func _scream_blast() -> void:
 		z["fly_v"] = dir * (7.0 + 9.0 * k) + Vector3.UP * (5.0 + 5.0 * k)
 		z["ground_y"] = body.global_position.y
 		z["state"] = "chase"
-		_damage(z, 20.0 + 45.0 * k, false)
+		_damage(z, 35.0 + 50.0 * k, false)
 	var msg := ""
 	if n > 0:
 		msg = "L'urlo del diavolo: %d scaraventati" % n

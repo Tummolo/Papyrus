@@ -3,6 +3,14 @@
 Le voci più recenti sono in alto. Il dettaglio tecnico e il registro delle prove sono in `storia.md` (Parte III).
 
 ## 24/11/2026
+- **Le armi sparano dalle canne:**
+  - con doppietta e cecchino la chela non scatta più; la vampata esce dalla bocca delle canne;
+  - **suoni satanici:** doppietta con tritono e ringhio, lanciafiamme con risata e sussurro, cecchino con campana stonata.
+- **Bottiglia e urlo feriscono davvero:**
+  - la bottiglia colpisce ad arco anche i nemici grossi e fa più danno (48);
+  - l'urlo toglie 35–85 ai nemici comuni;
+  - nuovo segno di colpo sul mirino (✕ bianca, rossa se abbatte).
+- **Munizioni da cercare:** 16 scorte sparse per ogni mappa; i morti lasciano munizioni più spesso.
 - **Filmato del lago rifatto, circa 55 s invece di 15:**
   - caduta e discesa nel lago verde: raggi di luce, alghe, bolle del respiro, trattore, bicicletta, ossa sul fondo;
   - occhi rossi nel buio e ticchettio;

@@ -435,6 +435,16 @@ func show_title(on: bool) -> void:
 	title_box.modulate.a = 1.0 if on else 0.0
 
 
+var hit_t := 0.0
+var hit_kill := false
+
+
+## Segno di colpo sul mirino: bianco quando ferisce, rosso quando abbatte o prende la testa.
+func hitmark(strong: bool) -> void:
+	hit_t = 0.22
+	hit_kill = strong
+
+
 ## Mirino del cecchino: cerchio nero intorno, reticolo sottile, lente appena verdina.
 func scope(on: bool) -> void:
 	if scope_box == null:
@@ -499,6 +509,13 @@ func tick(dt: float, show_combat: bool) -> void:
 	area_t -= dt
 	area_box.modulate.a = clampf(minf(area_t / 0.8, (4.0 - area_t) / 0.6), 0.0, 1.0)
 	fps_l.text = "%d FPS" % Engine.get_frames_per_second()
+	hit_t -= dt
+	if hit_t > 0.0:
+		cross.text = "✕"
+		cross.modulate = Color(1.0, 0.15, 0.1) if hit_kill else Color(1, 1, 1)
+	elif cross.text != "+":
+		cross.text = "+"
+		cross.modulate = Color(1, 1, 1)
 	status_l.get_parent().visible = show_combat
 	ammo_l.get_parent().visible = show_combat
 

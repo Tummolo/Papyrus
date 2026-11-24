@@ -571,7 +571,10 @@ func animate(dt: float, s: Dictionary) -> void:
 	(claw["carpus"] as Node3D).rotation = Vector3(sin(anim * 1.1 + 1.0) * 0.03 + sprint * 0.15 + shiver, yaw_lag + sin(anim * 0.9) * 0.03, sin(anim * 0.7) * 0.02)
 	(claw["prop"] as Node3D).rotation = Vector3(sin(anim * 1.3 + 2.0) * 0.02 - insE * 0.2 + shiver, -yaw_lag * 0.5, 0)
 	var dac := 0.12 + sin(anim * 2.1) * 0.015
-	if fire_t < 0.05:
+	var bubbles := mode == 1   # solo le bolle escono dalla chela: le armi sparano dalle canne
+	if not bubbles:
+		pass
+	elif fire_t < 0.05:
 		dac = 0.12 + (fire_t / 0.05) * 0.75
 	elif fire_t < 0.075:
 		dac = 0.87 - ((fire_t - 0.05) / 0.025) * 0.93
@@ -592,7 +595,8 @@ func animate(dt: float, s: Dictionary) -> void:
 	var pulse := 0.5 + 0.5 * sin(anim * 5.0)
 	var charged := 1.0 if float(s["energy"]) > 0.0 else 0.3
 	var pg: float = s["pick_glow"]
-	var fl := 1.0 - fire_t / 0.12 if fire_t < 0.12 else 0.0
+	var fl := 1.0 - fire_t / 0.12 if fire_t < 0.12 and mode == 1 else 0.0
+	_muzzle(fire_t)
 	(claw["core"] as Node3D).scale = Vector3.ONE * (charged * (0.013 + pulse * 0.005) + fl * 0.05 + pg * 0.02)
 	(claw["halo"] as Node3D).scale = Vector3.ONE * (charged * (0.03 + pulse * 0.012) + fl * 0.12 + pg * 0.05)
 	(claw["halo_mat"] as StandardMaterial3D).albedo_color.a = 0.18 + fl * 0.5 + pg * 0.3
@@ -791,6 +795,63 @@ func _build_sniper(mesh: Mesh, metal: Material) -> void:
 	sn.visible = false
 	extras["sniper"] = sn
 	extras["bolt"] = bolt
+
+
+## Vampata alla bocca delle canne: stella di fiamma (due quadrati incrociati) e una sfera calda.
+func _make_flash(parent: Node3D, pos: Vector3, size: float) -> Node3D:
+	var f := Node3D.new()
+	f.position = pos
+	parent.add_child(f)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.albedo_color = Color(1.0, 0.55, 0.15, 0.9)
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var q := QuadMesh.new()
+	q.size = Vector2(size * 0.6, size * 1.6)
+	for r in [0.0, PI / 2]:
+		var mi := MeshInstance3D.new()
+		mi.mesh = q
+		mi.material_override = m
+		mi.rotation = Vector3(PI / 2, r, 0)
+		mi.position.z = -size * 0.6
+		f.add_child(mi)
+	var sp := SphereMesh.new()
+	sp.radius = size * 0.35
+	sp.height = size * 0.7
+	var core := Gen.glow(Color(1.0, 0.75, 0.35), 4.0)
+	var c := MeshInstance3D.new()
+	c.mesh = sp
+	c.material_override = core
+	f.add_child(c)
+	var l := OmniLight3D.new()
+	l.light_color = Color(1.0, 0.55, 0.2)
+	l.light_energy = 3.0
+	l.omni_range = 2.5
+	f.add_child(l)
+	f.visible = false
+	return f
+
+
+func _muzzle(fire_t: float) -> void:
+	if not extras.has("flash_gun"):
+		if extras.has("gun"):
+			extras["flash_gun"] = [_make_flash(extras["gun"], Vector3(-0.026, 0.07, -0.42), 0.12), _make_flash(extras["gun"], Vector3(0.026, 0.07, -0.42), 0.12)]
+		if extras.has("sniper"):
+			extras["flash_sniper"] = [_make_flash(extras["sniper"], Vector3(0, 0.12, -0.73), 0.09)]
+		if not extras.has("flash_gun"):
+			return
+	var on := fire_t < 0.07
+	for f in extras["flash_gun"]:
+		(f as Node3D).visible = on and mode == 2
+		(f as Node3D).scale = Vector3.ONE * randf_range(0.8, 1.3)
+		(f as Node3D).rotation.z = randf() * TAU
+	if extras.has("flash_sniper"):
+		for f in extras["flash_sniper"]:
+			(f as Node3D).visible = on and mode == 4
+			(f as Node3D).scale = Vector3.ONE * randf_range(0.9, 1.4)
+			(f as Node3D).rotation.z = randf() * TAU
 
 
 ## Ciclo dell'otturatore dopo il colpo (t = secondi dallo sparo): su, indietro (bossolo), avanti, giù.

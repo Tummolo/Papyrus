@@ -495,6 +495,13 @@ func animate(dt: float, s: Dictionary) -> void:
 		var stab := 0.05 * sin(clampf((syr - 0.5) / 0.15, 0.0, 1.0) * PI * 0.5)
 		lg.position = lg.position.lerp(Vector3(0.06 - stab, -0.17, -0.4), reach)
 		lg.rotation = lg.rotation.lerp(Vector3(0.1, -0.9, 0.2), reach)
+	# urlo del diavolo: le braccia si raccolgono al petto e poi spingono in avanti, a mani aperte
+	var sc_t: float = s.get("scream_t", 9.0)
+	var push := scream_push(sc_t)
+	var gather := scream_gather(sc_t)
+	if gather + push > 0.0:
+		lg.position += Vector3(0.06, -0.03, 0.1) * gather + Vector3(-0.07, 0.12, -0.2) * push
+		lg.rotation += Vector3(0.2, 0.15, 0.25) * gather + Vector3(0.55, -0.1, -0.25) * push
 	# cecchino: dopo il colpo la sinistra va sulla leva, la alza, tira indietro, spinge e abbassa
 	var rack_t: float = s.get("bolt_t", 9.0)
 	var racking: bool = mode == 4 and s["has_claw"] and rack_t < 0.95 and extras.has("knob") and syr < 0.0
@@ -505,7 +512,7 @@ func animate(dt: float, s: Dictionary) -> void:
 		# la mano arriva da sotto, avambraccio basso: non copre la vista
 		lg.position = lg.position.lerp(knob_l + Vector3(-0.03, -0.085, -0.03), reach)
 		lg.rotation = lg.rotation.lerp(Vector3(0.85, -0.35, 0.45), reach)
-	_set_curl(left, 0.9 if racking and rack_t > 0.12 and rack_t < 0.82 else 0.7 if syr >= 0.0 and syr < 1.7 else 0.55 if cards_on else (0.85 if bt < 0.55 else maxf(fist, sprint * 0.6)))
+	_set_curl(left, lerpf(0.55, 0.0, push) if gather + push > 0.0 else 0.9 if racking and rack_t > 0.12 and rack_t < 0.82 else 0.7 if syr >= 0.0 and syr < 1.7 else 0.55 if cards_on else (0.85 if bt < 0.55 else maxf(fist, sprint * 0.6)))
 	if cards_on:
 		_juggle(float(s["anim"]), float(s.get("cast_t", 9.0)))
 	var rg: Node3D = right["g"]
@@ -536,6 +543,10 @@ func animate(dt: float, s: Dictionary) -> void:
 		var cant := sin(clampf((bolt_t - 0.1) / 0.75, 0.0, 1.0) * PI)
 		tr += Vector3(-0.05, 0.12, -0.2) * cant   # la chela si gira verso sinistra e porge la leva alla mano
 		tp += Vector3(-0.07, 0.04, 0.03) * cant
+	var sc_push := scream_push(float(s.get("scream_t", 9.0)))
+	var sc_gather := scream_gather(float(s.get("scream_t", 9.0)))
+	tp += Vector3(-0.03, -0.03, 0.08) * sc_gather + Vector3(0.0, 0.06, -0.13) * sc_push   # la chela spinge con la sinistra
+	tr += Vector3(0.1, 0.0, 0.0) * sc_gather + Vector3(-0.3, 0.0, 0.0) * sc_push
 	var aim: float = s.get("scope", 0.0)
 	if aim > 0.0:
 		tp = tp.lerp(Vector3(0.0, -0.3, -0.35), aim)
@@ -587,6 +598,27 @@ func animate(dt: float, s: Dictionary) -> void:
 	(claw["halo_mat"] as StandardMaterial3D).albedo_color.a = 0.18 + fl * 0.5 + pg * 0.3
 	(claw["light"] as OmniLight3D).light_energy = charged * (0.8 + pulse * 0.5) + fl * 6.0 + pg * 2.0
 	vein_mat.emission = Color(0.25 + pulse * 0.2 + pg * 0.5, 0.55 + pulse * 0.35 + pg * 0.4, 0.15 + pg * 0.3)
+
+
+## Urlo: 0–0,3 s le braccia si raccolgono, 0,3–0,42 spingono di scatto, restano aperte fino a 1,1, tornano entro 1,6.
+static func scream_gather(t: float) -> float:
+	if t < 0.3:
+		return sin(t / 0.3 * PI * 0.5)
+	if t < 0.42:
+		return 1.0 - (t - 0.3) / 0.12
+	return 0.0
+
+
+static func scream_push(t: float) -> float:
+	if t < 0.3 or t > 1.6:
+		return 0.0
+	if t < 0.42:
+		var k := (t - 0.3) / 0.12
+		return 1.0 - (1.0 - k) * (1.0 - k)
+	if t < 1.1:
+		return 1.0
+	var r := (t - 1.1) / 0.5
+	return 1.0 - r * r * (3.0 - 2.0 * r)
 
 
 ## true se l'animazione dello schiocco è nel momento in cui la pinza si chiude.

@@ -140,6 +140,7 @@ var super_boom := false
 const SUPER_KILL := 12.0
 const SUPER_SHELL := 34.0
 var store: Node            # interludi al Conad: Ricordi e sfide a tempo
+var scream_t := 9.0        # secondi dall'urlo (animazione delle braccia)
 var urlo_cd := 0.0         # urlo del diavolo (U)
 var amb_t := 6.0           # suoni sinistri del bosco
 var forest_t := 5.0        # prima registrazione del bosco dopo 5 s
@@ -1389,6 +1390,8 @@ func _damage(z: Dictionary, dmg: float, head: bool) -> void:
 		dmg *= 1.0 if z["kind"] == "signora" and z.get("burn_t", 0.0) > 0.0 else 0.6
 	if z.get("marked_t", 0.0) > 0.0:
 		dmg *= 1.5   # la carta scelta
+	if z.get("weak_t", 0.0) > 0.0:
+		dmg *= 1.4   # indebolito dall'urlo del diavolo
 	z["hp"] -= dmg
 	z["hurt_t"] = 0.35
 	z["state"] = "chase"
@@ -1752,6 +1755,7 @@ func _update_play(dt: float) -> void:
 	_update_magic(dt)
 	_update_super(dt)
 	urlo_cd -= dt
+	scream_t += dt
 	if zone == "circeo":
 		amb_t -= dt
 		if amb_t <= 0.0:
@@ -1776,6 +1780,31 @@ func _update_play(dt: float) -> void:
 	var pp := player.global_position
 	for z in zombies:
 		var body: CharacterBody3D = z["body"]
+		# scaraventato dall'urlo del diavolo: vola in parabola (anche se è morto a mezz'aria) e ricade
+		if z.has("fly_v"):
+			var fv: Vector3 = z["fly_v"]
+			fv.y -= 20.0 * dt
+			var step := fv * dt
+			if not _ray(body.global_position + Vector3(0, 1.0, 0), body.global_position + Vector3(0, 1.0, 0) + Vector3(step.x, 0, step.z) * 3.0, L_WORLD).is_empty():
+				fv.x = 0.0   # sbatte contro un muro
+				fv.z = 0.0
+				step = fv * dt
+			body.global_position += step
+			if body.global_position.y <= float(z["ground_y"]) and fv.y < 0.0:
+				body.global_position.y = float(z["ground_y"])
+				z.erase("fly_v")
+				body.velocity = Vector3.ZERO
+				_burst(body.global_position + Vector3(0, 0.15, 0), 10, Color(0.35, 0.3, 0.25), 2.0, 6.0, 0.5, 1)
+				if not z["dead"]:
+					z["hurt_t"] = 1.2   # a terra, intontito
+			else:
+				z["fly_v"] = fv
+				if not z["dead"]:
+					z["hurt_t"] = maxf(z["hurt_t"], 0.5)
+					Creatures.animate_zombie(z, 0.0, 0.0, 1.0, 0.0, dt, false)
+					continue
+		if z.get("weak_t", 0.0) > 0.0:
+			z["weak_t"] -= dt
 		if z["dead"]:
 			z["dead_t"] += dt
 			Creatures.animate_zombie(z, 0.0, 0.0, 0.0, z["dead_t"], dt, false)
@@ -1825,13 +1854,13 @@ func _update_play(dt: float) -> void:
 				if z["atk_t"] > 0.35 and not z.get("bit", true):
 					z["bit"] = true
 					if dist < float(t["reach"]) + 0.35:
-						_hurt(float(t["dmg"]))
+						_hurt(float(t["dmg"]) * (0.6 if z.get("weak_t", 0.0) > 0.0 else 1.0))
 			else:
 				var dir := to_p.normalized()
 				z["side_t"] -= dt
 				if z["side_t"] > 0.0:
 					dir = dir.rotated(Vector3.UP, 1.2 * z["side_dir"])
-				var sp: float = t["speed"] * (0.75 + 0.25 * sin(anim * 1.3 + z["idx"])) * (0.6 if z.get("marked_t", 0.0) > 0.0 else 1.0)
+				var sp: float = t["speed"] * (0.75 + 0.25 * sin(anim * 1.3 + z["idx"])) * (0.6 if z.get("marked_t", 0.0) > 0.0 else 1.0) * (0.55 if z.get("weak_t", 0.0) > 0.0 else 1.0)
 				if not run and randf() < dt * 0.25:
 					sp *= 2.2
 				vel = dir * sp if dist > 1.05 else Vector3.ZERO
@@ -2147,7 +2176,7 @@ func _update_visuals(dt: float) -> void:
 			l.light_energy = 0.0
 	claw_light.light_energy = ((0.5 if energy > 0 else 0.1) + flash_f * 4.0) if has_claw and phase != "cut" else 0.0
 	vm.animate(dt, {"syr_t": super_t, "cards": cards_out, "cast_t": cast_t, "bottle_t": bottle_t, "anim": anim, "bob_t": bob_t, "move_amt": move_amt, "sway": sway, "sprint": sprint, "punch_t": punch_t, "fire_t": fire_t, "inspect_t": inspect_t,
-		"has_claw": has_claw, "claw_in": claw_in, "right_on": right_on, "energy": float(energy), "pick_glow": pick_glow, "mouse_vx": mouse_vx, "kick": kick, "bolt_t": bolt_t, "scope": scope_a,
+		"has_claw": has_claw, "claw_in": claw_in, "right_on": right_on, "energy": float(energy), "pick_glow": pick_glow, "mouse_vx": mouse_vx, "kick": kick, "bolt_t": bolt_t, "scope": scope_a, "scream_t": scream_t,
 		"dim": 0.6 if phase == "cut" and cut_t > 1.4 else 1.0, "playing": phase == "play"})
 	kick = false
 	if vm.twitching():
@@ -3491,29 +3520,52 @@ func devil_scream() -> void:
 		ui.toast("La gola brucia ancora (%d s)" % ceili(urlo_cd))
 		return
 	urlo_cd = 12.0
-	sfx.play("urlo", 2.0, randf_range(0.92, 1.0))
+	scream_t = 0.0   # le braccia spingono (viewmodel)
+	sfx.play("urlo", 4.0, 1.0)   # media/originali/urlo.opus
 	shake = maxf(shake, 0.9)
 	hurt_f = maxf(hurt_f, 0.5)
+	get_tree().create_timer(0.3).timeout.connect(_scream_blast)   # l'onda parte quando le braccia si aprono
+
+
+## L'onda dell'urlo: i nemici comuni perdono vita e volano via; i boss restano in piedi ma si indeboliscono.
+func _scream_blast() -> void:
+	if phase != "play":
+		return
 	var c := player.global_position
+	var fwd := -cam.global_transform.basis.z
 	for k in 3:
-		_burst(c + Vector3(0, 1.4, 0), 40, Color(0.35, 0.02, 0.02), 9.0, 0.0, 0.7, 1)
+		_burst(c + Vector3(0, 1.4, 0) + fwd * 1.0, 40, Color(0.35, 0.02, 0.02), 11.0, 0.0, 0.7, 1)
 	var n := 0
+	var bosses := []
 	for z in zombies:
 		if z["dead"]:
 			continue
-		var d: Vector3 = (z["body"] as Node3D).global_position - c
-		if d.length() > 14.0:
+		var body: Node3D = z["body"]
+		var d: Vector3 = body.global_position - c
+		d.y = 0
+		var dist := d.length()
+		if dist > 14.0:
+			continue
+		var k := 1.0 - dist / 14.0   # più vicino, più forte
+		if z["boss"]:
+			z["weak_t"] = 8.0          # più lento, colpisce più piano, prende il 40% di danni in più
+			z["boss_t"] = maxf(z["boss_t"], 2.0)
+			z["hurt_t"] = 0.35
+			bosses.append(String(Creatures.TYPES[z["kind"]].get("short", "il boss")))
 			continue
 		n += 1
-		if z["boss"]:
-			z["boss_t"] = maxf(z["boss_t"], 1.5)   # il boss esita
-			continue
-		z["hurt_t"] = 4.0
+		var dir := d.normalized() if dist > 0.1 else fwd
+		z["fly_v"] = dir * (7.0 + 9.0 * k) + Vector3.UP * (5.0 + 5.0 * k)
+		z["ground_y"] = body.global_position.y
 		z["state"] = "chase"
-		d.y = 0
-		z["body"].velocity = d.normalized() * 5.0
+		_damage(z, 20.0 + 45.0 * k, false)
+	var msg := ""
 	if n > 0:
-		ui.toast("L'urlo del diavolo: %d storditi" % n)
+		msg = "L'urlo del diavolo: %d scaraventati" % n
+	if not bosses.is_empty():
+		msg += ("" if msg == "" else " · ") + "%s indebolito" % ", ".join(bosses)
+	if msg != "":
+		ui.toast(msg)
 
 
 ## Logo durante i caricamenti: si mostra, si aspettano due fotogrammi (così compare davvero), si carica, sfuma.

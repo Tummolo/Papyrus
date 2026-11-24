@@ -995,6 +995,80 @@ func t_supercarica() -> void:
 
 
 ## Esc: la pausa ha il pulsante Comandi con l'elenco dei tasti.
+## Urlo del diavolo (U): parte l'urlo vero, le braccia spingono, i morti volano via feriti, i boss si indeboliscono.
+func t_urlo() -> void:
+	m.start_zone("bella_farnia", false)
+	await _wait(2.0)
+	_god()
+	_check(m.sfx.streams["urlo"] is AudioStreamWAV and (m.sfx.streams["urlo"] as AudioStreamWAV).get_length() > 2.0, "l'urlo è quello registrato (media/originali/urlo.opus)")
+	var zs := []
+	for k in 3:
+		var z := _spawn_ahead("contadino", 4.0 + k * 3.0, 990 + k)
+		z["state"] = "idle"
+		zs.append(z)
+	await _wait(0.3)
+	var hp0 := []
+	var y0 := []
+	for z in zs:
+		hp0.append(float(z["hp"]))
+		y0.append((z["body"] as Node3D).global_position.y)
+	await _press(KEY_U)
+	_check(m.urlo_cd > 10.0 and m.scream_t < 1.0, "premuto U parte l'urlo")
+	await _wait(0.55)
+	await _shot("urlo_spinta")
+	var flew := 0
+	for i in zs.size():
+		if (zs[i]["body"] as Node3D).global_position.y > y0[i] + 0.4:
+			flew += 1
+	_check(flew >= 2, "i morti vicini volano in aria (%d su 3)" % flew)
+	await _wait(1.8)
+	var hurt := 0
+	var far := 0
+	for i in zs.size():
+		var z: Dictionary = zs[i]
+		if z["dead"] or float(z["hp"]) < hp0[i]:
+			hurt += 1
+		if (z["body"] as Node3D).global_position.distance_to(m.player.global_position) > 4.0 + i * 3.0 + 3.0:
+			far += 1
+		_check(absf((z["body"] as Node3D).global_position.y - y0[i]) < 0.3 or z["dead"], "il morto %d ricade a terra" % i)
+	_check(hurt == 3, "l'urlo toglie vita a tutti e tre (%d)" % hurt)
+	_check(far >= 2, "e li allontana (%d)" % far)
+	# braccia: foto a tempo fermo, raccolte e poi spinte in avanti
+	Engine.time_scale = 0.0
+	for ph in [[0.25, "braccia_raccolte"], [0.7, "braccia_spinte"]]:
+		m.scream_t = ph[0]
+		await _render_frames(4)
+		await _shot("urlo_" + ph[1])
+	var lg: Node3D = m.vm.left["g"]
+	Engine.time_scale = 1.0
+	m.scream_t = 9.0
+	await _render_frames(3)
+	var rest_z: float = lg.position.z
+	m.scream_t = 0.7
+	await _render_frames(2)
+	_check(lg.position.z < rest_z - 0.1, "la sinistra spinge in avanti (%.2f -> %.2f)" % [rest_z, lg.position.z])
+	m.scream_t = 9.0
+	# boss: non vola, non perde vita, ma si indebolisce
+	var b := _boss()
+	if _check(not b.is_empty(), "Maze c'è"):
+		var fwd: Vector3 = -m.player.global_transform.basis.z
+		fwd.y = 0
+		(b["body"] as Node3D).global_position = m.player.global_position + fwd.normalized() * 7.0
+		await _wait(0.3)
+		_god()
+		var bhp: float = b["hp"]
+		var by: float = (b["body"] as Node3D).global_position.y
+		m.urlo_cd = 0.0
+		await _press(KEY_U)
+		await _wait(0.6)
+		_check(not b.has("fly_v") and absf((b["body"] as Node3D).global_position.y - by) < 0.3, "il boss non vola")
+		_check(float(b["hp"]) >= bhp - 0.1, "l'urlo non toglie vita al boss")
+		_check(b.get("weak_t", 0.0) > 5.0, "ma lo indebolisce (%.1f s)" % b.get("weak_t", 0.0))
+		var h1: float = b["hp"]
+		m._damage(b, 100.0, false)
+		_check(absf((h1 - float(b["hp"])) - 100.0 * 0.6 * 1.4) < 1.0, "indebolito prende il 40%% di danni in più (%.0f)" % (h1 - float(b["hp"])))
+
+
 func t_comandi() -> void:
 	m.start_zone("colle_piuccio", false)
 	await _wait(1.5)

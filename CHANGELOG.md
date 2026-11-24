@@ -12,6 +12,7 @@ Le voci più recenti sono in alto. Il dettaglio tecnico e il registro delle prov
   - Colpo fino a 160 m: un colpo in testa abbatte un morto, sui boss fa meno.
   - Proiettili: 10 col fucile, scatole da 5 nel bosco e a Sabaudia, massimo 30; si salvano.
   - Nuova prova automatica `cecchino`.
+- **Urlo del diavolo (U) rifatto:** parte l'urlo registrato (`urlo.opus`); le braccia spingono in avanti; i nemici comuni perdono vita e volano via; i boss non volano ma per 8 s sono indeboliti (più lenti, colpi più deboli, +40% di danni subiti). Nuova prova `urlo`.
 - **Schermata d'avvio centrata:** il logo è in un'immagine 16:9 adattata allo schermo, senza spostarsi sui Mac Retina.
 
 ## 23/11/2026

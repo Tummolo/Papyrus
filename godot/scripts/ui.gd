@@ -23,7 +23,7 @@ const KEYS := [["W A S D", "Muoviti"], ["Mouse", "Guarda intorno"], ["Shift", "C
 	["R", "Supercarica: bomba di cavitazione (quando la barra azzurra è piena)"], ["Clic destro", "Pugno con la mano sinistra (col cecchino: tieni premuto per il mirino)"],
 	["V", "Bottiglia di birra rotta (corpo a corpo)"], ["Z", "Prendi / metti via le carte (rotella = cambia trucco)"],
 	["C", "Crea una molotov (bottiglia + benzina)"], ["G", "Lancia la molotov"], ["E", "Apri porte, cerca nei mobili, leggi"],
-	["F", "Guarda la chela da vicino"], ["T", "Torcia"], ["U", "Urlo del diavolo: stordisce bestie e morti vicini"], ["Esc", "Pausa: mappa, comandi, salvataggio"]]
+	["F", "Guarda la chela da vicino"], ["T", "Torcia"], ["U", "Urlo del diavolo: ferisce e scaraventa via i nemici vicini, indebolisce i boss"], ["Esc", "Pausa: mappa, comandi, salvataggio"]]
 var ammo_l: Label
 var timer_l: Label
 var scope_box: Control = null

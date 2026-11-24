@@ -967,7 +967,7 @@ Legenda: ✅ fatto e provato · 🟡 parziale o da adattare · ❌ da fare.
     - 1100 tra lecci e pini e 1600 cespugli, luce scura e nebbia verdastra;
     - ululati, rami spezzati e ringhi casuali;
     - bestie con corpi MPFB coperti di pelo: lupo mannaro (veloce, muso e zanne, occhi gialli), daino demoniaco (eretto, cranio con palchi, occhi rossi), sasquatch (enorme, braccia lunghe).
-  - **U, urlo del diavolo:** stordisce per 4 s bestie e morti entro 14 m; i boss esitano. Ricarica di 12 s.
+  - **U, urlo del diavolo [rifatto 24/11]:** parte l'urlo registrato dall'autore (`media/originali/urlo.opus`, nel gioco `godot/audio/urlo_demoniaco.wav`). Le braccia si raccolgono al petto e a 0,3 s spingono in avanti, mano sinistra aperta e chela tesa: in quel momento parte l'onda. Bestie e morti entro 14 m perdono 20–65 di vita (di più da vicino) e volano via in parabola (7–16 m/s, si fermano contro i muri), poi restano a terra intontiti 1,2 s. I boss non volano e non perdono vita, ma per 8 s sono **indeboliti**: più lenti (55%), colpiscono più piano (60%) e prendono il 40% di danni in più. Ricarica di 12 s. Prova: `t_urlo`.
   - **Provato:** le tre zone si caricano e il passaggio tra le zone funziona. **Non provato:** le sfide giocate dal bot, il bilanciamento delle bestie, la serie completa.
 - **Da fare (richiesta del 23/11):** zombie intermedi e frammenti di sigillo; piazza lastricata e lotti con siepi; diario e diadema; inventario e salvataggi su più slot.
 - **23/11, media, filmato del lago, cinematica d'apertura:**

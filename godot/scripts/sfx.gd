@@ -369,6 +369,8 @@ func _build() -> void:
 	_tone(b, "sine", 55.0, 35.0, 1.7, 0.6)
 	_noise(b, 1.6, 0.5, 3000.0, 300.0, 0.0, 0.1)
 	streams["urlo"] = _wav(b)
+	if ResourceLoader.exists("res://audio/urlo_demoniaco.wav"):   # l'urlo vero dell'autore (media/originali/urlo.opus)
+		streams["urlo"] = load("res://audio/urlo_demoniaco.wav")
 	b = _buf(1.6)    # urlo umano lontano (per il trailer e gli eventi)
 	_tone(b, "saw", 620.0, 900.0, 0.5, 0.3, 0.0, 0.04)
 	_tone(b, "saw", 900.0, 380.0, 1.0, 0.3, 0.5, 0.06)

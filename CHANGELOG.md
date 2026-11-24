@@ -5,7 +5,8 @@ Le voci più recenti sono in alto. Il dettaglio tecnico e il registro delle prov
 ## 24/11/2026
 - **Quarta forma della chela: il cecchino** (tasto 4 o rotella). Si impara raccogliendo il fucile del guardiaparco nel Bosco del Circeo (o a Sabaudia, se nel bosco non lo si è preso).
   - Canna lunga con freno di bocca, cannocchiale e bipiede, modellati in Blender (`cecchino.glb`).
-  - **Leva a sinistra della chela, riarmata con la mano sinistra.**
+  - **Leva a sinistra della chela, riarmata con la mano sinistra**; l'otturatore scorre in una guida d'acciaio fissata alla chela con due fascette.
+- **Bottigliata (V) rifatta:** non più un affondo ma un fendente. Carica alta a sinistra col vetro rotto in su, colpo diagonale verso destra, poi ritorno.
   - **Otturatore a leva animato a ogni colpo:** si alza, va indietro, sputa il bossolo, torna avanti e giù, con i suoi clac e il tintinnio del bossolo.
   - **Mirino col destro tenuto:** zoom a 18°, mouse più lento, cannocchiale con reticolo.
   - Colpo fino a 160 m: un colpo in testa abbatte un morto, sui boss fa meno.

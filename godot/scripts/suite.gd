@@ -667,7 +667,11 @@ func t_cecchino() -> void:
 	# un colpo dal fianco, per la foto dell'otturatore aperto
 	await _click(MOUSE_BUTTON_LEFT)
 	await _wait(0.24)
+	Engine.time_scale = 0.0
+	m.bolt_t = 0.42
+	await _render_frames(4)
 	await _shot("cecchino_leva_su")
+	Engine.time_scale = 1.0
 	await _wait(0.14)
 	await _shot("cecchino_otturatore")
 	await _wait(1.0)
@@ -920,10 +924,17 @@ func t_bottiglia() -> void:
 	var hp0: float = z["hp"]
 	_look_at(z["body"].global_position + Vector3(0, 1.1, 0))
 	await _render_frames(3)
+	# foto delle fasi a tempo fermo: carica, colpo, fine del colpo
+	Engine.time_scale = 0.0
+	for ph in [[0.11, "carica"], [0.18, "colpo"], [0.25, "fine"]]:
+		m.bottle_t = ph[0]
+		await _render_frames(4)
+		await _shot("fendente_" + ph[1])
+	Engine.time_scale = 1.0
+	m.bottle_t = 9.0
+	await _render_frames(2)
 	await _press(KEY_V)
-	await _wait(0.2)
-	await _shot("fendente")
-	await _wait(0.3)
+	await _wait(0.5)
 	_check(z["dead"] or z["hp"] <= hp0 - 30.0, "la bottiglia rotta ferisce (%d -> %d)" % [hp0, z["hp"]])
 	await _wait(0.6)
 	m._unlock_magic()

@@ -466,9 +466,27 @@ func animate(dt: float, s: Dictionary) -> void:
 	var bt: float = s.get("bottle_t", 9.0)
 	_set_bottle(bt < 0.55)
 	if bt < 0.55:
-		var sw := sin(bt / 0.55 * PI)
-		lg.position += Vector3(0.12 * sw, 0.1 * sw, -0.18 * sw)
-		lg.rotation += Vector3(-0.2 * sw, 0.9 * sw - 0.4, 0.6 * sw)
+		# fendente, non affondo: carica alta a sinistra, colpo diagonale verso destra e in basso, ritorno
+		var rest_p := lg.position
+		var rest_r := lg.rotation
+		var wind_p := Vector3(-0.25, -0.05, -0.5)
+		var wind_r := Vector3(0.95, 0.4, 0.75)    # mano alta, vetro puntato in su e indietro
+		var hit_p := Vector3(0.08, -0.21, -0.55)
+		var hit_r := Vector3(0.85, -0.6, -0.65)   # il polso ha girato: il vetro taglia di lato
+		var e := func(x: float) -> float: return x * x * (3.0 - 2.0 * x)
+		if bt < 0.12:
+			var k: float = e.call(bt / 0.12)
+			lg.position = rest_p.lerp(wind_p, k)
+			lg.rotation = rest_r.lerp(wind_r, k)
+		elif bt < 0.24:
+			var k := (bt - 0.12) / 0.12
+			k = 1.0 - (1.0 - k) * (1.0 - k)   # parte di scatto
+			lg.position = wind_p.lerp(hit_p, k)
+			lg.rotation = wind_r.lerp(hit_r, k)
+		else:
+			var k: float = e.call((bt - 0.24) / 0.31)
+			lg.position = hit_p.lerp(rest_p, k)
+			lg.rotation = hit_r.lerp(rest_r, k)
 	# supercarica: la sinistra porta una siringa alla chela, la pianta nel polso e spinge lo stantuffo
 	var syr: float = s.get("syr_t", -1.0)
 	_set_syringe(syr >= 0.0 and syr < 1.7, syr)
@@ -698,13 +716,27 @@ func _build_sniper(mesh: Mesh, metal: Material) -> void:
 		_mi(sn, scope, metal, Vector3(0, 0.182, -0.06), Vector3.ONE, Vector3(PI / 2, 0, 0))
 	# otturatore: perno dietro al castello, ruota per alzare la leva e scorre indietro
 	var steel := Gen.mat(Color(0.55, 0.55, 0.58), 0.25, 0.95)
+	# guida dell'otturatore fissata alla chela: un manicotto d'acciaio su una piastra che affonda nel guscio,
+	# così l'otturatore scorre sempre dentro qualcosa e non resta sospeso quando torna indietro
+	var housing_m := Gen.mat(Color(0.16, 0.16, 0.17), 0.35, 0.85)
+	var housing := BoxMesh.new()
+	housing.size = Vector3(0.026, 0.026, 0.13)
+	_mi(sn, housing, housing_m, Vector3(0.0, 0.125, 0.015))
+	var plate := BoxMesh.new()
+	plate.size = Vector3(0.016, 0.11, 0.09)
+	_mi(sn, plate, housing_m, Vector3(0.0, 0.06, 0.0))
+	for zz in [-0.03, 0.04]:   # due fascette che stringono la piastra al guscio
+		var strap := TorusMesh.new()
+		strap.inner_radius = 0.085
+		strap.outer_radius = 0.097
+		_mi(sn, strap, housing_m, Vector3(0.0, -0.03, zz), Vector3(1.0, 1.0, 1.0), Vector3(PI / 2, 0, 0))
 	var bolt := Node3D.new()
 	bolt.position = Vector3(0.0, 0.125, 0.0)
 	sn.add_child(bolt)
 	var body := CylinderMesh.new()
 	body.top_radius = 0.011
 	body.bottom_radius = 0.011
-	body.height = 0.07
+	body.height = 0.06
 	body.radial_segments = 12
 	_mi(bolt, body, steel, Vector3(0, 0, 0.0), Vector3.ONE, Vector3(PI / 2, 0, 0))
 	var arm := CylinderMesh.new()
@@ -750,7 +782,7 @@ func bolt_anim(t: float) -> void:
 		lift = 1.0 - (t - 0.66) / 0.14
 	var e := func(x: float) -> float: return x * x * (3.0 - 2.0 * x)
 	b.rotation.z = -e.call(clampf(lift, 0, 1)) * 0.95   # leva a sinistra: si alza ruotando verso l'alto
-	b.position.z = 0.0 + e.call(clampf(back, 0, 1)) * 0.075
+	b.position.z = 0.0 + e.call(clampf(back, 0, 1)) * 0.05
 
 
 # ------------------------------------------------------------------ magia delle carte: ventaglio nella sinistra
@@ -866,7 +898,7 @@ func _set_bottle(on: bool) -> void:
 		# impugnata dal collo, la parte rotta in avanti
 		var root := Node3D.new()
 		root.position = Vector3(0.0, -0.01, -0.06)
-		root.rotation = Vector3(-PI / 2 + 0.25, 0, 0)
+		root.rotation = Vector3(-0.45, 0, 0.15)   # impugnata dal collo, il vetro rotto sporge in su dal pugno
 		bottle_node.add_child(root)
 		_mi(root, body, glass, Vector3(0, 0.09, 0))
 		var lb := CylinderMesh.new()

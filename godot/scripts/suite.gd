@@ -640,16 +640,22 @@ func t_cecchino() -> void:
 	await _wait(2.0)
 	_check(Engine.get_frames_per_second() >= 20, "nel mirino il gioco resta fluido (%d FPS)" % Engine.get_frames_per_second())
 	await _shot("cecchino_mirino")
-	_look_at(z["body"].global_position + Vector3(0, 1.75 * float(z["scale"]), 0))
+	_look_at(z["body"].global_position + Vector3(0, 1.62 * float(z["scale"]), 0))
 	await _frames(2)
 	var b0: int = m.bullets
 	await _click(MOUSE_BUTTON_LEFT)
 	await _wait(0.1)
 	_check(m.bullets == b0 - 1, "un colpo consuma un proiettile")
-	_check(z["dead"], "a 40 m un colpo in testa abbatte il morto")
+	_check(z["dead"], "a 40 m un colpo in testa abbatte il morto (salute %d)" % int(z["hp"]))
 	await _wait(0.3)
 	var bolt: Node3D = m.vm.extras["bolt"]
-	_check(bolt.rotation.z > 0.5 and bolt.position.z > 0.07, "l'otturatore si alza e va indietro (rot %.2f, z %.3f)" % [bolt.rotation.z, bolt.position.z])
+	_check(bolt.rotation.z < -0.5 and bolt.position.z > 0.04, "la leva a sinistra si alza e va indietro (rot %.2f, z %.3f)" % [bolt.rotation.z, bolt.position.z])
+	var knob: Node3D = m.vm.extras["knob"]
+	var hand: Node3D = m.vm.left["g"]
+	_check(hand.global_position.distance_to(knob.global_position) < 0.15, "la mano sinistra è sulla leva (%.2f m)" % hand.global_position.distance_to(knob.global_position))
+	var kx: float = m.vm.cam.to_local(knob.global_position).x
+	var cx: float = m.vm.cam.to_local((m.vm.claw["g"] as Node3D).global_position).x
+	_check(kx < cx - 0.02, "la leva sta a sinistra della chela (leva %.2f, chela %.2f)" % [kx, cx])
 	await _click(MOUSE_BUTTON_LEFT)
 	await _wait(0.05)
 	_check(m.bullets == b0 - 1, "mentre si riarma non spara")
@@ -657,10 +663,12 @@ func t_cecchino() -> void:
 	await _wait(0.4)
 	_check(m.scope_a < 0.1 and absf(m.cam.fov - 72.0) < 1.0 and m.vm.visible, "lasciato il destro si esce dal mirino")
 	await _wait(0.6)
-	_check(bolt.rotation.z < 0.05 and absf(bolt.position.z - 0.06) < 0.005, "l'otturatore torna in posizione")
+	_check(absf(bolt.rotation.z) < 0.05 and absf(bolt.position.z) < 0.005, "l'otturatore torna in posizione")
 	# un colpo dal fianco, per la foto dell'otturatore aperto
 	await _click(MOUSE_BUTTON_LEFT)
-	await _wait(0.4)
+	await _wait(0.24)
+	await _shot("cecchino_leva_su")
+	await _wait(0.14)
 	await _shot("cecchino_otturatore")
 	await _wait(1.0)
 	await _press(KEY_1)

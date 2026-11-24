@@ -477,7 +477,17 @@ func animate(dt: float, s: Dictionary) -> void:
 		var stab := 0.05 * sin(clampf((syr - 0.5) / 0.15, 0.0, 1.0) * PI * 0.5)
 		lg.position = lg.position.lerp(Vector3(0.06 - stab, -0.17, -0.4), reach)
 		lg.rotation = lg.rotation.lerp(Vector3(0.1, -0.9, 0.2), reach)
-	_set_curl(left, 0.7 if syr >= 0.0 and syr < 1.7 else 0.55 if cards_on else (0.85 if bt < 0.55 else maxf(fist, sprint * 0.6)))
+	# cecchino: dopo il colpo la sinistra va sulla leva, la alza, tira indietro, spinge e abbassa
+	var rack_t: float = s.get("bolt_t", 9.0)
+	var racking: bool = mode == 4 and s["has_claw"] and rack_t < 0.95 and extras.has("knob") and syr < 0.0
+	if racking:
+		var reach := clampf(rack_t / 0.15, 0.0, 1.0) * clampf((0.95 - rack_t) / 0.15, 0.0, 1.0)
+		reach = reach * reach * (3.0 - 2.0 * reach)
+		var knob_l: Vector3 = (lg.get_parent() as Node3D).to_local((extras["knob"] as Node3D).global_position)
+		# la mano arriva da sotto, avambraccio basso: non copre la vista
+		lg.position = lg.position.lerp(knob_l + Vector3(-0.03, -0.085, -0.03), reach)
+		lg.rotation = lg.rotation.lerp(Vector3(0.85, -0.35, 0.45), reach)
+	_set_curl(left, 0.9 if racking and rack_t > 0.12 and rack_t < 0.82 else 0.7 if syr >= 0.0 and syr < 1.7 else 0.55 if cards_on else (0.85 if bt < 0.55 else maxf(fist, sprint * 0.6)))
 	if cards_on:
 		_juggle(float(s["anim"]), float(s.get("cast_t", 9.0)))
 	var rg: Node3D = right["g"]
@@ -506,8 +516,8 @@ func animate(dt: float, s: Dictionary) -> void:
 	bolt_anim(bolt_t)
 	if bolt_t < 0.85:
 		var cant := sin(clampf((bolt_t - 0.1) / 0.75, 0.0, 1.0) * PI)
-		tr += Vector3(-0.1, -0.25, 0.35) * cant
-		tp += Vector3(-0.04, 0.03, 0.02) * cant
+		tr += Vector3(-0.05, 0.12, -0.2) * cant   # la chela si gira verso sinistra e porge la leva alla mano
+		tp += Vector3(-0.07, 0.04, 0.03) * cant
 	var aim: float = s.get("scope", 0.0)
 	if aim > 0.0:
 		tp = tp.lerp(Vector3(0.0, -0.3, -0.35), aim)
@@ -689,7 +699,7 @@ func _build_sniper(mesh: Mesh, metal: Material) -> void:
 	# otturatore: perno dietro al castello, ruota per alzare la leva e scorre indietro
 	var steel := Gen.mat(Color(0.55, 0.55, 0.58), 0.25, 0.95)
 	var bolt := Node3D.new()
-	bolt.position = Vector3(0.0, 0.125, 0.06)
+	bolt.position = Vector3(0.0, 0.125, 0.0)
 	sn.add_child(bolt)
 	var body := CylinderMesh.new()
 	body.top_radius = 0.011
@@ -700,12 +710,20 @@ func _build_sniper(mesh: Mesh, metal: Material) -> void:
 	var arm := CylinderMesh.new()
 	arm.top_radius = 0.004
 	arm.bottom_radius = 0.005
-	arm.height = 0.05
-	_mi(bolt, arm, steel, Vector3(0.026, -0.008, 0.02), Vector3.ONE, Vector3(0, 0, PI / 2 + 0.35))
+	arm.height = 0.18
+	# leva a SINISTRA della chela, vista da Aniele: la chela è girata di ~50°, quindi nel sistema del fucile
+	# "sinistra sullo schermo" è in diagonale tra -x e avanti (misurato in t_cecchino). La mano sinistra la afferra.
+	var dir := Vector3(-0.66, 0.12, -0.74).normalized()
+	var lever := MeshInstance3D.new()
+	lever.mesh = arm
+	lever.material_override = steel
+	lever.basis = Basis(Quaternion(Vector3.UP, dir))
+	lever.position = dir * 0.09
+	bolt.add_child(lever)
 	var knob := SphereMesh.new()
-	knob.radius = 0.011
-	knob.height = 0.022
-	_mi(bolt, knob, Gen.mat(Color(0.08, 0.06, 0.05), 0.5, 0.3), Vector3(0.05, -0.017, 0.02))
+	knob.radius = 0.02
+	knob.height = 0.04
+	extras["knob"] = _mi(bolt, knob, Gen.mat(Color(0.08, 0.06, 0.05), 0.5, 0.3), dir * 0.18)
 	sn.visible = false
 	extras["sniper"] = sn
 	extras["bolt"] = bolt
@@ -731,8 +749,8 @@ func bolt_anim(t: float) -> void:
 	elif t < 0.8:
 		lift = 1.0 - (t - 0.66) / 0.14
 	var e := func(x: float) -> float: return x * x * (3.0 - 2.0 * x)
-	b.rotation.z = e.call(clampf(lift, 0, 1)) * 1.25
-	b.position.z = 0.06 + e.call(clampf(back, 0, 1)) * 0.075
+	b.rotation.z = -e.call(clampf(lift, 0, 1)) * 0.95   # leva a sinistra: si alza ruotando verso l'alto
+	b.position.z = 0.0 + e.call(clampf(back, 0, 1)) * 0.075
 
 
 # ------------------------------------------------------------------ magia delle carte: ventaglio nella sinistra

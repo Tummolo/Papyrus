@@ -38,7 +38,7 @@ Cosa c'è, dove sta e cosa resta da fare. Per la storia completa vedi [`storia.m
 ```bash
 MODO=finestra godot/tools/prova_tutto.sh
 ```
-Sono 28 prove; i risultati vanno in `prove_risultati/` e non sono inviati su GitHub. Per lanciarne solo alcune: `godot/tools/prova_tutto.sh cecchino urlo`.
+Sono 29 prove; i risultati vanno in `prove_risultati/` e non sono inviati su GitHub. Per lanciarne solo alcune: `godot/tools/prova_tutto.sh cecchino urlo`.
 
 Attenzione: la prova `cecchino` misura gli FPS nel mirino e fallisce se il Mac è carico (per esempio con un simulatore iPhone acceso).
 
@@ -47,5 +47,5 @@ Attenzione: la prova `cecchino` misura gli FPS nel mirino e fallisce se il Mac �
 - Bella Farnia: lotti con siepi, diario, diadema.
 - Inventario e più slot di salvataggio.
 - Effetti visivi extra: sagoma luminosa dell'onda dell'urlo, aspetto dei boss indeboliti.
-- Bella Farnia: gli indizi del primo sigillo (disegno del cilindro, radio). Diadema della badessa e scena dopo i titoli (EGG-01).
+- Indizi dei sigilli 2 e 3 (Colle Piuccio per Mattew, Sabaudia per Lino), come quelli di Bella Farnia. Diadema della badessa e scena dopo i titoli (EGG-01).
 - Più luoghi per zona (3–4), con piccoli eventi.

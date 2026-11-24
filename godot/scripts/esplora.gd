@@ -6,6 +6,20 @@ extends Node
 ##   Ogni fuoco richiama le bestie di Circe; al terzo sorge l'alba e il sentiero per Sabaudia si apre.
 
 const Gen = preload("res://scripts/gen.gd")
+const Creatures = preload("res://scripts/creatures.gd")
+
+## Bella Farnia, gli indizi del primo sigillo (storia.md LVL-01): si trovano passandoci accanto, l'appunto si legge con E.
+## [id, nome, frazione del percorso, lato (m), didascalia al ritrovamento, titolo, testo]
+const INDIZI := [
+	["rimessa", "la rimessa agricola", 0.26, 13.0,
+		"Sul muro della rimessa, a carboncino: il cilindro. Lo stesso. Disegnato molto prima della mareggiata.",
+		"Disegno sul muro della rimessa",
+		"Il cilindro, disegnato a carboncino con una precisione impossibile: le incrostazioni, il tappo, i segni.\n\nSotto, con la stessa mano: «Il primo sigillo è dove il fango si muove. Lo custodisce chi ha le corna.»\n\nLa data è del 1932, l'anno in cui cominciò la bonifica."],
+	["radio", "la radio del casale", 0.5, -13.0,
+		"Fra le scariche, una voce che non è di nessuna stazione pronuncia un nome in una lingua che non conosci. Poi il tuo.",
+		"La radio del casale",
+		"Una radio a valvole, accesa, senza corrente.\n\nFra le scariche una voce scandisce un nome in una lingua morta: «Uekenbahr». Poi, in dialetto, quasi gentile: «Aniele. Il guardiano del primo sigillo ha le corna e la pelle dura. Quando cade, i primi tornano a casa.»"],
+]
 
 ## zona -> [[id, nome, struttura, frazione del percorso, lato (m), titolo dell'appunto, testo, scorta], ...]
 const LUOGHI := {
@@ -59,6 +73,9 @@ var dawn := false        # Bosco del Circeo completato
 var fires := []          # {name, pos, it, lit, light}
 var hut_pos := Vector3.INF
 var block_t := 0.0
+var clues := []          # indizi del primo sigillo trovati (salvati)
+var freed := false       # primi antenati liberati alla morte di Maze (salvato)
+var clue_spots := []     # {id, nome, pos, didascalia}
 
 
 func _ready() -> void:
@@ -72,6 +89,7 @@ func clear() -> void:
 	nodes = []
 	spots = []
 	fires = []
+	clue_spots = []
 	hut_pos = Vector3.INF
 
 
@@ -87,12 +105,16 @@ func setup(zone: String) -> void:
 		spots.append({"id": String(l[0]), "name": String(l[1]), "pos": pos})
 	if zone == "circeo":
 		_setup_wood()
+	if zone == "bella_farnia":
+		_setup_clues()
 
 
 ## Un punto fuori dal percorso: a una frazione della strada dall'arrivo all'uscita, spostato di lato, lontano dalle case.
 func _spot(frac: float, side: float) -> Vector3:
 	var w = m.world
 	var a: Vector3 = w.start_pos
+	if m.zone == "bella_farnia" and w.lake_c.x < 9999.0:
+		a = Vector3(w.lake_c.x, 0, w.lake_c.y)   # dopo il lago si parte da lì (come _path_points in main.gd)
 	var b: Vector3 = w.exit_pos if w.has_exit else w.landmark_pos
 	var d := Vector2(b.x - a.x, b.z - a.z)
 	var L := maxf(d.length(), 1.0)
@@ -241,6 +263,86 @@ func _make_note(pos: Vector3, id: String, title: String, text: String, on_read: 
 	return it
 
 
+# ------------------------------------------------------------------ Bella Farnia: gli indizi del primo sigillo
+func _setup_clues() -> void:
+	for c in INDIZI:
+		var pos := _spot(float(c[2]), float(c[3]))
+		var n := _root(pos)
+		var wood := Color(0.42, 0.34, 0.24)
+		if c[0] == "rimessa":   # rimessa aperta sul davanti, attrezzi, il disegno sul muro di fondo
+			_box(n, Vector3(5.0, 3.0, 0.2), wood, Vector3(0, 1.5, -2.0))
+			_box(n, Vector3(0.2, 3.0, 4.0), wood, Vector3(-2.5, 1.5, 0))
+			_box(n, Vector3(0.2, 3.0, 4.0), wood, Vector3(2.5, 1.5, 0))
+			_box(n, Vector3(5.6, 0.15, 4.6), Color(0.4, 0.2, 0.15), Vector3(0, 3.1, 0), Vector3(0.1, 0, 0), false)
+			m._mesh(n, _quad(Vector2(1.4, 1.0)), Gen.glow(Color(0.85, 0.8, 0.65), 0.35), Vector3(0, 1.7, -1.88))
+			_cyl(n, 0.09, 0.9, Color(0.1, 0.1, 0.1), Vector3(0, 1.7, -1.86), Vector3(0, 0, PI / 2))   # il cilindro, a carboncino
+			_box(n, Vector3(1.6, 0.9, 0.9), Color(0.5, 0.15, 0.1), Vector3(-1.4, 0.45, -1.2))      # vecchia seminatrice
+		else:   # tavolo all'aperto davanti al casale, la radio che brilla
+			_box(n, Vector3(1.4, 0.8, 0.8), wood, Vector3(0, 0.4, 0))
+			_box(n, Vector3(0.5, 0.32, 0.25), Color(0.35, 0.22, 0.12), Vector3(0, 0.96, 0), Vector3.ZERO, false)
+			m._mesh(n, _quad(Vector2(0.3, 0.12)), Gen.glow(Color(1.0, 0.75, 0.3), 1.5), Vector3(0, 1.0, 0.13))
+			var l := OmniLight3D.new()
+			l.light_color = Color(1.0, 0.7, 0.3)
+			l.light_energy = 0.8
+			l.omni_range = 4.0
+			l.position = Vector3(0, 1.3, 0.4)
+			n.add_child(l)
+		_make_note(pos + (Vector3(0.8, 0, -0.6) if c[0] == "rimessa" else Vector3(1.2, 0, 0.6)), "indizio_" + String(c[0]), String(c[5]), String(c[6]))
+		clue_spots.append({"id": String(c[0]), "name": String(c[1]), "pos": pos, "cap": String(c[4])})
+
+
+func _find_clue(c: Dictionary) -> void:
+	clues.append(c["id"])
+	m.sfx.play("saved", -4.0, 0.8)
+	if c["id"] == "radio":
+		m.sfx.set_radio(0.9)
+		get_tree().create_timer(2.5).timeout.connect(func(): m.sfx.set_radio(0.0))
+	m.ui.caption(c["cap"])
+	get_tree().create_timer(7.0).timeout.connect(func(): if m.ui.cap_l.text == c["cap"]: m.ui.caption(""))
+	m.ui.toast("Indizio del primo sigillo (%d/%d): %s · E per leggere" % [clues.size(), INDIZI.size(), c["name"]])
+
+
+## Obiettivo di Bella Farnia al posto di «Strada per…»: prima gli indizi, poi il guardiano. [] = nessuno.
+func clue_objective() -> Array:
+	if m.zone != "bella_farnia" or clue_spots.is_empty() or freed:
+		return []
+	var pp: Vector3 = m.player.global_position
+	var best := {}
+	for c in clue_spots:
+		if not (c["id"] in clues) and (best.is_empty() or pp.distance_to(c["pos"]) < pp.distance_to(best["pos"])):
+			best = c
+	if not best.is_empty():
+		return ["Indizi del primo sigillo (%d/%d): %s" % [clues.size(), INDIZI.size(), best["name"]], best["pos"]]
+	for z in m.zombies:
+		if z["kind"] == "bufalaro" and not z["dead"]:
+			return ["Il guardiano del primo sigillo ha le corna: trova Maze", (z["body"] as Node3D).global_position]
+	return []
+
+
+## Maze cade: il primo sigillo brucia e i primi antenati, contadini della bonifica, salgono dal fango e svaniscono.
+func _free_ancestors(at: Vector3) -> void:
+	freed = true
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.7, 0.9, 1.0, 0.6)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.emission_enabled = true
+	mat.emission = Color(0.4, 0.7, 0.9)
+	mat.emission_energy_multiplier = 0.8
+	for k in 5:
+		var g := _root(at + Vector3(cos(k * 1.26) * 3.5, -1.6, sin(k * 1.26) * 3.5))
+		var rig: Dictionary = Creatures.build_zombie("contadino", 700 + k)
+		g.add_child(rig["root"])
+		for mi in (rig["root"] as Node3D).find_children("*", "MeshInstance3D", true, false):
+			(mi as MeshInstance3D).material_override = mat
+			(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var tw := create_tween()
+		tw.tween_property(g, "global_position:y", 5.0, 7.0).set_delay(k * 0.3)
+	var fade := create_tween()
+	fade.tween_property(mat, "albedo_color:a", 0.0, 3.0).set_delay(5.0)
+	m.ui.caption("Il primo sigillo brucia. Dal fango salgono le ombre dei contadini della bonifica, e svaniscono: i primi antenati sono liberi.")
+	get_tree().create_timer(8.0).timeout.connect(func(): m.ui.caption(""))
+
+
 # ------------------------------------------------------------------ Bosco del Circeo: la notte di Circe
 func _setup_wood() -> void:
 	# capanno del guardiaparco vicino al sentiero: il fucile dentro (main.gd lo piazza con hut_spot) e il diario
@@ -383,6 +485,14 @@ func update(dt: float) -> bool:
 					got += 1
 			m.sfx.play("pick", -6.0, 0.7)
 			m.ui.toast("Luogo scoperto: %s (%d/%d in questa zona)" % [s["name"], got, tot])
+	if m.zone == "bella_farnia":
+		for c in clue_spots:
+			if not (c["id"] in clues) and pp.distance_to(c["pos"]) < 7.0:
+				_find_clue(c)
+		if not freed:
+			for z in m.zombies:
+				if z["kind"] == "bufalaro" and z["dead"]:
+					_free_ancestors((z["body"] as Node3D).global_position)
 	if m.zone != "circeo" or dawn or fires.is_empty():
 		return false
 	block_t -= dt
@@ -402,7 +512,7 @@ func update(dt: float) -> bool:
 
 
 func to_save() -> Dictionary:
-	return {"found": found, "diary": diary, "lit": lit, "dawn": dawn}
+	return {"found": found, "diary": diary, "lit": lit, "dawn": dawn, "clues": clues, "freed": freed}
 
 
 func from_save(d: Dictionary) -> void:
@@ -410,3 +520,5 @@ func from_save(d: Dictionary) -> void:
 	diary = bool(d.get("diary", false))
 	lit = d.get("lit", []).duplicate()
 	dawn = bool(d.get("dawn", false))
+	clues = d.get("clues", []).duplicate()
+	freed = bool(d.get("freed", false))

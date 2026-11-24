@@ -192,6 +192,13 @@ Una figura che non si vede quasi mai, legata al collezionabile segreto e alla sc
   - Aniele lo uccide e "si innesta" la chela, ma è un ricordo imposto da Uekenbahr per dargli una causa materiale. Ne riemerge con la stessa chela, più forte.
   - Il gambero è un'apparizione unica.
 - **Missione:** raccogliere gli indizi del primo sigillo (un disegno del cilindro nella rimessa, la radio che pronuncia un nome in una lingua sconosciuta), abbattere **Maze**, liberare il primo gruppo di antenati, raggiungere il cartello «Colle Piuccio».
+- **Nel gioco [FATTO 24/11]:** dopo il lago l'obiettivo è «Indizi del primo sigillo (0/2)». Gli indizi si trovano passandoci accanto (didascalia e avviso) e si leggono per intero con E.
+  - **La rimessa agricola**, aperta sul davanti: sul muro di fondo il cilindro disegnato a carboncino, con la data 1932 (l'inizio della bonifica) e la frase «Il primo sigillo è dove il fango si muove. Lo custodisce chi ha le corna.»
+  - **La radio del casale**, a valvole, accesa senza corrente: la voce dice «Uekenbahr», poi «Aniele», poi «Il guardiano del primo sigillo ha le corna e la pelle dura. Quando cade, i primi tornano a casa.»
+  - **Poi:** «Il guardiano del primo sigillo ha le corna: trova Maze».
+  - **Quando Maze cade:** cinque ombre di contadini della bonifica salgono dal fango e svaniscono, con la didascalia «i primi antenati sono liberi». Solo dopo compare «Strada per Conad Superstore».
+  - Gli indizi non sono obbligatori: l'uscita resta aperta come prima, quindi chi corre non resta bloccato.
+  - **Nel codice:** `scripts/esplora.gd` (costante `INDIZI`). Prova: `t_indizi`.
 - **Interni:**
   - un casale (cucina, dispensa, camera);
   - una rimessa agricola (primo banco di lavoro);
@@ -317,9 +324,9 @@ Ricostruita dal codice (`world.gd`, `ZONES[...]["next"]`; `main.gd`), non solo d
 - **Epilogo:** mancava del tutto (dopo Lino c'era solo «Fine»). Ora chiude il cerchio sulla spiaggia del prologo, con la mano umana.
 
 **Domande aperte per lo sceneggiatore:**
-- **Chela persa?** Per decisione dell'autore (23/11) Aniele non perde mai la chela: al lago torna mano per un istante, poi la chela si rafforza. Se si vuole un momento in cui la perde davvero, il punto naturale è il lago (NAR-03) o la Torre prima di Lino.
+- **Chela persa? Deciso il 24/11: no.** Aniele non perde mai la chela durante il sogno. La mano umana torna solo al vero risveglio (NAR-05), ed è per questo che l'epilogo funziona: la chela è il sogno, la mano è la liberazione. Al lago (NAR-03) la mano compare per un istante come presagio, non come perdita.
 - **Diadema della badessa (EGG-01):** non è nel gioco; senza, la scena dopo i titoli non c'è.
-- **Missione di Bella Farnia:** il design chiede gli indizi del primo sigillo (il disegno del cilindro nella rimessa, la radio che pronuncia un nome); nel gioco oggi c'è solo «raggiungi il lago, abbatti Maze».
+- **Missione di Bella Farnia:** ~~mancavano gli indizi del primo sigillo~~ fatti il 24/11 (rimessa, radio, antenati liberati). Restano da fare i sigilli 2 e 3 con la stessa forma: indizi a Colle Piuccio per Mattew, e a Sabaudia per Lino (il pontile ne contiene già uno).
 
 ## 5. I tre boss [CANONE: nomi e titoli; NUOVO DESIGN: dettagli]
 

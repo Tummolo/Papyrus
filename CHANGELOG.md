@@ -3,6 +3,12 @@
 Le voci più recenti sono in alto. Il dettaglio tecnico e il registro delle prove sono in `storia.md` (Parte III).
 
 ## 24/11/2026
+- **Bella Farnia, gli indizi del primo sigillo:**
+  - la rimessa con il cilindro disegnato a carboncino nel 1932;
+  - la radio del casale che pronuncia «Uekenbahr» e il nome di Aniele;
+  - poi «trova Maze, il guardiano con le corna»; quando cade, le ombre dei primi antenati salgono dal fango e svaniscono.
+  - Nuova prova `indizi`.
+- **Decisione di sceneggiatura:** Aniele non perde mai la chela nel sogno; la mano torna solo nell'epilogo.
 - **Bosco del Circeo, «La notte di Circe»:**
   - si arriva di notte; il fucile del cecchino è nel capanno del guardiaparco, con il suo diario;
   - tre fuochi dei custodi da riaccendere tra i menhir; ogni fuoco richiama le bestie mannare;

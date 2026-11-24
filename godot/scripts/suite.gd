@@ -1166,6 +1166,41 @@ func t_luoghi() -> void:
 	_check(d["esplora"]["found"].size() >= 4, "i luoghi scoperti restano nel salvataggio (%d)" % d["esplora"]["found"].size())
 
 
+## Bella Farnia: indizi del primo sigillo (rimessa, radio), poi Maze il guardiano, poi i primi antenati liberati.
+func t_indizi() -> void:
+	m.start_zone("bella_farnia", false)
+	await _wait(2.0)
+	_god()
+	var e: Node = m.esplora
+	_check(e.clue_spots.size() == 2, "ci sono due indizi del primo sigillo")
+	await _wait(0.5)
+	_check(String(m.ui.obj_l.text).contains("Indizi"), "obiettivo: gli indizi (%s)" % m.ui.obj_l.text)
+	for i in e.clue_spots.size():
+		var c: Dictionary = e.clue_spots[i]
+		_god()
+		_teleport(c["pos"] + Vector3(0, 0, 4.0))
+		_look_at(c["pos"] + Vector3(0, 1.4, -1.5))
+		await _wait(0.8)
+		_check(c["id"] in e.clues, "trovato l'indizio: %s" % c["name"])
+		await _shot("indizio_" + String(c["id"]))
+	await _wait(0.3)
+	_check(String(m.ui.obj_l.text).contains("Maze"), "poi l'obiettivo è il guardiano, Maze (%s)" % m.ui.obj_l.text)
+	var b := _boss()
+	if _check(not b.is_empty(), "Maze c'è"):
+		_teleport((b["body"] as Node3D).global_position + Vector3(0, 0, 9.0))
+		_look_at((b["body"] as Node3D).global_position + Vector3(0, 1.5, 0))
+		m._damage(b, 99999.0, true)
+		await _wait(2.5)
+		_check(e.freed, "caduto Maze, i primi antenati sono liberi")
+		_check(String(m.ui.cap_l.text).contains("antenati"), "la didascalia lo racconta")
+		await _shot("antenati")
+		await _wait(1.0)
+		_check(String(m.ui.obj_l.text).contains("Strada per"), "poi la strada per il Conad (%s)" % m.ui.obj_l.text)
+	m.save_game(true)
+	var d: Dictionary = m._read_save()
+	_check(d["esplora"]["clues"].size() == 2 and bool(d["esplora"]["freed"]), "il salvataggio ricorda indizi e antenati")
+
+
 func t_comandi() -> void:
 	m.start_zone("colle_piuccio", false)
 	await _wait(1.5)

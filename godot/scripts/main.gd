@@ -2043,7 +2043,11 @@ func _update_play(dt: float) -> void:
 			else:
 				_objective("Abbatti " + String(Creatures.TYPES[boss["kind"]]["short"]), boss["body"].global_position)
 		else:
-			_objective("Strada per " + world.exit_label, world.exit_pos)
+			var clue: Array = esplora.clue_objective()   # Bella Farnia: prima gli indizi del primo sigillo
+			if clue.is_empty():
+				_objective("Strada per " + world.exit_label, world.exit_pos)
+			else:
+				_objective(String(clue[0]), clue[1])
 		if Vector2(pp.x, pp.z).distance_to(exit2) < 5.0:
 			if boss.is_empty():
 				next_zone()

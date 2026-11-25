@@ -1392,6 +1392,17 @@ func t_galleria() -> void:
 	_check(true, "galleria di %d creature" % kinds.size())
 
 
+## Esporta in WAV i suoni generati dal gioco, per ascoltarli fuori (cartella delle prove).
+func t_suoni() -> void:
+	var n := 0
+	for k in ["shotgun", "pump", "flame_start", "flame", "sniper", "bolt", "casing", "urlo", "bolla"]:
+		var st = m.sfx.streams.get(k)
+		if st is AudioStreamWAV and shot_dir != "":
+			(st as AudioStreamWAV).save_to_wav("%s/suono_%s.wav" % [shot_dir, k])
+			n += 1
+	_check(n >= 8, "suoni esportati (%d)" % n)
+
+
 func t_comandi() -> void:
 	m.start_zone("colle_piuccio", false)
 	await _wait(1.5)

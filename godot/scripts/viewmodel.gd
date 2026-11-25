@@ -547,6 +547,15 @@ func animate(dt: float, s: Dictionary) -> void:
 	var sc_gather := scream_gather(float(s.get("scream_t", 9.0)))
 	tp += Vector3(-0.03, -0.03, 0.08) * sc_gather + Vector3(0.0, 0.06, -0.13) * sc_push   # la chela spinge con la sinistra
 	tr += Vector3(0.1, 0.0, 0.0) * sc_gather + Vector3(-0.3, 0.0, 0.0) * sc_push
+	# doppietta: durante la ricarica la chela si abbassa e le canne si aprono (come una doppietta che si spezza)
+	var rl: float = s.get("reload_t", 0.0)
+	if rl > 0.0 and extras.has("gun"):
+		var k := sin(clampf((1.6 - rl) / 1.6, 0.0, 1.0) * PI)
+		tr += Vector3(0.5, -0.3, 0.2) * k
+		tp += Vector3(-0.05, -0.06, 0.04) * k
+		(extras["gun"] as Node3D).rotation.x = -0.45 * k
+	elif extras.has("gun"):
+		(extras["gun"] as Node3D).rotation.x = 0.0
 	var aim: float = s.get("scope", 0.0)
 	if aim > 0.0:
 		tp = tp.lerp(Vector3(0.0, -0.3, -0.35), aim)
@@ -597,6 +606,9 @@ func animate(dt: float, s: Dictionary) -> void:
 	var pg: float = s["pick_glow"]
 	var fl := 1.0 - fire_t / 0.12 if fire_t < 0.12 and mode == 1 else 0.0
 	_muzzle(fire_t)
+	if extras.has("glint"):
+		var gk := clampf(absf(float(s["mouse_vx"])) * 0.02 + 0.25 + 0.2 * sin(anim * 1.7), 0.0, 1.6)
+		(extras["glint"] as Node3D).scale = Vector3(0.012, 0.012, 0.004) * gk
 	(claw["core"] as Node3D).scale = Vector3.ONE * (charged * (0.013 + pulse * 0.005) + fl * 0.05 + pg * 0.02)
 	(claw["halo"] as Node3D).scale = Vector3.ONE * (charged * (0.03 + pulse * 0.012) + fl * 0.12 + pg * 0.05)
 	(claw["halo_mat"] as StandardMaterial3D).albedo_color.a = 0.18 + fl * 0.5 + pg * 0.3
@@ -792,6 +804,9 @@ func _build_sniper(mesh: Mesh, metal: Material) -> void:
 	knob.radius = 0.016
 	knob.height = 0.032
 	extras["knob"] = _mi(bolt, knob, Gen.mat(Color(0.08, 0.06, 0.05), 0.5, 0.3), dir * 0.082)
+	# riflesso sulla lente dell'obiettivo: un lampo di luce che scorre quando giri la testa
+	var glint := Gen.glow(Color(0.85, 0.95, 1.0), 2.5)
+	extras["glint"] = _mi(sn, SphereMesh.new(), glint, Vector3(0.006, 0.188, -0.236), Vector3(0.012, 0.012, 0.004))
 	sn.visible = false
 	extras["sniper"] = sn
 	extras["bolt"] = bolt

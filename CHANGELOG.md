@@ -3,6 +3,15 @@
 Le voci più recenti sono in alto. Il dettaglio tecnico e il registro delle prove sono in `storia.md` (Parte III).
 
 ## 25/11/2026
+- **Trama: il lago è un falso ricordo.**
+  - Aniele ha la chela dal risveglio sulla spiaggia: il filmato non gliene dà più una seconda.
+  - Sott'acqua vede un ricordo che non ha mai vissuto: ha due mani, il gambero («Una mano per un papiro») gli porta via la destra, la chela del gambero si innesta sul moncherino.
+  - Poi il lago lo risputa sulla riva con la chela che aveva già, «ma adesso ha un'origine».
+- **Bestie di Circe rifatte in Blender:** lupo mannaro con muso, zanne e pelo; daino con cranio, palchi e zoccoli; sasquatch con testa da primate e pelliccia folta.
+- **Zombie:** capelli veri, costole in uno squarcio, a qualcuno manca un avambraccio. Via le ferite che galleggiavano e gli occhi a faro.
+- **Andature proprie** per i boss e le bestie (Maze curvo e pesante, Mattew che ciondola, Lino che fa roteare la catena) e cadute diverse.
+- **Armi:** la doppietta si spezza in ricarica e sputa i bossoli; getto del lanciafiamme con nucleo caldo, fumo e luce; riflesso del cannocchiale; schegge della bottiglia.
+- **Ricordi riconoscibili:** Sora Ida, Rocco e il Prestigiatore. **Aniele** proietta l'ombra del corpo.
 - **I tre boss rifatti in Blender:**
   - Maze: colosso gobbo con maschera di cranio di bufalo, corna vere, criniera, artigli, palo ferrato;
   - Mattew: gonfio, pustole, colature di melma, vestaglia lurida, mosche;

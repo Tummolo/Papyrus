@@ -85,6 +85,7 @@ func _make_npc(id: String, pos: Vector3) -> void:
 	for n in (rig["root"] as Node3D).find_children("*", "MeshInstance3D", true, false):
 		(n as MeshInstance3D).material_override = ghost_mat
 		(n as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_ricordo_details(id, rig)
 	var body := StaticBody3D.new()
 	body.collision_layer = m.L_INTERACT
 	var cs := CollisionShape3D.new()
@@ -104,6 +105,57 @@ func _make_npc(id: String, pos: Vector3) -> void:
 	l.position.y = 1.6
 	node.add_child(l)
 	npcs.append({"id": id, "node": node, "rig": rig})
+
+
+## Ogni Ricordo si riconosce: Sora Ida col fazzoletto, il grembiule e la tiella; Rocco col cappellino e la Peroni;
+## il Prestigiatore col cilindro, il mantello e le carte che gli girano intorno. Tutto nello stesso vetro azzurro.
+func _ricordo_details(id: String, rig: Dictionary) -> void:
+	var head: Node3D = rig["head"]
+	var chest: Node3D = rig["chest"]
+	var hand: Node3D = rig["forearms"][1]
+	var sp := SphereMesh.new()
+	var cy := CylinderMesh.new()
+	var bx := BoxMesh.new()
+	match id:
+		"tiella":
+			m._mesh(head, sp, ghost_mat, Vector3(0, 0.06, 0.01), Vector3(0.13, 0.1, 0.13))                 # fazzoletto
+			m._mesh(chest, bx, ghost_mat, Vector3(0, -0.15, -0.16), Vector3(0.32, 0.5, 0.02))              # grembiule
+			cy.top_radius = 0.16
+			cy.bottom_radius = 0.15
+			cy.height = 0.05
+			m._mesh(hand, cy, ghost_mat, Vector3(0, -0.32, -0.08))                                         # la tiella
+		"birre":
+			cy.top_radius = 0.11
+			cy.bottom_radius = 0.11
+			cy.height = 0.07
+			m._mesh(head, cy, ghost_mat, Vector3(0, 0.12, 0))                                              # cappellino
+			m._mesh(head, bx, ghost_mat, Vector3(0, 0.09, -0.12), Vector3(0.18, 0.015, 0.12))              # visiera
+			var bt := CylinderMesh.new()
+			bt.top_radius = 0.012
+			bt.bottom_radius = 0.032
+			bt.height = 0.24
+			m._mesh(hand, bt, ghost_mat, Vector3(0, -0.34, -0.04))                                         # la Peroni
+		"carrello":
+			cy.top_radius = 0.1
+			cy.bottom_radius = 0.1
+			cy.height = 0.22
+			m._mesh(head, cy, ghost_mat, Vector3(0, 0.2, 0))                                               # cilindro
+			var brim := CylinderMesh.new()
+			brim.top_radius = 0.17
+			brim.bottom_radius = 0.17
+			brim.height = 0.015
+			m._mesh(head, brim, ghost_mat, Vector3(0, 0.1, 0))
+			m._mesh(chest, bx, ghost_mat, Vector3(0, -0.45, 0.14), Vector3(0.5, 1.2, 0.03), Vector3(0.12, 0, 0))   # mantello
+			var cards := Node3D.new()
+			chest.add_child(cards)
+			var q := QuadMesh.new()
+			q.size = Vector2(0.07, 0.1)
+			for k in 7:
+				var a := TAU * k / 7.0
+				var c: MeshInstance3D = m._mesh(cards, q, ghost_mat, Vector3(cos(a) * 0.45, 0.1 + sin(a * 2.0) * 0.06, sin(a) * 0.45), Vector3.ONE, Vector3(0, -a, 0))
+				c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var tw := cards.create_tween().set_loops()
+			tw.tween_property(cards, "rotation:y", TAU, 6.0).from(0.0)
 
 
 func _make_item(id: String, pos: Vector3) -> void:

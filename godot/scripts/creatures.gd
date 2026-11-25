@@ -18,7 +18,7 @@ const TYPES := {
 	# Le chiavi interne restano quelle del prototipo per non rompere i salvataggi.
 	"bufalaro": {"hp": 650.0, "speed": 2.2, "dmg": 28.0, "reach": 2.6, "scale": 1.9, "name": "Maze, il Soverchiatore", "short": "Maze"},
 	"signora": {"hp": 520.0, "speed": 2.0, "dmg": 24.0, "reach": 2.2, "scale": 1.6, "name": "Mattew, l'Immondo", "short": "Mattew"},
-	"campanaro": {"hp": 800.0, "speed": 1.6, "dmg": 34.0, "reach": 3.0, "scale": 2.3, "name": "Lino, il Divoratore di Mondi", "short": "Lino"},
+	"campanaro": {"hp": 800.0, "speed": 1.6, "dmg": 30.0, "reach": 3.0, "scale": 2.3, "name": "Lino, il Divoratore di Mondi", "short": "Lino"},
 }
 
 
@@ -175,6 +175,15 @@ static func build_zombie(kind: String, seed_: int) -> Dictionary:
 		legs.append(th)
 		shins.append(kn)
 	_use_mpfb_body(kind, root, hips, spine, chest, neck, head, arms, forearms, legs, shins)
+	if kind in ["contadino", "corridore", "annegato", "gonfio"] and rng.randf() < 0.18:
+		# a qualcuno manca un avambraccio: moncherino sanguinante con l'osso che sporge
+		var lost: Node3D = forearms[rng.randi() % 2]
+		for ch in lost.get_children():
+			if ch is MeshInstance3D:
+				(ch as MeshInstance3D).visible = false
+		var smm := SphereMesh.new()
+		_part(lost, smm, Gen.mat(Color(0.35, 0.02, 0.02), 0.3), Vector3(0, -0.02, 0), Vector3.ONE * 0.045)
+		_part(lost, _capsule(0.012, 0.12), Gen.mat(Color(0.85, 0.8, 0.7), 0.5), Vector3(0, -0.06, 0))
 	if kind == "annegato":
 		var algae := Gen.mat(Color(0.12, 0.22, 0.1), 0.3)
 		for k in 5:
@@ -550,6 +559,48 @@ static func animate_zombie(z: Dictionary, s: float, atk: float, hurt: float, dea
 		else:
 			arms[i].rotation = Vector3(reach + sway + atk * 0.35 - (0.9 if i == drag else 0.0) * 0.4, 0, (i * 2 - 1) * -0.1 * (1.0 - atk))
 			fore[i].rotation = Vector3(0.25 + atk * 0.2 + sin(t * 2.3 + i) * 0.08, 0, 0)
+	# andature proprie di boss e bestie (al posto della posa unica a braccia alzate)
+	match String(r.get("kind", "")):
+		"bufalaro":   # Maze: curvo, braccia larghe e basse, passi pesanti; attacco = braccio alzato e abbattuto
+			hips.position.y = 0.95 - absf(sin(ph)) * 0.08 * amp
+			spine.rotation.x = -0.38 + sin(t * 1.1) * 0.03 - atk * 0.25 + hurt * 0.5
+			head.rotation.x = 0.25 + sin(t * 0.8) * 0.06
+			for i in 2:
+				var smash := atk * (2.6 if i == 0 else 0.4)
+				arms[i].rotation = Vector3(0.25 + sin(ph + i * PI) * 0.35 * amp + smash - (atk * atk * 3.0 if i == 0 else 0.0), 0, (i * 2 - 1) * -0.42)
+				fore[i].rotation = Vector3(0.45 + atk * 0.6, 0, 0)
+		"signora":   # Mattew: ciondola da un lato all'altro, braccia molli, testa che ciondola
+			hips.rotation.z = sin(ph) * 0.22 * maxf(amp, 0.4)
+			spine.rotation = Vector3(-0.12 - atk * 0.4 + hurt * 0.5, 0, -sin(ph) * 0.18)
+			head.rotation.z = float(r["tilt"]) + sin(t * 0.8) * 0.25
+			for i in 2:
+				arms[i].rotation = Vector3(0.35 + sin(ph * 0.5 + i) * 0.25 + atk * 1.2, 0, (i * 2 - 1) * -0.25)
+				fore[i].rotation = Vector3(0.3 + sin(t * 1.5 + i) * 0.15, 0, 0)
+		"campanaro":   # Lino: dritto e lento; un braccio fa roteare la catena con la mazza
+			spine.rotation = Vector3(-0.05 + sin(t * 0.6) * 0.03 - atk * 0.3 + hurt * 0.4, 0, 0)
+			head.rotation = Vector3(sin(t * 0.5) * 0.08, sin(t * 0.4) * 0.2, 0)
+			var w := t * (3.0 + atk * 6.0)
+			arms[0].rotation = Vector3(0.9 + sin(w) * 0.7, 0, -0.5 + cos(w) * 0.45)
+			fore[0].rotation = Vector3(0.3, 0, 0)
+			arms[1].rotation = Vector3(0.1 + sin(ph) * 0.15 * amp, 0, 0.12)
+			fore[1].rotation = Vector3(0.2, 0, 0)
+		"lupo":   # lupo mannaro: chino, artigli avanti
+			spine.rotation.x = -0.6 - atk * 0.3 + hurt * 0.5
+			head.rotation.x = 0.5 + sin(t * 2.0) * 0.08
+			for i in 2:
+				arms[i].rotation = Vector3(0.9 + sin(ph + i * PI) * 0.5 * amp + atk * 0.8, 0, (i * 2 - 1) * -0.2)
+				fore[i].rotation = Vector3(0.5, 0, 0)
+		"sasquatch":   # braccia lunghe che oscillano quasi a terra
+			spine.rotation.x = -0.32 - atk * 0.35 + hurt * 0.4
+			head.rotation.x = 0.3
+			for i in 2:
+				arms[i].rotation = Vector3(0.2 + sin(ph + i * PI) * 0.45 * maxf(amp, 0.3) + atk * 1.6, 0, (i * 2 - 1) * -0.18)
+				fore[i].rotation = Vector3(0.15, 0, 0)
+		"daino":   # rigido, scatti della testa
+			spine.rotation.x = -0.08 - atk * 0.3
+			head.rotation = Vector3(0.1 + (0.35 if fmod(t * 0.7 + ph, 2.0) < 0.12 else 0.0), sin(t * 3.0) * 0.1, 0)
+			for i in 2:
+				arms[i].rotation = Vector3(0.3 + sin(ph + i * PI) * 0.3 * amp + atk * 1.0, 0, (i * 2 - 1) * -0.12)
 	if r.get("crawl", false):
 		# strisciante: corpo orizzontale, si tira avanti con le braccia
 		hips.position.y = 0.3
@@ -564,6 +615,7 @@ static func animate_zombie(z: Dictionary, s: float, atk: float, hurt: float, dea
 		var k := clampf(dead_t / 0.7, 0.0, 1.0)
 		k = k * k
 		root.rotation.x = k * (PI / 2.0) * float(r.get("fall_dir", 1.0))
+		root.rotation.z = k * float(r.get("tilt", 0.0)) * 0.6   # cadute un po' di lato, tutte diverse
 		root.position.y = 0.0
 		for i in 2:
 			arms[i].rotation = arms[i].rotation.lerp(Vector3(0.4, 0, (i * 2 - 1) * -0.9), k)
@@ -597,17 +649,9 @@ static func _details(kind: String, rng: RandomNumberGenerator, head: Node3D, che
 	var human := kind in ["contadino", "corridore", "annegato", "gonfio", "strisciante", "bufalaro", "signora"]
 	if human:   # pupille che brillano, verde malato (rosse per i boss)
 		var ec := Color(1.0, 0.1, 0.05) if kind in ["bufalaro", "signora"] else Color(0.75, 1.0, 0.35)
-		var em := Gen.glow(ec, 2.2)
+		var em := Gen.glow(ec, 0.9)   # brace negli occhi, non fari
 		for sx in [-1, 1]:
-			_part(head, sm, em, Vector3(sx * 0.04, 0.035, -0.103), Vector3.ONE * 0.014)
-	if kind in ["contadino", "corridore", "annegato", "gonfio", "strisciante"]:
-		var wound := Gen.mat(Color(0.28, 0.02, 0.02), 0.25)
-		var bone := Gen.mat(Color(0.82, 0.78, 0.66), 0.5)
-		for k in rng.randi_range(1, 3):   # ferite aperte sul petto e sulle spalle
-			_part(chest, sm, wound, Vector3(rng.randf_range(-0.14, 0.14), rng.randf_range(-0.1, 0.12), -0.13), Vector3(rng.randf_range(0.04, 0.08), rng.randf_range(0.03, 0.07), 0.02))
-		if rng.randf() < 0.4:   # costole scoperte
-			for k in 4:
-				_part(chest, _capsule(0.008, 0.16), bone, Vector3(0.06, 0.06 - k * 0.04, -0.135), Vector3.ONE, Vector3(0, 0, PI / 2 + 0.2))
+			_part(head, sm, em, Vector3(sx * 0.04, 0.035, -0.098), Vector3.ONE * 0.0075)
 	match kind:
 		"bufalaro":   # Maze: corna di bufalo a tre segmenti, anello al naso, finimenti di cuoio
 			var horn := Gen.mat(Color(0.82, 0.76, 0.62), 0.35)

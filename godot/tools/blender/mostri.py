@@ -24,9 +24,9 @@ TIPI = {
     "signora":    ({"gender": 1.0, "age": 0.8, "muscle": 0.15, "weight": 1.0, "height": 1.0}, 16000, (0.42, 0.47, 0.36), (0.28, 0.1, 0.08), (0.14, 0.12, 0.09)),
     "campanaro":  ({"gender": 1.0, "age": 0.9, "muscle": 0.3, "weight": 0.0, "height": 1.0}, 16000, (0.4, 0.42, 0.42), (0.07, 0.065, 0.06), (0.12, 0.1, 0.1)),
     # bestie del Bosco del Circeo: corpo coperto di pelo (pelle = maglia = pantaloni), la testa è un accessorio del gioco
-    "lupo":       ({"gender": 1.0, "age": 0.4, "muscle": 0.9, "weight": 0.35}, 4500, (0.2, 0.19, 0.18), (0.2, 0.19, 0.18), (0.16, 0.15, 0.14)),
-    "daino":      ({"gender": 1.0, "age": 0.5, "muscle": 0.3, "weight": 0.0, "height": 1.0}, 4500, (0.36, 0.25, 0.16), (0.36, 0.25, 0.16), (0.3, 0.2, 0.12)),
-    "sasquatch":  ({"gender": 1.0, "age": 0.5, "muscle": 1.0, "weight": 0.9, "height": 1.0}, 6500, (0.26, 0.18, 0.11), (0.26, 0.18, 0.11), (0.22, 0.15, 0.09)),
+    "lupo":       ({"gender": 1.0, "age": 0.4, "muscle": 0.9, "weight": 0.35}, 6500, (0.2, 0.19, 0.18), (0.2, 0.19, 0.18), (0.16, 0.15, 0.14)),
+    "daino":      ({"gender": 1.0, "age": 0.5, "muscle": 0.3, "weight": 0.0, "height": 1.0}, 5500, (0.36, 0.25, 0.16), (0.36, 0.25, 0.16), (0.3, 0.2, 0.12)),
+    "sasquatch":  ({"gender": 1.0, "age": 0.5, "muscle": 1.0, "weight": 0.9, "height": 1.0}, 7500, (0.26, 0.18, 0.11), (0.26, 0.18, 0.11), (0.22, 0.15, 0.09)),
 }
 
 # vestiti veri dai pacchetti CC0 di MakeHuman (in ~/Library/.../mpfb/data/clothes), con una tinta (moltiplicatore)
@@ -57,7 +57,26 @@ def add_clothes(body, tipo):
         for ob in new:
             texcol(ob, tint)
             out.append(ob)
+    # capelli veri dai pacchetti CC0 (a ciocche, sporchi), così gli zombie non sono tutti calvi
+    hair, htint = CAPELLI.get(tipo, (None, (1, 1, 1)))
+    if hair:
+        f = os.path.join(os.path.dirname(UDATA), "hair", hair, hair + ".mhclo")
+        if os.path.exists(f):
+            before = set(bpy.context.scene.objects)
+            HumanService.add_mhclo_asset(f, body, asset_type="Hair", subdiv_levels=0, material_type="MAKESKIN")
+            for ob in [o for o in bpy.context.scene.objects if o not in before and o.type == "MESH"]:
+                texcol(ob, htint)
+                out.append(ob)
+        else:
+            print("mancano i capelli", hair)
     return out
+
+
+CAPELLI = {
+    "contadino": ("short02", (0.55, 0.52, 0.48)),   # grigi, radi
+    "corridore": ("bob02", (0.35, 0.25, 0.18)),
+    "annegato": ("long01", (0.28, 0.3, 0.26)),      # lunghi e bagnati, con le alghe
+}
 
 
 def texcol(ob, tint):
@@ -349,6 +368,9 @@ def build(tipo):
     if tipo in boss.PARTS:
         boss.PARTS[tipo](body, joints, face, PARTE)
         me = body.data
+    if tipo in boss.ZPARTS:
+        boss.ZPARTS[tipo](body, joints, face, PARTE)
+        me = body.data
     # copia ad alta definizione con rughe e pori, per le texture
     hi = body.copy()
     hi.data = body.data.copy()
@@ -391,8 +413,8 @@ def build(tipo):
         part = max(votes, key=votes.get)
         pieces.setdefault(part, []).append(f.index)
     bm.free()
-    if tipo in ("lupo", "daino", "sasquatch"):
-        pieces.pop("head", None)   # la testa è la sua campana (accessorio del gioco)
+    if "head" in pieces and not pieces["head"]:
+        pieces.pop("head")   # la testa è la sua campana (accessorio del gioco)
     objs = []
     for part, faces in pieces.items():
         cp = body.copy()
@@ -425,7 +447,7 @@ def build(tipo):
                               export_vertex_color="ACTIVE", export_normals=True, export_materials="NONE", export_yup=True)
     data = {k: list(godot(v)) for k, v in joints.items()}
     if tipo in boss.PARTS:
-        data["boss_v2"] = [1, 1, 1]   # il gioco non aggiunge più gli accessori fatti a capsule
+        data["boss_v2"] = [1, 1, 1]   # modello completo: niente accessori a capsule nel gioco   # il gioco non aggiunge più gli accessori fatti a capsule
     with open(os.path.join(OUT, tipo + ".json"), "w") as fh:
         json.dump(data, fh, indent=1)
     print("MOSTRO", tipo, sum(len(o.data.polygons) for o in objs), "facce,", len(objs), "pezzi")

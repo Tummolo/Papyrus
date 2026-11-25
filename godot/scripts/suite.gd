@@ -272,19 +272,20 @@ func t_prologo() -> void:
 	_check(st["scare"] >= 3, "scattano gli spaventi del prologo (fase %d)" % st["scare"])
 	var st2 := {"lost": false}
 	await _wait(4.0)
+	_check(not m.has_claw and m.right_on, "nel ricordo del lago Aniele ha ancora due mani")
 	await _shot("filmato_discesa")
-	await _until(func(): return m.cut_said.size() >= 5, 30.0, func(): st2["lost"] = st2["lost"] or not m.has_claw)
+	await _until(func(): return m.cut_said.size() >= 5, 30.0, func(): pass)
 	_check(String(m.ui.cap_l.text).contains("GAMBERO"), "il gambero parla con Aniele (%s)" % m.ui.cap_l.text)
 	await _shot("filmato_gambero")
-	await _until(func(): return m.cut_stage >= 3, 25.0, func(): st2["lost"] = st2["lost"] or not m.has_claw)
+	await _until(func(): return m.cut_stage >= 3, 25.0, func(): pass)
 	await _wait(0.3)
 	await _shot("filmato_sparo")
-	await _until(func(): return m.cut_stage >= 6, 12.0, func(): st2["lost"] = st2["lost"] or not m.has_claw)
+	await _until(func(): return m.cut_stage >= 6, 12.0, func(): pass)
 	await _wait(0.4)
 	await _shot("filmato_testa")
-	await _until(func(): return m.cut_stage >= 8, 12.0, func(): st2["lost"] = st2["lost"] or not m.has_claw)
+	await _until(func(): return m.cut_stage >= 8, 12.0, func(): pass)
 	_check(m.cut_t > 40.0, "il filmato del lago dura (%d s fino alla chela)" % int(m.cut_t))
-	_check(not st2["lost"], "nel filmato Aniele non perde mai la chela")
+	_check(m.has_claw, "nel ricordo la chela del gambero si innesta sul moncherino")
 	await _shot("filmato_chela")
 	await _until(func(): return m.cut_stage >= 9, 12.0)
 	_check(m.ui.cap_l.text.contains("storia per la tua ferita"), "la voce: «Ti ho dato una storia per la tua ferita»")
@@ -1258,7 +1259,7 @@ func t_lago() -> void:
 	m.ui.area_t = 0.0
 	m.start_cut()
 	await _wait(0.2)
-	for ph in [[2.0, "caduta"], [5.0, "discesa"], [12.5, "occhi"], [16.0, "gambero"], [28.0, "dialogo"], [38.3, "sparo"], [43.0, "testa"], [46.5, "chela"]]:
+	for ph in [[2.0, "caduta"], [5.0, "discesa"], [12.5, "occhi"], [16.0, "gambero"], [28.0, "dialogo"], [38.3, "sparo"], [43.0, "testa"], [47.6, "chela"]]:
 		Engine.time_scale = 0.0
 		m.cut_t = m.CUT_UNDER + float(ph[0]) if ph[0] > 2.5 else float(ph[0])
 		Engine.time_scale = 1.0
@@ -1267,7 +1268,7 @@ func t_lago() -> void:
 		await _render_frames(3)
 		await _shot("lago_" + String(ph[1]))
 	Engine.time_scale = 1.0
-	_check(m.has_claw and m.cut_stage >= 7, "il filmato arriva all'assorbimento della chela (fase %d)" % m.cut_stage)
+	_check(m.has_claw and m.cut_stage >= 8, "nel ricordo la chela del gambero si innesta (fase %d)" % m.cut_stage)
 
 
 ## Diagnosi: bottiglia e urlo contro morti e bestie che attaccano davvero (in movimento, a distanza di morso).
@@ -1366,7 +1367,8 @@ func t_galleria() -> void:
 		body.global_position = base + fwd * dist
 		body.look_at(base, Vector3.UP)   # guarda verso la camera
 		_teleport(base)
-		_look_at(body.global_position + Vector3(0, 0.95 * sc, 0))
+		var crawl: bool = kind == "strisciante"
+		_look_at(body.global_position + Vector3(0, (0.3 if crawl else 0.95) * sc, 0))
 		m.ui.area_t = 0.0
 		m.ui.caption("")
 		m.ui.boss_box.visible = false
@@ -1376,7 +1378,7 @@ func t_galleria() -> void:
 		await _render_frames(3)
 		await _shot("%02d_%s_tre_quarti" % [i, kind])
 		# primo piano della testa
-		_look_at(body.global_position + Vector3(0, 1.55 * sc, 0))
+		_look_at(body.global_position + Vector3(0, (0.35 if crawl else 1.55) * sc, 0))
 		m.cam.fov = 28.0
 		body.rotate_y(-0.9)
 		await _render_frames(3)

@@ -49,7 +49,8 @@ Attenzione: la prova `cecchino` misura gli FPS nel mirino e fallisce se il Mac �
 - Boss: `blender -b --python godot/tools/blender/mostri.py -- bufalaro signora campanaro` (deformazioni e parti in `boss.py`).
 
 ## Da fare (backlog in `storia.md`)
-- Bestie del parco (lupo mannaro, sasquatch) rifatte come i boss.
+- Zampe digitigrade per il lupo mannaro (serve uno scheletro diverso).
+- Ascoltare e giudicare i suoni satanici delle armi.
 - Zombie intermedi (élite) che lasciano frammenti di sigillo: 3 frammenti sbloccano la forma successiva della chela.
 - Bella Farnia: lotti con siepi, diario, diadema.
 - Inventario e più slot di salvataggio.

@@ -187,23 +187,27 @@ Una figura che non si vede quasi mai, legata al collezionabile segreto e alla sc
   - la campagna: serre e campi a strisce, rotoballe, il Podere O.N.C. 1 e i casali ocra;
   - il laghetto verde inventato, con il Circeo all'orizzonte.
 - **Verso il lago, tre momenti di tensione [FATTO]:** una figura attraversa la nebbia; una radiolina nel fango dice di non bere l'acqua; qualcosa respira alle spalle di Aniele.
-- **NAR-03, la visione del lago [RIFATTA 24/11, circa 55 s]:** il filmato ha sei parti.
-  1. **La caduta:** Aniele si sporge, scivola, il lago verde gli arriva in faccia.
-  2. **La discesa:** raggi di luce, alghe che ondeggiano, polvere verde in sospensione, le bolle del respiro. Sul fondo un trattore rovesciato, una bicicletta, ossa e teschi. «Il lago è più profondo del lago.»
-  3. **Il ticchettio nel buio:** le luci si abbassano e il tic-tac si fa sempre più fitto. Si accendono due occhi rossi, poi tre gialli sulla fronte.
-  4. **Il gambero pistola, mutante e demoniaco:** corazza a placche con cresta di spine, pustole verdi luminose, rostro a pugnale, occhi su peduncoli più tre occhi mutanti, mandibole con denti d'osso, antenne a sei segmenti che frustano, cinque paia di zampe, coda a ventaglio. È pazzo: scatta con la testa e schiocca la chela mentre urla.
-  5. **Il dialogo** (didascalie con chi parla):
-     - GAMBERO: «Tic-tic-TAC! Ospiti! Nessuno scende a trovarmi da quarantamila anni!»
-     - ANIELE: «…Che cosa sei?»
-     - GAMBERO: «Sono il botto che spacca le conchiglie! Il cane da guardia del lago! Sono quello che sta SOTTO, Aniele. Sempre sotto.»
-     - ANIELE: «Come sai il mio nome?»
-     - GAMBERO: «Me l'ha detto il papiro, mentre ti mangiava! Ih-ih-ih! È buono, il tuo nome. Sa di sale.»
-     - GAMBERO: «E QUELLA? Quella chela è MIA! Me l'hai rubata nel sogno di prima. O in quello dopo. RIDAMMELA!»
-     - ANIELE: «Vieni a prendertela.»
-     - GAMBERO: «CON PIACEEEERE!»
-  6. **Lo scontro:** la bolla di cavitazione esplode contro Aniele, la chela sanguina («per un istante gli sembra di avere di nuovo una mano»: la chela resta), «Ma Aniele non ci sta». Gli stacca la testa, che ride ancora mentre affonda. La chela del gambero si scioglie nella luce verde e quella di Aniele la beve. Poi la voce: «Ti ho dato una storia per la tua ferita.», e il titolo.
+- **NAR-03, il falso ricordo del lago [RISCRITTA 25/11, circa 58 s]:**
+  - **Il problema che risolve:** Aniele ha la chela dal falso risveglio sulla spiaggia. Il vecchio filmato gliene faceva innestare un'altra al lago: la chela arrivava due volte.
+  - **La soluzione:** il lago non dà la chela, dà alla chela **un'origine inventata**. È il «ricordo imposto da Uekenbahr per dargli una causa materiale» del canone, ora messo in scena come ricordo.
+  - **Il filmato:**
+    1. Aniele scivola nel lago. «Sott'acqua, il lago gli mostra un ricordo che non ha mai vissuto.»
+    2. **Nel ricordo ha due mani:** in prima persona si vedono la sinistra e la destra umane. Sul fondo un trattore, una bicicletta, ossa.
+    3. Il ticchettio nel buio, gli occhi rossi, il gambero pistola mutante.
+    4. **Il dialogo:**
+       - GAMBERO: «Tic-tic-TAC! Il pescatore! Sei tornato!»
+       - ANIELE: «Io qui non ci sono mai stato.»
+       - GAMBERO: «Ma certo che ci sei stato! È qui che ti ho preso la mano. Non te lo ricordi? Te lo faccio ricordare IO!»
+       - ANIELE: «Che cosa sei?»
+       - GAMBERO: «Il cane da guardia del lago! Quello che sta SOTTO! E tu sei quello che ha toccato il papiro. Ih-ih-ih!»
+       - GAMBERO: «Una mano per un papiro, Aniele. È il prezzo. Lo paghi adesso, o lo paghi PRIMA!»
+       - ANIELE: «Vieni a prendertela.» GAMBERO: «CON PIACEEEERE!»
+    5. **La ferita:** la bolla di cavitazione porta via la mano destra (sparisce, il sangue sale verso la luce).
+    6. **La chela:** «Ma Aniele non ci sta»: con la sinistra strappa la chela al gambero, che si spezza e affonda ridendo. La chela cerca il moncherino, ci si innesta e diventa sua.
+    7. La voce: «Ti ho dato una storia per la tua ferita.» Poi: «Il lago lo risputa sulla riva. La chela c'è, come c'era già prima. Ma adesso ha un'origine.»
+  - **Perché funziona:** il gambero dice «lo paghi adesso, o lo paghi PRIMA»: il sogno riscrive il passato. Il giocatore capisce che la chela non viene dal lago: è il lago che si inventa da dove viene. Il ricordo con due mani prepara la mano vera dell'epilogo.
   - Il gambero è un'apparizione unica. Un tasto salta al titolo.
-  - **Nel codice:** `main.gd` (`CUT_LINES`, `_update_cut`, `_build_under_detail`) e `creatures.gd` (`build_shrimp`, `animate_shrimp`). Prove: `t_lago` (fotogrammi a tempo fermo) e `t_prologo`.
+  - **Nel codice:** `main.gd` (`CUT_LINES`, `_update_cut`, `_build_under_detail`) e `creatures.gd` (`build_shrimp`, `animate_shrimp`). Prove: `t_lago` (fotogrammi a tempo fermo) e `t_prologo` (nel ricordo due mani, all'uscita la chela).
 - **Missione:** raccogliere gli indizi del primo sigillo (un disegno del cilindro nella rimessa, la radio che pronuncia un nome in una lingua sconosciuta), abbattere **Maze**, liberare il primo gruppo di antenati, raggiungere il cartello «Colle Piuccio».
 - **Nel gioco [FATTO 24/11]:** dopo il lago l'obiettivo è «Indizi del primo sigillo (0/2)». Gli indizi si trovano passandoci accanto (didascalia e avviso) e si leggono per intero con E.
   - **La rimessa agricola**, aperta sul davanti: sul muro di fondo il cilindro disegnato a carboncino, con la data 1932 (l'inizio della bonifica) e la frase «Il primo sigillo è dove il fango si muove. Lo custodisce chi ha le corna.»
@@ -313,6 +317,36 @@ In ogni mappa ci sono luoghi fuori dal percorso principale. Ognuno ha una strutt
   - **cecchino:** lo schiocco supersonico e l'eco, poi una campana stonata in tritono e un ringhio lontano.
 - **Nel codice:** `viewmodel.gd` (`_make_flash`, `_muzzle`), `sfx.gd` (`shotgun`, `flame_start`, `flame`, `sniper`). Prova: `t_armi` (vampata a tempo fermo).
 
+### ART-CAST-03 — Bestie, zombie, andature, armi, Ricordi [FATTO 25/11]
+- **Correzioni:**
+  - via le ferite a disco che galleggiavano davanti al petto;
+  - occhi ridotti a brace (piccoli e fiochi, non più fari);
+  - la galleria inquadra lo strisciante a terra.
+- **Bestie di Circe rifatte in Blender** (`boss.py`, come i boss), a budget da mostro comune (5.000–6.000 facce):
+  - **lupo mannaro:** braccia lunghe con artigli; testa vera con muso lungo, mandibola aperta, zanne sopra e sotto, occhi gialli, orecchie; pelo grigio-bruno e criniera;
+  - **daino demoniaco:** corpo scarno; cranio scarnificato con il muso che scende, occhi rossi incassati, palchi ramificati, zoccoli neri;
+  - **sasquatch:** spalle enormi e braccia lunghissime; testa da primate con cresta, arcata, volto di cuoio, occhietti ambra, denti; pelliccia folta.
+  - Le zampe digitigrade del lupo non ci sono ancora: serve uno scheletro diverso.
+- **Zombie:**
+  - capelli veri dai pacchetti CC0 (contadino grigi corti, corridore a caschetto, annegato lunghi e bagnati);
+  - costole modellate in uno squarcio sul petto (annegato e gonfio);
+  - il 18% ha perso un avambraccio, con moncherino e osso.
+- **Andature proprie** (`creatures.gd`, `animate_zombie`):
+  - **Maze:** curvo, braccia larghe e basse, passi pesanti, attacco dall'alto;
+  - **Mattew:** ciondola e trascina, braccia molli;
+  - **Lino:** dritto e lento, un braccio fa roteare catena e mazza (più veloce quando attacca);
+  - **lupo:** chino con gli artigli avanti;
+  - **sasquatch:** braccia che oscillano quasi a terra;
+  - **daino:** rigido, con scatti della testa;
+  - cadute un po' di lato, tutte diverse.
+- **Armi:**
+  - la doppietta si spezza in ricarica (chela giù, canne aperte) e sputa due bossoli fumanti;
+  - il getto del lanciafiamme ha un nucleo azzurro-bianco, fumo nero e una luce che tremola;
+  - riflesso sulla lente del cannocchiale;
+  - schegge di vetro ambrato quando la bottiglia colpisce.
+- **Ricordi riconoscibili** (`superstore.gd`): Sora Ida col fazzoletto, il grembiule e la tiella; Rocco col cappellino e la Peroni; il Prestigiatore col cilindro, il mantello e sette carte che gli girano intorno.
+- **Aniele:** il corpo proietta un'ombra (solo ombra, in prima persona non si vede).
+
 ### ART-BOSS-02 — I tre boss rifatti in Blender [FATTO 25/11]
 **Perché:** la revisione con la galleria (`t_galleria`) ha mostrato che i boss erano persone ingrandite con accessori fatti di capsule e coni. Due stili che stridono, sagome da uomo grosso e non da mostro.
 
@@ -403,7 +437,7 @@ Ricostruita dal codice (`world.gd`, `ZONES[...]["next"]`; `main.gd`), non solo d
 | 0 | Cinematica e splash | sorvolo delle mappe, poi la spiaggia | alba | — | Trova il cilindro, il papiro lo cattura |
 | 1 | Falso risveglio (giocabile) | spiaggia del Circeo, nel sogno | alba ferma («il sole non sorge») | **ha già la chela** | Distrugge il relitto: la sabbia diventa papiri |
 | 2 | Prologo nel campo | campo di cocomeri, Bella Farnia | alba nella nebbia | chela | «Segui il bagliore verde» verso il lago |
-| 3 | Visione del lago | sott'acqua | — | per un istante **due mani umane**, poi il gambero e la chela più forte | La chela **non si perde mai**: si rafforza |
+| 3 | Falso ricordo del lago | sott'acqua | — | **nel ricordo** due mani; il gambero gli prende la destra, la chela si innesta | Esce dal lago con la chela che aveva già, ma ora ha un'origine |
 | 4 | Capitolo 1 | Bella Farnia | giorno nebbioso | chela a bolle | Maze sbarra la strada → doppietta |
 | 5 | Interludio I | Conad Superstore | giorno | | Sora Ida e Rocco (sfide a tempo) |
 | 6 | Capitolo 2 | Colle Piuccio | giorno nebbioso | | Mattew nella villa → lanciafiamme |
@@ -418,7 +452,7 @@ Ricostruita dal codice (`world.gd`, `ZONES[...]["next"]`; `main.gd`), non solo d
 - **Epilogo:** mancava del tutto (dopo Lino c'era solo «Fine»). Ora chiude il cerchio sulla spiaggia del prologo, con la mano umana.
 
 **Domande aperte per lo sceneggiatore:**
-- **Chela persa? Deciso il 24/11: no.** Aniele non perde mai la chela durante il sogno. La mano umana torna solo al vero risveglio (NAR-05), ed è per questo che l'epilogo funziona: la chela è il sogno, la mano è la liberazione. Al lago (NAR-03) la mano compare per un istante come presagio, non come perdita.
+- **Chela persa? Deciso il 24/11, precisato il 25/11:** nel sogno Aniele ha sempre la chela, dal falso risveglio fino a Lino. Al lago la perde solo **dentro un falso ricordo**, che inventa da dove viene: due mani, la mano strappata, la chela del gambero innestata. La mano vera torna solo al risveglio (NAR-05): la chela è il sogno, la mano è la liberazione.
 - **Diadema della badessa (EGG-01):** non è nel gioco; senza, la scena dopo i titoli non c'è.
 - **Missione di Bella Farnia:** ~~mancavano gli indizi del primo sigillo~~ fatti il 24/11 (rimessa, radio, antenati liberati). Fatti anche i sigilli 2 e 3 (SYS-SEAL-01): lettera e specchio a Colle Piuccio, spartito e basamento a Sabaudia.
 

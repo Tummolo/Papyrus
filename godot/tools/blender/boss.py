@@ -539,6 +539,237 @@ def parts_lino(body, J, face, PARTE):
     join_into(body, objs)
 
 
+# ================================================================== le bestie di Circe (Bosco del Circeo)
+def fur(body, PARTE, rnd, parts, count, length, col, up=0.3, rad=0.012):
+    """Ciuffi di pelo duro (coni) sulla pelle dei pezzi indicati, legati all'osso del vertice."""
+    own = owner_map(body, PARTE)
+    cand = [v for v in body.data.vertices if own[v.index][0] in parts]
+    by_bone = {}
+    for v in rnd.sample(cand, min(count, len(cand))):
+        by_bone.setdefault(own[v.index][1], []).append(v)
+    objs = []
+    for bone, vs in by_bone.items():
+        bm = bmesh.new()
+        for v in vs:
+            n = (v.normal + Vector((0, 0.25, -up))).normalized()
+            L = length * rnd.uniform(0.6, 1.3)
+            tube(bm, [v.co - n * 0.006, v.co + n * L * 0.55, v.co + n * L + Vector((0, 0.01, -L * 0.3))], [rad, rad * 0.55, 0.0008], 4)
+        objs.append(new_obj("pelo", bm, lambda p: col * (0.7 + 0.6 * (noise.noise(p * 45) * 0.5 + 0.5)), bone))
+    return objs
+
+
+def claws(J, side, n, length, col, bone, spread=0.022):
+    a, f = J["arm_" + side], J["fore_" + side]
+    dirv = (f - a).normalized()
+    hand = f + dirv * 0.3
+    bm = bmesh.new()
+    for k in range(n):
+        s = hand + Vector(((k - (n - 1) / 2) * spread, -0.03, 0))
+        tube(bm, [s, s + dirv * length * 0.5 + Vector((0, -length * 0.3, 0)), s + dirv * length + Vector((0, -length * 0.55, 0))], [0.008, 0.005, 0.0005], 5)
+    return new_obj("artigli", bm, lambda p: col, bone)
+
+
+def beast_body(objs, J, PARTE, torso, arm_len, arm_th, leg_th):
+    hp, sp, nk = J["hips"], J["spine"], J["neck"]
+    for ob in objs:
+        own = owner_map(ob, PARTE)
+        for v in ob.data.vertices:
+            p = v.co.copy()
+            part = own[v.index][0]
+            if part in ("spine", "neck", "arm_l", "arm_r"):
+                k = smooth01(hp.z, nk.z, p.z)
+                c = Vector((sp.x, sp.y, p.z))
+                s = 1.0 + torso * math.sin(k * math.pi * 0.95)
+                p = c + Vector(((p - c).x * s, (p - c).y * s, 0))
+            for side in ("l", "r"):
+                a, f = J["arm_" + side], J["fore_" + side]
+                dirv = (f - a).normalized()
+                if part == "arm_" + side:
+                    p, _ = radial(p, a, f, arm_th)
+                elif part == "fore_" + side:
+                    p, t = radial(p, f, f + dirv * 0.27, arm_th)
+                    p = p + dirv * (p - f).dot(dirv) * (arm_len - 1.0)       # avambracci più lunghi
+            if part in ("leg_l", "leg_r", "shin_l", "shin_r"):
+                side = part[-1]
+                p, _ = radial(p, J["leg_" + side], J["shin_" + side] + Vector((0, 0, -0.45)), leg_th)
+            v.co = p
+
+
+def shape_lupo(objs, J, face, PARTE):
+    beast_body(objs, J, PARTE, 0.22, 1.25, 1.12, 1.05)
+
+
+def shape_sasquatch(objs, J, face, PARTE):
+    beast_body(objs, J, PARTE, 0.42, 1.45, 1.4, 1.3)
+
+
+def shape_daino(objs, J, face, PARTE):
+    beast_body(objs, J, PARTE, -0.08, 1.15, 0.85, 0.85)
+
+
+def fur_color(base, blood_parts):
+    def fn(p, part):
+        n1 = noise.noise(p * 10.0) * 0.5 + 0.5
+        n2 = noise.noise(p * 70.0) * 0.5 + 0.5
+        c = base * (0.65 + 0.5 * n1) * (0.8 + 0.4 * n2)
+        if part in blood_parts and noise.noise(p * 9.0 + Vector((2, 7, 1))) > 0.3:
+            c = c.lerp(Vector((0.25, 0.02, 0.02)), 0.7)
+        return c
+    return fn
+
+
+def color_lupo(body, J, face, PARTE):
+    recolor(body, PARTE, fur_color(Vector((0.28, 0.25, 0.22)), ("fore_l", "fore_r", "spine")))
+
+
+def color_sasquatch(body, J, face, PARTE):
+    recolor(body, PARTE, fur_color(Vector((0.22, 0.15, 0.09)), ("fore_l", "fore_r")))
+
+
+def color_daino(body, J, face, PARTE):
+    def fn(p, part):
+        c = fur_color(Vector((0.34, 0.24, 0.15)), ("spine", "fore_l", "fore_r"))(p, part)
+        if part in ("shin_l", "shin_r") and p.z < 0.1:
+            c = Vector((0.05, 0.04, 0.03))                       # piedi neri come zoccoli
+        return c
+    recolor(body, PARTE, fn)
+
+
+def head_base(J):
+    """Centro della testa da costruire, attaccata al collo."""
+    hd = J["head"]
+    return Vector((hd.x, hd.y - 0.01, hd.z + 0.06))
+
+
+def neck_fill(bm, J, c, r):
+    """Collo pieno dalla giuntura del collo alla testa: niente teste che galleggiano."""
+    n = J["neck"]
+    tube(bm, [n + Vector((0, 0.01, -0.02)), (n + c) * 0.5, c + Vector((0, 0.02, -0.02))], [r, r * 0.95, r * 0.9], 10)
+
+
+def sphere_fur(bm, rnd, c, r, count, length, top_only=True):
+    for _ in range(count):
+        d = Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-0.2 if top_only else -1, 1))).normalized()
+        if d.y < -0.6:
+            continue   # niente pelo sul muso
+        p = c + Vector((d.x * r.x, d.y * r.y, d.z * r.z))
+        n = (d + Vector((0, 0.4, 0.2))).normalized()
+        L = length * rnd.uniform(0.6, 1.2)
+        tube(bm, [p - n * 0.005, p + n * L * 0.6, p + n * L + Vector((0, 0.01, -L * 0.3))], [0.01, 0.006, 0.0008], 4)
+
+
+def parts_lupo(body, J, face, PARTE):
+    rnd = random.Random(31)
+    delete_part(body, PARTE, ("head",))
+    c = head_base(J) + Vector((0, -0.02, 0.0))
+    objs = []
+    furc = Vector((0.3, 0.27, 0.23))
+    bm = bmesh.new()
+    neck_fill(bm, J, c, 0.075)
+    ellipsoid(bm, c, Vector((0.105, 0.13, 0.1)), 16, 10)                                       # cranio
+    tube(bm, [c + Vector((0, -0.07, -0.01)), c + Vector((0, -0.17, -0.035)), c + Vector((0, -0.28, -0.05))], [0.075, 0.055, 0.032], 12)   # muso lungo
+    tube(bm, [c + Vector((0, -0.06, -0.07)), c + Vector((0, -0.16, -0.11)), c + Vector((0, -0.25, -0.13))], [0.05, 0.035, 0.02], 10)       # mandibola aperta
+    for sx in (-1, 1):                                                                            # orecchie
+        tube(bm, [c + Vector((sx * 0.06, 0.02, 0.07)), c + Vector((sx * 0.075, 0.05, 0.14)), c + Vector((sx * 0.08, 0.07, 0.2))], [0.04, 0.025, 0.002], 6)
+    sphere_fur(bm, rnd, c, Vector((0.105, 0.13, 0.1)), 150, 0.06)
+    def head_col(p):
+        q = p - c
+        if q.y < -0.13 and -0.13 < q.z < -0.055:
+            return Vector((0.35, 0.04, 0.04))                                                     # bocca e gengive
+        return furc * (0.65 + 0.6 * (noise.noise(p * 50) * 0.5 + 0.5))
+    objs.append(new_obj("lupo_testa", bm, head_col, "head"))
+    bm = bmesh.new()   # occhi gialli, tartufo
+    for sx in (-1, 1):
+        ellipsoid(bm, c + Vector((sx * 0.05, -0.1, 0.03)), Vector((0.016, 0.012, 0.012)), 8, 6)
+    ellipsoid(bm, c + Vector((0, -0.29, -0.04)), Vector((0.025, 0.02, 0.02)), 8, 6)
+    objs.append(new_obj("lupo_occhi", bm, lambda p: Vector((1.0, 0.75, 0.1)) if (p - c).y > -0.2 else Vector((0.02, 0.02, 0.02)), "head"))
+    bm = bmesh.new()   # zanne su e giù
+    for k in range(10):
+        sx = -1 if k < 5 else 1
+        y = -0.1 - (k % 5) * 0.035
+        s1 = c + Vector((sx * 0.03, y, -0.055 - (k % 5) * 0.006))
+        tube(bm, [s1, s1 + Vector((0, -0.004, -0.04 if k % 5 == 0 else -0.022))], [0.008, 0.0005], 4)
+        s2 = c + Vector((sx * 0.025, y, -0.095 - (k % 5) * 0.008))
+        tube(bm, [s2, s2 + Vector((0, 0, 0.025))], [0.006, 0.0005], 4)
+    objs.append(new_obj("lupo_zanne", bm, lambda p: Vector((0.85, 0.82, 0.7)), "head"))
+    objs += fur(body, PARTE, rnd, ("spine", "neck"), 520, 0.1, furc, up=0.1)
+    objs += fur(body, PARTE, rnd, ("arm_l", "arm_r", "fore_l", "fore_r", "leg_l", "leg_r", "shin_l", "shin_r", "hips"), 600, 0.05, furc, rad=0.009)
+    for side in ("l", "r"):
+        objs.append(claws(J, side, 4, 0.08, Vector((0.05, 0.04, 0.03)), "lowerarm_" + side))
+    join_into(body, objs)
+
+
+def parts_sasquatch(body, J, face, PARTE):
+    rnd = random.Random(37)
+    delete_part(body, PARTE, ("head",))
+    c = head_base(J) + Vector((0, -0.03, 0.02))
+    objs = []
+    furc = Vector((0.26, 0.17, 0.1))
+    bm = bmesh.new()
+    neck_fill(bm, J, c, 0.11)
+    ellipsoid(bm, c, Vector((0.15, 0.14, 0.15)), 16, 10)                                       # testa larga
+    ellipsoid(bm, c + Vector((0, 0.03, 0.12)), Vector((0.035, 0.11, 0.06)), 10, 6)            # cresta sagittale
+    sphere_fur(bm, rnd, c, Vector((0.15, 0.14, 0.15)), 260, 0.09, top_only=False)
+    objs.append(new_obj("sasquatch_testa", bm, lambda p: furc * (0.65 + 0.6 * (noise.noise(p * 50) * 0.5 + 0.5)), "head"))
+    bm = bmesh.new()   # volto di cuoio scuro: arcata, muso prognato, mandibola
+    ellipsoid(bm, c + Vector((0, -0.12, 0.035)), Vector((0.12, 0.045, 0.035)), 12, 6)
+    ellipsoid(bm, c + Vector((0, -0.13, -0.045)), Vector((0.09, 0.07, 0.07)), 12, 8)
+    objs.append(new_obj("sasquatch_volto", bm, lambda p: Vector((0.12, 0.09, 0.08)) * (0.8 + 0.4 * (noise.noise(p * 60) * 0.5 + 0.5)), "head"))
+    bm = bmesh.new()   # occhietti ambra sotto l'arcata, denti
+    for sx in (-1, 1):
+        ellipsoid(bm, c + Vector((sx * 0.045, -0.155, 0.005)), Vector((0.012, 0.008, 0.009)), 8, 6)
+    objs.append(new_obj("sasquatch_occhi", bm, lambda p: Vector((0.95, 0.55, 0.1)), "head"))
+    bm = bmesh.new()
+    for k in range(6):
+        s1 = c + Vector(((k - 2.5) * 0.018, -0.195, -0.075))
+        tube(bm, [s1, s1 + Vector((0, 0, -0.02 - (0.018 if k in (0, 5) else 0)))], [0.007, 0.001], 4)
+    objs.append(new_obj("sasquatch_denti", bm, lambda p: Vector((0.75, 0.7, 0.5)), "head"))
+    objs += fur(body, PARTE, rnd, ("spine", "neck", "hips", "arm_l", "arm_r"), 900, 0.13, furc, up=0.5, rad=0.016)
+    objs += fur(body, PARTE, rnd, ("fore_l", "fore_r", "leg_l", "leg_r", "shin_l", "shin_r"), 700, 0.1, furc, up=0.7, rad=0.014)
+    for side in ("l", "r"):
+        objs.append(claws(J, side, 4, 0.05, Vector((0.08, 0.06, 0.04)), "lowerarm_" + side, 0.028))
+    join_into(body, objs)
+
+
+def parts_daino(body, J, face, PARTE):
+    rnd = random.Random(41)
+    delete_part(body, PARTE, ("head",))
+    c = head_base(J) + Vector((0, -0.01, 0.01))
+    objs = []
+    bone_c = Vector((0.82, 0.78, 0.66))
+    bm = bmesh.new()
+    neck_fill(bm, J, c, 0.05)
+    objs.append(new_obj("daino_collo", bm, lambda p: Vector((0.3, 0.2, 0.12)) * (0.7 + 0.5 * (noise.noise(p * 40) * 0.5 + 0.5)), "head"))
+    bm = bmesh.new()   # cranio di cervide scarnificato: lungo, stretto, con il muso che scende
+    ellipsoid(bm, c, Vector((0.085, 0.1, 0.085)), 14, 10)
+    tube(bm, [c + Vector((0, -0.06, -0.01)), c + Vector((0, -0.17, -0.06)), c + Vector((0, -0.27, -0.1))], [0.06, 0.042, 0.022], 10)
+    def skull_col(p):
+        q = p - c
+        c2 = bone_c * (0.75 + 0.3 * (noise.noise(p * 40) * 0.5 + 0.5))
+        if q.y < -0.24:
+            return Vector((0.08, 0.05, 0.04))
+        if noise.noise(p * 12 + Vector((3, 3, 3))) > 0.35:
+            c2 = c2.lerp(Vector((0.3, 0.03, 0.02)), 0.6)                                       # brandelli di carne
+        return c2
+    objs.append(new_obj("daino_cranio", bm, skull_col, "head"))
+    bm = bmesh.new()   # orbite: occhi rossi incassati di lato
+    for sx in (-1, 1):
+        ellipsoid(bm, c + Vector((sx * 0.07, -0.06, 0.015)), Vector((0.014, 0.016, 0.014)), 8, 6)
+    objs.append(new_obj("daino_occhi", bm, lambda p: Vector((0.75, 0.04, 0.02)), "head"))
+    bm = bmesh.new()   # palchi ramificati
+    for sx in (-1, 1):
+        base = c + Vector((sx * 0.045, 0.02, 0.07))
+        pts = [base + Vector((sx * 0.13 * t, 0.06 * t, 0.46 * t - 0.05 * t * t)) for t in [i / 8 for i in range(9)]]
+        tube(bm, pts, [0.02 * (1 - i / 10) + 0.003 for i in range(9)], 6)
+        for k, t in enumerate((0.3, 0.5, 0.7, 0.9)):
+            s1 = pts[int(t * 8)]
+            d = Vector((sx * rnd.uniform(0.05, 0.12), rnd.uniform(-0.1, -0.02), rnd.uniform(0.06, 0.12)))
+            tube(bm, [s1, s1 + d * 0.6, s1 + d], [0.011, 0.006, 0.001], 5)
+    objs.append(new_obj("daino_palchi", bm, lambda p: Vector((0.7, 0.64, 0.5)) * (0.8 + 0.3 * (noise.noise(p * 50) * 0.5 + 0.5)), "head"))
+    objs += fur(body, PARTE, rnd, ("spine", "neck", "hips", "leg_l", "leg_r"), 380, 0.05, Vector((0.32, 0.22, 0.13)), up=0.6, rad=0.008)
+    join_into(body, objs)
+
+
 def cloth_mattew(ob):
     """La vestaglia: bordeaux spento, unta, chiazze di melma e sangue."""
     col = ob.data.color_attributes.get("Col") or ob.data.color_attributes.new("Col", "FLOAT_COLOR", "POINT")
@@ -565,7 +796,31 @@ def cloth_mattew(ob):
                 col.data[li].color = (cl[0], cl[1], cl[2], 1.0)
 
 
+# ================================================================== zombie comuni: costole vere sotto uno squarcio
+def zombie_ribs(body, J, face, PARTE, side=1.0):
+    sp, nk = J["spine"], J["neck"]
+    own = owner_map(body, PARTE)
+    front = [v.co for v in body.data.vertices if own[v.index][0] == "spine" and v.co.y < sp.y]
+    front_y = min(c.y for c in front) if front else sp.y - 0.15
+    c0 = Vector((sp.x + side * 0.07, front_y + 0.025, sp.z + 0.2))
+    col = body.data.color_attributes["Col"]
+    for v in body.data.vertices:   # lo squarcio: carne scura e sangue intorno
+        q = v.co - c0
+        d = Vector((q.x / 0.085, q.z / 0.13)).length
+        if d < 1.25 and v.co.y < sp.y and own[v.index][0] == "spine":
+            cc = lin(Vector((0.12, 0.01, 0.01)) if d < 1.0 else Vector((0.3, 0.03, 0.02)))
+            col.data[v.index].color = (cc[0], cc[1], cc[2], 1.0)
+    bm = bmesh.new()
+    for k in range(5):
+        z = c0.z + 0.09 - k * 0.045
+        pts = [c0 + Vector((side * (-0.07 + 0.14 * t), -0.012 * math.sin(t * math.pi), z - c0.z - 0.02 * t)) for t in [i / 6 for i in range(7)]]
+        tube(bm, pts, [0.007] * 7, 5)
+    tube(bm, [c0 + Vector((-side * 0.07, -0.005, 0.11)), c0 + Vector((-side * 0.07, -0.005, -0.1))], [0.01, 0.01], 5)   # sterno
+    join_into(body, [new_obj("costole", bm, lambda p: Vector((0.8, 0.76, 0.64)) * (0.8 + 0.25 * (noise.noise(p * 70) * 0.5 + 0.5)), "spine_03")])
+
+
+ZPARTS = {"annegato": lambda b, J, f, P: zombie_ribs(b, J, f, P, 1.0), "gonfio": lambda b, J, f, P: zombie_ribs(b, J, f, P, -1.0)}
 CLOTH = {"signora": cloth_mattew}
-SHAPE = {"bufalaro": shape_maze, "signora": shape_mattew, "campanaro": shape_lino}
-COLOR = {"bufalaro": color_maze, "signora": color_mattew, "campanaro": color_lino}
-PARTS = {"bufalaro": parts_maze, "signora": parts_mattew, "campanaro": parts_lino}
+SHAPE = {"bufalaro": shape_maze, "signora": shape_mattew, "campanaro": shape_lino, "lupo": shape_lupo, "sasquatch": shape_sasquatch, "daino": shape_daino}
+COLOR = {"bufalaro": color_maze, "signora": color_mattew, "campanaro": color_lino, "lupo": color_lupo, "sasquatch": color_sasquatch, "daino": color_daino}
+PARTS = {"bufalaro": parts_maze, "signora": parts_mattew, "campanaro": parts_lino, "lupo": parts_lupo, "sasquatch": parts_sasquatch, "daino": parts_daino}

@@ -124,6 +124,9 @@ var switch_t := 0.0         # la chela si riforma: niente colpi
 var flame_left := 0.0       # secondi di getto rimasti dalla tanica in uso
 var flame_tick := 0.0
 var flame_fx: CPUParticles3D = null
+var flame_core: CPUParticles3D = null   # nucleo caldo del getto
+var flame_smoke: CPUParticles3D = null  # fumo del getto
+var flame_light: OmniLight3D = null
 const CLAW_NAMES := ["", "BOLLE DI CAVITAZIONE", "DOPPIETTA AMMAZZA-LUPI-MANNARI", "LANCIAFIAMME", "CECCHINO"]
 var beach_on := false       # prologo 1.2: falso risveglio sulla spiaggia (storia.md NAR-02)
 var beach := {}
@@ -329,6 +332,17 @@ func _build_player() -> void:
 	cs.position.y = 0.875
 	player.add_child(cs)
 	add_child(player)
+	# l'ombra del corpo di Aniele (solo ombra: in prima persona il corpo non si vede)
+	var shadow_m := StandardMaterial3D.new()
+	for part in [[Vector3(0, 0.95, 0.05), Vector3(0.34, 0.75, 0.22)], [Vector3(0, 1.62, 0.05), Vector3(0.12, 0.14, 0.13)], [Vector3(-0.1, 0.45, 0.05), Vector3(0.11, 0.45, 0.11)], [Vector3(0.1, 0.45, 0.05), Vector3(0.11, 0.45, 0.11)]]:
+		var sh := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sh.mesh = sm
+		sh.material_override = shadow_m
+		sh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		sh.position = part[0]
+		sh.scale = part[1]
+		player.add_child(sh)
 	cam = Camera3D.new()
 	cam.position.y = EYE
 	cam.fov = 72.0
@@ -2333,7 +2347,7 @@ func _boss_special(z: Dictionary, to_p: Vector3, dist: float, dt: float) -> bool
 			if hungry:
 				# il Divoratore di Mondi: la bocca della campana aspira Aniele e divora un morto vicino per curarsi
 				if dist < 16.0:
-					player.velocity -= to_p.normalized() * 6.0
+					player.velocity -= to_p.normalized() * 4.0   # aspira, ma lascia il tempo di scappare
 					if dist < 9.0:
 						_hurt(6.0)
 				z["feed"] = not z.get("feed", false)   # mangia solo a un rintocco su due
@@ -2346,7 +2360,7 @@ func _boss_special(z: Dictionary, to_p: Vector3, dist: float, dt: float) -> bool
 						break
 			elif dist < 9.0:
 				# l'onda del rintocco ferisce e spinge via chi è vicino
-				_hurt(14.0)
+				_hurt(10.0)
 				player.velocity += to_p.normalized() * 7.0
 			var alive := 0
 			for q in zombies:
@@ -2393,7 +2407,7 @@ func _update_visuals(dt: float) -> void:
 			l.light_energy = 0.0
 	claw_light.light_energy = ((0.5 if energy > 0 else 0.1) + flash_f * 4.0) if has_claw and phase != "cut" else 0.0
 	vm.animate(dt, {"syr_t": super_t, "cards": cards_out, "cast_t": cast_t, "bottle_t": bottle_t, "anim": anim, "bob_t": bob_t, "move_amt": move_amt, "sway": sway, "sprint": sprint, "punch_t": punch_t, "fire_t": fire_t, "inspect_t": inspect_t,
-		"has_claw": has_claw, "claw_in": claw_in, "right_on": right_on, "energy": float(energy), "pick_glow": pick_glow, "mouse_vx": mouse_vx, "kick": kick, "bolt_t": bolt_t, "scope": scope_a, "scream_t": scream_t,
+		"has_claw": has_claw, "claw_in": claw_in, "right_on": right_on, "energy": float(energy), "pick_glow": pick_glow, "mouse_vx": mouse_vx, "kick": kick, "bolt_t": bolt_t, "scope": scope_a, "scream_t": scream_t, "reload_t": reload_t if claw_mode == 2 else 0.0,
 		"dim": 0.6 if phase == "cut" and cut_t > CUT_UNDER else 1.0, "playing": phase == "play"})
 	kick = false
 	if vm.twitching():
@@ -2447,33 +2461,34 @@ func start_cut() -> void:
 ## Filmato del lago (storia.md NAR-03), circa 55 s. Tempi in secondi dall'ingresso in acqua (u).
 ## [u, chi parla ("" = didascalia), battuta, furia del gambero 0..1]
 const CUT_UNDER := 2.6
-const CUT_LINES := [
-	[0.4, "", "Aniele scivola nel lago. L'acqua è tiepida, e brilla di un verde che non è normale.", 0.0],
-	[4.4, "", "Il lago è più profondo del lago. Sul fondo: un trattore rovesciato, una bicicletta, ossa.", 0.0],
+const CUT_LINES := [   # il lago è un FALSO RICORDO (storia.md NAR-03): Aniele ha la chela da prima, qui riceve la sua storia
+	[0.4, "", "Aniele scivola nel lago. Sott'acqua, il lago gli mostra un ricordo che non ha mai vissuto.", 0.0],
+	[4.4, "", "Nel ricordo ha ancora due mani. Sul fondo: un trattore rovesciato, una bicicletta, ossa.", 0.0],
 	[8.2, "", "Nel buio, qualcosa ticchetta. Tic. Tac. Sempre più veloce.", 0.2],
 	[11.4, "", "Due occhi rossi. Poi altri tre, gialli, in mezzo alla fronte.", 0.5],
-	[14.6, "GAMBERO", "«Tic-tic-TAC! Ospiti! Nessuno scende a trovarmi da quarantamila anni!»", 0.9],
-	[18.0, "ANIELE", "«…Che cosa sei?»", 0.3],
-	[20.2, "GAMBERO", "«Sono il botto che spacca le conchiglie! Il cane da guardia del lago! Sono quello che sta SOTTO, Aniele. Sempre sotto.»", 0.8],
-	[24.6, "ANIELE", "«Come sai il mio nome?»", 0.3],
-	[26.8, "GAMBERO", "«Me l'ha detto il papiro, mentre ti mangiava! Ih-ih-ih! È buono, il tuo nome. Sa di sale.»", 1.0],
-	[30.8, "GAMBERO", "«E QUELLA? Quella chela è MIA! Me l'hai rubata nel sogno di prima. O in quello dopo. RIDAMMELA!»", 1.0],
+	[14.6, "GAMBERO", "«Tic-tic-TAC! Il pescatore! Sei tornato!»", 0.9],
+	[17.6, "ANIELE", "«Io qui non ci sono mai stato.»", 0.3],
+	[19.8, "GAMBERO", "«Ma certo che ci sei stato! È qui che ti ho preso la mano. Non te lo ricordi? Te lo faccio ricordare IO!»", 0.9],
+	[24.4, "ANIELE", "«Che cosa sei?»", 0.3],
+	[26.4, "GAMBERO", "«Il cane da guardia del lago! Quello che sta SOTTO! E tu sei quello che ha toccato il papiro. Ih-ih-ih!»", 1.0],
+	[30.8, "GAMBERO", "«Una mano per un papiro, Aniele. È il prezzo. Lo paghi adesso, o lo paghi PRIMA!»", 1.0],
 	[34.8, "ANIELE", "«Vieni a prendertela.»", 0.6],
 	[36.6, "GAMBERO", "«CON PIACEEEERE!»", 1.0],
-	[37.8, "", "Il gambero spara: la bolla di cavitazione esplode contro Aniele.", 1.0],
-	[39.6, "", "La chela sanguina. Per un istante, al suo posto, gli sembra di avere di nuovo una mano.", 0.7],
+	[37.8, "", "La bolla di cavitazione esplode. Gli porta via la mano destra.", 1.0],
+	[39.6, "", "Il sangue sale verso la luce. Il gambero ride, e si avvicina per finirlo.", 0.7],
 	[41.6, "", "Ma Aniele non ci sta.", 0.7],
-	[42.6, "", "Con la chela gli stacca la testa. La testa ride ancora, mentre affonda.", 0.0],
-	[45.6, "", "La chela del gambero si scioglie nella luce verde. Quella di Aniele la beve, e diventa più forte.", 0.0],
+	[42.6, "", "Con la sinistra gli strappa la chela. Il gambero si spezza, e la testa ride ancora mentre affonda.", 0.0],
+	[45.6, "", "La chela del gambero cerca il moncherino e ci si innesta. Beve la luce verde, e diventa sua.", 0.0],
 	[48.4, "", "Una voce distorta, da nessuna parte: «Ti ho dato una storia per la tua ferita.»", 0.0],
+	[51.2, "", "Il lago lo risputa sulla riva. La chela c'è, come c'era già prima. Ma adesso ha un'origine.", 0.0],
 ]
 const CUT_ATTACK := 37.6   # lo sparo del gambero
 const CUT_HEAD := 42.4     # la testa staccata
 const CUT_ABSORB := 45.8   # la chela vola verso Aniele
 const CUT_ATTACH := 47.0   # la chela di Aniele la beve
 const CUT_VOICE := 48.4
-const CUT_TITLE := 52.0
-const CUT_END := 55.5
+const CUT_TITLE := 55.0
+const CUT_END := 58.5
 
 
 func _enter_under() -> void:
@@ -2558,6 +2573,9 @@ func _update_cut(dt: float) -> void:
 		cut_stage = 2
 		_enter_under()
 		flash_f = 0.9
+		has_claw = false   # nel ricordo ha ancora due mani
+		right_on = true
+		claw_in = 0.0
 	var u := t - CUT_UNDER
 	# --- didascalie e dialogo
 	var fury := 0.2
@@ -2649,6 +2667,7 @@ func _update_cut(dt: float) -> void:
 		bubble.position = Vector3(0.35, -0.25, -1.4)
 		_burst(under.global_position + Vector3(0.3, -0.1, -1.6), 35, Color(0.6, 0.02, 0.02), 1.6, 1.0, 0.9, 2)
 		hurt_f = 1.0
+		right_on = false   # la mano destra non c'è più
 	if bubble and is_instance_valid(bubble):
 		var k := u - CUT_ATTACK - 0.3
 		bubble.scale = Vector3.ONE * (0.05 + k * 1.6)
@@ -3346,6 +3365,10 @@ func _fire_shotgun() -> void:
 			z["hurt_t"] = 0.5
 	if in_barrel <= 0:
 		reload_t = 1.6
+		# la doppietta si apre: due bossoli fumanti volano via
+		var eb := cam.global_transform.basis
+		_burst(cam.global_position - eb.z * 0.5 + eb.x * 0.25 - eb.y * 0.15, 2, Color(0.75, 0.15, 0.1), 2.0, 9.0, 0.7, 1)
+		_burst(cam.global_position - eb.z * 0.5 + eb.x * 0.25 - eb.y * 0.15, 6, Color(0.5, 0.5, 0.5), 0.6, -0.4, 0.8, 1)
 		in_barrel = 2
 
 
@@ -3386,6 +3409,44 @@ func _update_claw(dt: float) -> void:
 		flame_fx.color_ramp = _jet_ramp()
 		flame_fx.emitting = false
 		add_child(flame_fx)   # nel mondo, non figlio della camera: riposizionato ogni passo
+		# nucleo azzurro-bianco caldissimo dentro il getto, fumo nero che sale, luce che tremola
+		flame_core = _flames(0.02, 30)
+		flame_core.local_coords = false
+		flame_core.direction = Vector3(0, 0, -1)
+		flame_core.spread = 3.0
+		flame_core.gravity = Vector3.ZERO
+		flame_core.initial_velocity_min = 13.0
+		flame_core.initial_velocity_max = 15.0
+		flame_core.lifetime = 0.18
+		flame_core.scale_amount_min = 0.08
+		flame_core.scale_amount_max = 0.16
+		var cg := Gradient.new()
+		cg.set_color(0, Color(0.7, 0.85, 1.6, 0.9))
+		cg.set_color(1, Color(1.4, 0.9, 0.4, 0.0))
+		flame_core.color_ramp = cg
+		flame_core.emitting = false
+		add_child(flame_core)
+		flame_smoke = _flames(0.1, 24)
+		flame_smoke.local_coords = false
+		flame_smoke.direction = Vector3(0, 0.3, -1)
+		flame_smoke.gravity = Vector3(0, 2.0, 0)
+		flame_smoke.initial_velocity_min = 4.0
+		flame_smoke.initial_velocity_max = 6.0
+		flame_smoke.lifetime = 1.4
+		flame_smoke.scale_amount_min = 0.5
+		flame_smoke.scale_amount_max = 1.4
+		var sg := Gradient.new()
+		sg.set_color(0, Color(0.1, 0.08, 0.06, 0.0))
+		sg.add_point(0.3, Color(0.08, 0.07, 0.06, 0.45))
+		sg.set_color(sg.get_point_count() - 1, Color(0.1, 0.1, 0.1, 0.0))
+		flame_smoke.color_ramp = sg
+		flame_smoke.emitting = false
+		add_child(flame_smoke)
+		flame_light = OmniLight3D.new()
+		flame_light.light_color = Color(1.0, 0.5, 0.15)
+		flame_light.omni_range = 9.0
+		flame_light.light_energy = 0.0
+		add_child(flame_light)
 	# bocca del getto: davanti e a destra della vista, orientata dove si guarda
 	var cb := cam.global_transform.basis
 	flame_fx.global_position = cam.global_position - cb.z * 1.1 + cb.x * 0.22 - cb.y * 0.2
@@ -3394,6 +3455,12 @@ func _update_claw(dt: float) -> void:
 		sfx.play("flame_start", -2.0)
 	sfx.set_flame(firing)
 	flame_fx.emitting = firing
+	for fx in [flame_core, flame_smoke]:
+		fx.global_position = flame_fx.global_position
+		fx.global_basis = cb
+		fx.emitting = firing
+	flame_light.global_position = flame_fx.global_position - cb.z * 3.0
+	flame_light.light_energy = (3.0 + randf() * 1.5) if firing else 0.0
 	flame_tick -= dt
 	if not firing:
 		return
@@ -3735,6 +3802,7 @@ func _bottle_hit() -> void:
 			var dmg := 30.0 if z["boss"] else 48.0
 			_damage(z, dmg, false)
 			_burst((z["body"] as Node3D).global_position + Vector3(0, 1.2, 0), 28, Color(0.5, 0.02, 0.02), 3.0, 8.0, 0.6, 1)
+			_burst((z["body"] as Node3D).global_position + Vector3(0, 1.3, 0), 10, Color(0.55, 0.32, 0.08), 4.0, 9.0, 0.4, 1)   # schegge di vetro ambrato
 			if not z["boss"] and not z["dead"]:
 				z["body"].velocity = d.normalized() * 6.0
 				z["hurt_t"] = 0.7

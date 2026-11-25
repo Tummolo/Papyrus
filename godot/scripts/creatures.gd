@@ -180,7 +180,39 @@ static func build_zombie(kind: String, seed_: int) -> Dictionary:
 		for k in 5:
 			_part(spine, _capsule(0.012, rng.randf_range(0.2, 0.4)), algae, Vector3(rng.randf_range(-0.15, 0.15), rng.randf_range(0.1, 0.45), rng.randf_range(-0.13, 0.13)))
 	var glowm := Gen.glow(Color(0.5, 1.0, 0.3), 2.2)
-	match kind:
+	# boss rifatti in Blender (tools/blender/boss.py): corna, campana, tonaca, melma sono già nel modello
+	var boss_v2: bool = _mpfb_data(kind).get("joints", {}).has("boss_v2")
+	if boss_v2 and kind == "signora":   # mosche (sferette nere, non più quadrati) intorno alla testa e alla pancia
+		for at in [[head, 0.35, 26], [chest, 0.45, 18]]:
+			var flies := CPUParticles3D.new()
+			flies.amount = at[2]
+			flies.lifetime = 1.6
+			flies.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+			flies.emission_sphere_radius = at[1]
+			flies.gravity = Vector3.ZERO
+			flies.initial_velocity_min = 0.2
+			flies.initial_velocity_max = 0.7
+			flies.spread = 180.0
+			flies.orbit_velocity_min = 0.6
+			flies.orbit_velocity_max = 1.4
+			var fm := SphereMesh.new()
+			fm.radius = 0.008
+			fm.height = 0.012
+			fm.radial_segments = 4
+			fm.rings = 2
+			fm.material = Gen.mat(Color(0.02, 0.02, 0.02), 0.5)
+			flies.mesh = fm
+			(at[0] as Node3D).add_child(flies)
+	if boss_v2 and kind == "campanaro":   # il cuore nello squarcio: luce vera, pulsa con il rintocco
+		var heart := _part(chest, sm, Gen.glow(Color(1.0, 0.35, 0.08), 3.0), Vector3(0, 0.08, -0.17), Vector3(0.07, 0.09, 0.04))
+		var hl := OmniLight3D.new()
+		hl.light_color = Color(1.0, 0.4, 0.12)
+		hl.light_energy = 1.8
+		hl.omni_range = 4.0
+		hl.position = Vector3(0, 0.08, -0.3)
+		chest.add_child(hl)
+		heart.name = "cuore"
+	match ("" if boss_v2 else kind):
 		"strisciante":
 			for l in legs:
 				(l as Node3D).visible = false
@@ -552,6 +584,8 @@ static func set_layers(n: Node, layer: int) -> void:
 ## Dettagli che si leggono anche nella nebbia: occhi che brillano, ferite, costole scoperte;
 ## Maze con le corna di bufalo («il guardiano ha le corna», storia.md SYS-SEAL-01), Mattew che cola melma.
 static func _details(kind: String, rng: RandomNumberGenerator, head: Node3D, chest: Node3D, arms: Array, forearms: Array) -> void:
+	if _mpfb_data(kind).get("joints", {}).has("boss_v2"):
+		return   # il boss rifatto ha già tutto nel modello
 	var sm := SphereMesh.new()
 	sm.radius = 1.0
 	sm.height = 2.0

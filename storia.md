@@ -313,6 +313,39 @@ In ogni mappa ci sono luoghi fuori dal percorso principale. Ognuno ha una strutt
   - **cecchino:** lo schiocco supersonico e l'eco, poi una campana stonata in tritono e un ringhio lontano.
 - **Nel codice:** `viewmodel.gd` (`_make_flash`, `_muzzle`), `sfx.gd` (`shotgun`, `flame_start`, `flame`, `sniper`). Prova: `t_armi` (vampata a tempo fermo).
 
+### ART-BOSS-02 — I tre boss rifatti in Blender [FATTO 25/11]
+**Perché:** la revisione con la galleria (`t_galleria`) ha mostrato che i boss erano persone ingrandite con accessori fatti di capsule e coni. Due stili che stridono, sagome da uomo grosso e non da mostro.
+
+**Come:** `godot/tools/blender/boss.py` lavora sul corpo MPFB già in posa, in tre passaggi chiamati da `mostri.py`:
+1. **deforma** il corpo e i vestiti: stazza, gobba, gonfiore, magrezza;
+2. **ridipinge** pelle e vestiti;
+3. **modella le parti** e le lega alle ossa, così si animano con il resto.
+
+Poi tutto viene cotto in texture come prima. Nel file JSON il segno `boss_v2` dice al gioco di non aggiungere più gli accessori a capsule.
+
+- **Maze, il Soverchiatore:**
+  - colosso gobbo: torace largo il 38% in più, braccia e mani enormi con artigli neri, testa bassa in avanti;
+  - maschera di cranio di bufalo, con muso lungo, arcata, orbite scavate, narici e crepe;
+  - corna vere a 16 sezioni con anelli di crescita e punte nere, e la corona ossea che le unisce;
+  - criniera di 260 ciuffi su spalle e gobba;
+  - pelle di cuoio grigio-bruno con cicatrici, finimenti incrociati dipinti con borchie, brache di cuoio, stivali di fango, palo ferrato con punte.
+- **Mattew, l'Immondo:**
+  - gonfio e bitorzoluto, con la pancia che trabocca e la bocca che cede;
+  - pelle grigioverde con vene livide e chiazze gialle, 90 pustole gialle;
+  - colature di melma dal mento e dalla pancia, con la goccia in fondo;
+  - vestaglia bordeaux lurida, chiazzata di melma e sangue;
+  - mosche (sferette nere) intorno a testa e pancia.
+- **Lino, il Divoratore di Mondi:**
+  - alto e scarno, con dita lunghe;
+  - **campana tornita vera** al posto della testa: orlo spesso, vita, spalla, corona con le anse, bronzo scuro con verderame, iscrizione consumata, sangue sull'orlo, battacchio dentro;
+  - tonaca nera fino a terra con pieghe, orlo stracciato e polvere, aperta con uno squarcio ovale sul petto: dentro il cuore acceso, con una luce vera nel gioco;
+  - catena dal polso con un battacchio chiodato come mazza, moccoli sulle spalle.
+- **Strumenti:**
+  - `anteprima_mostro.py` rimonta un mostro esportato e lo renderizza di fronte, di tre quarti e il volto;
+  - `t_galleria` fotografa tutte le creature nel gioco (non è nella serie delle prove: si lancia a mano).
+- **Prestazioni:** circa 12.000 facce per Maze e Mattew, 9.400 per Lino. Sono un solo mostro alla volta e le prove dei boss passano.
+- **Da fare:** stesso trattamento per le bestie del parco (lupo mannaro e sasquatch soprattutto) e varietà di pose.
+
 ### ART-DET-01 — Più dettagli a nemici e luoghi [FATTO 24/11]
 - **Nemici:** pupille che brillano (verde malato; rosse per i boss), ferite aperte, a volte costole scoperte.
 - **Maze:** corna di bufalo a tre segmenti con le punte nere, anello al naso, finimenti di cuoio. Ora gli indizi («ha le corna») tornano con quello che si vede.

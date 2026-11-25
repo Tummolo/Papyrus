@@ -43,7 +43,13 @@ Sono 33 prove; i risultati vanno in `prove_risultati/` e non sono inviati su Git
 
 Attenzione: la prova `cecchino` misura gli FPS nel mirino e fallisce se il Mac è carico (per esempio con un simulatore iPhone acceso).
 
+## Revisione grafica
+- `MODO=finestra godot/tools/prova_tutto.sh galleria`: foto di tutte le creature (di fronte, di tre quarti, il volto).
+- `blender -b --python godot/tools/blender/anteprima_mostro.py -- bufalaro /percorso/uscita`: render di un mostro esportato.
+- Boss: `blender -b --python godot/tools/blender/mostri.py -- bufalaro signora campanaro` (deformazioni e parti in `boss.py`).
+
 ## Da fare (backlog in `storia.md`)
+- Bestie del parco (lupo mannaro, sasquatch) rifatte come i boss.
 - Zombie intermedi (élite) che lasciano frammenti di sigillo: 3 frammenti sbloccano la forma successiva della chela.
 - Bella Farnia: lotti con siepi, diario, diadema.
 - Inventario e più slot di salvataggio.

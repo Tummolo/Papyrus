@@ -15,3 +15,4 @@ desktop.ini
 .vscode/
 *.tmp
 prove_risultati/
+__pycache__/

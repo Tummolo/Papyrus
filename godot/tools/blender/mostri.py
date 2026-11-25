@@ -8,6 +8,8 @@ import bpy, bmesh, math, os, sys, json, random
 from mathutils import Vector, Matrix, noise
 from bl_ext.blender_org.mpfb.services.humanservice import HumanService
 from bl_ext.blender_org.mpfb.services.targetservice import TargetService
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import boss   # i tre boss: deformazioni, pelle e parti modellate (boss.py)
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "mostri")
 os.makedirs(OUT, exist_ok=True)
@@ -18,9 +20,9 @@ TIPI = {
     "annegato":   ({"gender": 1.0, "age": 0.5, "muscle": 0.3, "weight": 0.6}, 3500, (0.52, 0.6, 0.6), (0.55, 0.55, 0.5), (0.12, 0.2, 0.3)),
     "corridore":  ({"gender": 0.0, "age": 0.35, "muscle": 0.5, "weight": 0.25}, 3500, (0.55, 0.5, 0.45), (0.12, 0.14, 0.22), (0.1, 0.11, 0.15)),
     "gonfio":     ({"gender": 1.0, "age": 0.6, "muscle": 0.1, "weight": 1.0}, 3500, (0.45, 0.52, 0.38), (0.3, 0.33, 0.25), (0.2, 0.18, 0.14)),
-    "bufalaro":   ({"gender": 1.0, "age": 0.55, "muscle": 1.0, "weight": 1.0, "height": 1.0}, 9000, (0.45, 0.52, 0.38), (0.3, 0.33, 0.25), (0.2, 0.18, 0.14)),
-    "signora":    ({"gender": 1.0, "age": 0.8, "muscle": 0.15, "weight": 0.0, "height": 1.0}, 9000, (0.42, 0.47, 0.36), (0.28, 0.1, 0.08), (0.14, 0.12, 0.09)),
-    "campanaro":  ({"gender": 1.0, "age": 0.6, "muscle": 0.8, "weight": 0.6, "height": 1.0}, 9000, (0.4, 0.42, 0.42), (0.07, 0.065, 0.06), (0.12, 0.1, 0.1)),
+    "bufalaro":   ({"gender": 1.0, "age": 0.55, "muscle": 1.0, "weight": 1.0, "height": 1.0}, 16000, (0.45, 0.52, 0.38), (0.3, 0.33, 0.25), (0.2, 0.18, 0.14)),
+    "signora":    ({"gender": 1.0, "age": 0.8, "muscle": 0.15, "weight": 1.0, "height": 1.0}, 16000, (0.42, 0.47, 0.36), (0.28, 0.1, 0.08), (0.14, 0.12, 0.09)),
+    "campanaro":  ({"gender": 1.0, "age": 0.9, "muscle": 0.3, "weight": 0.0, "height": 1.0}, 16000, (0.4, 0.42, 0.42), (0.07, 0.065, 0.06), (0.12, 0.1, 0.1)),
     # bestie del Bosco del Circeo: corpo coperto di pelo (pelle = maglia = pantaloni), la testa è un accessorio del gioco
     "lupo":       ({"gender": 1.0, "age": 0.4, "muscle": 0.9, "weight": 0.35}, 4500, (0.2, 0.19, 0.18), (0.2, 0.19, 0.18), (0.16, 0.15, 0.14)),
     "daino":      ({"gender": 1.0, "age": 0.5, "muscle": 0.3, "weight": 0.0, "height": 1.0}, 4500, (0.36, 0.25, 0.16), (0.36, 0.25, 0.16), (0.3, 0.2, 0.12)),
@@ -34,8 +36,8 @@ VESTITI = {
     "annegato": (["toigo_fisherman_sweater", "toigo_wool_pants"], (0.55, 0.62, 0.6)),
     "corridore": (["elvs_crude_t-shirt_male", "cortu_cargo_pants", "shoes01"], (0.8, 0.8, 0.85)),
     "gonfio": (["male_worksuit01"], (0.6, 0.65, 0.5)),
-    "bufalaro": (["male_worksuit01", "culturalibre_male_boots"], (0.65, 0.6, 0.5)),
-    "signora": (["toigo_fisherman_sweater", "toigo_wool_pants"], (0.75, 0.25, 0.22)),   # vestaglia bordeaux
+    "bufalaro": (["culturalibre_male_boots"], (0.3, 0.25, 0.2)),   # a torso nudo: i finimenti sono dipinti
+    "signora": (["toigo_fisherman_sweater", "toigo_wool_pants"], (0.34, 0.1, 0.09)),   # vestaglia bordeaux lurida
     "campanaro": ([], (1, 1, 1)),   # la tonaca è un accessorio del gioco
 }
 
@@ -254,6 +256,8 @@ def build(tipo):
     for part, bone in GIUNTURA.items():
         pb = rig.pose.bones[bone]
         joints[part] = (rig.matrix_world @ pb.head).copy()
+    if tipo in boss.SHAPE:
+        boss.SHAPE[tipo]([body] + clothes, joints, face, PARTE)
     # colori: pelle livida, maglia e pantaloni strappati, scarpe, sangue, sporco
     me = body.data
     col = me.color_attributes.new("Col", "FLOAT_COLOR", "POINT")
@@ -326,6 +330,11 @@ def build(tipo):
             elif dm < 2.6 and p.z < mouth.z and abs(p.x - mouth.x) < 0.02 + 0.01 * noise.noise(p * 80.0):
                 c = c.lerp(Vector((0.12, 0.0, 0.0)), 0.75)   # sangue colato
         col.data[v.index].color = (c.x, c.y, c.z, 1.0)
+    if tipo in boss.COLOR:
+        boss.COLOR[tipo](body, joints, face, PARTE)
+    if tipo in boss.CLOTH:
+        for ob in clothes:
+            boss.CLOTH[tipo](ob)
     # vestiti uniti al corpo: le ossa (gruppi di vertici) hanno gli stessi nomi
     if clothes:
         bpy.ops.object.select_all(action="DESELECT")
@@ -336,6 +345,9 @@ def build(tipo):
         body.select_set(True)
         bpy.context.view_layer.objects.active = body
         bpy.ops.object.join()
+        me = body.data
+    if tipo in boss.PARTS:
+        boss.PARTS[tipo](body, joints, face, PARTE)
         me = body.data
     # copia ad alta definizione con rughe e pori, per le texture
     hi = body.copy()
@@ -379,7 +391,7 @@ def build(tipo):
         part = max(votes, key=votes.get)
         pieces.setdefault(part, []).append(f.index)
     bm.free()
-    if tipo in ("campanaro", "lupo", "daino", "sasquatch"):
+    if tipo in ("lupo", "daino", "sasquatch"):
         pieces.pop("head", None)   # la testa è la sua campana (accessorio del gioco)
     objs = []
     for part, faces in pieces.items():
@@ -412,6 +424,8 @@ def build(tipo):
     bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, tipo + ".glb"), export_format="GLB", use_selection=True,
                               export_vertex_color="ACTIVE", export_normals=True, export_materials="NONE", export_yup=True)
     data = {k: list(godot(v)) for k, v in joints.items()}
+    if tipo in boss.PARTS:
+        data["boss_v2"] = [1, 1, 1]   # il gioco non aggiunge più gli accessori fatti a capsule
     with open(os.path.join(OUT, tipo + ".json"), "w") as fh:
         json.dump(data, fh, indent=1)
     print("MOSTRO", tipo, sum(len(o.data.polygons) for o in objs), "facce,", len(objs), "pezzi")

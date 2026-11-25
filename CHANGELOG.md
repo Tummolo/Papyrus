@@ -2,6 +2,13 @@
 
 Le voci più recenti sono in alto. Il dettaglio tecnico e il registro delle prove sono in `storia.md` (Parte III).
 
+## 25/11/2026
+- **I tre boss rifatti in Blender:**
+  - Maze: colosso gobbo con maschera di cranio di bufalo, corna vere, criniera, artigli, palo ferrato;
+  - Mattew: gonfio, pustole, colature di melma, vestaglia lurida, mosche;
+  - Lino: campana di bronzo tornita con verderame, tonaca stracciata aperta sul cuore acceso, catena con la mazza.
+- **Nuovi strumenti:** galleria di tutte le creature (`t_galleria`) e anteprima dei mostri in Blender (`anteprima_mostro.py`).
+
 ## 24/11/2026
 - **Le armi sparano dalle canne:**
   - con doppietta e cecchino la chela non scatta più; la vampata esce dalla bocca delle canne;

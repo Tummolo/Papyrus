@@ -1333,6 +1333,63 @@ func t_armi() -> void:
 	_check(m.sfx.streams["shotgun"].get_length() > 2.0 and m.sfx.streams["sniper"].get_length() > 2.0, "suoni satanici lunghi (doppietta %.1f s, cecchino %.1f s)" % [m.sfx.streams["shotgun"].get_length(), m.sfx.streams["sniper"].get_length()])
 
 
+## Galleria per la revisione artistica: ogni mostro e ogni boss in posa, di fronte e di tre quarti, poca nebbia, niente HUD né mani.
+func t_galleria() -> void:
+	var kinds := ["contadino", "corridore", "annegato", "gonfio", "strisciante", "lupo", "daino", "sasquatch", "bufalaro", "signora", "campanaro"]
+	m.start_zone("bella_farnia", false)
+	await _wait(1.5)
+	_god()
+	for z in m.zombies:   # la scena resta vuota
+		(z["body"] as Node3D).visible = false
+		z["dead"] = true
+	m.esplora.freed.append("bella_farnia")   # niente didascalia degli antenati
+	m.ui.hud.visible = false
+	m.ui.area_t = 0.0
+	m.ui.caption("")
+	(m.hands_vp.get_parent() as CanvasItem).visible = false
+	m.env.fog_density = 0.004
+	var base: Vector3 = m.player.global_position
+	for i in kinds.size():
+		var kind: String = kinds[i]
+		var sc: float = Creatures.TYPES[kind].get("scale", 1.0)
+		m.phase = "play"
+		var fwd: Vector3 = -m.player.global_transform.basis.z
+		fwd.y = 0
+		fwd = fwd.normalized()
+		var dist := 1.5 * sc + 1.3
+		var z: Dictionary = m._make_zombie(kind, base + fwd * dist, 990 + i)
+		z["state"] = "idle"
+		z["wander"] = Vector3.ZERO
+		await _render_frames(6)
+		m.phase = "pose"   # niente IA: la creatura resta ferma
+		var body: Node3D = z["body"]
+		body.global_position = base + fwd * dist
+		body.look_at(base, Vector3.UP)   # guarda verso la camera
+		_teleport(base)
+		_look_at(body.global_position + Vector3(0, 0.95 * sc, 0))
+		m.ui.area_t = 0.0
+		m.ui.caption("")
+		m.ui.boss_box.visible = false
+		await _render_frames(4)
+		await _shot("%02d_%s_fronte" % [i, kind])
+		body.rotate_y(0.9)
+		await _render_frames(3)
+		await _shot("%02d_%s_tre_quarti" % [i, kind])
+		# primo piano della testa
+		_look_at(body.global_position + Vector3(0, 1.55 * sc, 0))
+		m.cam.fov = 28.0
+		body.rotate_y(-0.9)
+		await _render_frames(3)
+		await _shot("%02d_%s_volto" % [i, kind])
+		m.cam.fov = 72.0
+		body.visible = false
+		body.global_position = base + Vector3(0, -50, 0)
+		z["dead"] = true
+		await _render_frames(2)
+	m.phase = "play"
+	_check(true, "galleria di %d creature" % kinds.size())
+
+
 func t_comandi() -> void:
 	m.start_zone("colle_piuccio", false)
 	await _wait(1.5)

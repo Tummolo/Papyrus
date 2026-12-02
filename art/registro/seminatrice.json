@@ -1,0 +1,35 @@
+{
+ "autore": "Papyrus (ricetta in tools/blender/props.py)",
+ "avvisi": [],
+ "categoria": "attrezzo",
+ "collisioni": "nel codice",
+ "costo_eur": 0,
+ "data": "2026-12-02",
+ "descrizione": "Seminatrice rossa arrugginita con ruote a raggi.",
+ "dimensioni_m": [
+  1.94,
+  1.086,
+  2.13
+ ],
+ "errori": [],
+ "file": "godot/assets/props/seminatrice.glb",
+ "id": "seminatrice",
+ "licenza": "opera originale del progetto",
+ "lod": "nessuno",
+ "materiali": [
+  "metallo",
+  "opaco"
+ ],
+ "modello_generativo": null,
+ "nome": "Seminatrice a traino",
+ "origine": "procedurale, Blender",
+ "poligoni": 1856,
+ "prompt": null,
+ "scene": [
+  "bella_farnia"
+ ],
+ "seed": 7,
+ "stato": "VALIDATO",
+ "texture": "colori nei vertici con occlusione cotta",
+ "versione": 6
+}

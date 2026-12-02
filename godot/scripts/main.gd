@@ -89,6 +89,7 @@ var right_on := true
 var anim := 0.0
 var autosave_t := 60.0
 var step_sign := 1.0
+var in_casa := false        # dentro una stanza: passi sul pavimento, riverbero, niente grilli
 var cut_t := 0.0
 var cut_stage := 0
 var head_vel := Vector3.ZERO
@@ -339,6 +340,8 @@ func _build_player() -> void:
 	for part in [[Vector3(0, 0.95, 0.05), Vector3(0.34, 0.75, 0.22)], [Vector3(0, 1.62, 0.05), Vector3(0.12, 0.14, 0.13)], [Vector3(-0.1, 0.45, 0.05), Vector3(0.11, 0.45, 0.11)], [Vector3(0.1, 0.45, 0.05), Vector3(0.11, 0.45, 0.11)]]:
 		var sh := MeshInstance3D.new()
 		var sm := SphereMesh.new()
+		sm.radial_segments = 10
+		sm.rings = 5
 		sh.mesh = sm
 		sh.material_override = shadow_m
 		sh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
@@ -1096,6 +1099,8 @@ func start_zone(id: String, from_cut: bool, data = null) -> void:
 	forest_first = false
 	store.setup(id)
 	esplora.setup(id)
+	for l in find_children("*", "OmniLight3D", true, false):
+		_lampada_lontana(l)
 	ui.area(String(World.ZONES[id]["name"]), String(sub[id]))
 	if from_cut:
 		ui.toast("Ora sei Papyrus. I morti si sono alzati.")
@@ -1103,10 +1108,17 @@ func start_zone(id: String, from_cut: bool, data = null) -> void:
 	save_game(false)
 
 
+## Sole velato a Bella Farnia: ombre meno nere (ART_BIBLE, regola 2). Le altre zone aspettano l'approvazione.
+func _ombra_fuori() -> float:
+	return 0.86 if zone == "bella_farnia" else 1.0
+
+
 ## Luce di zona: notte al Conad, sottobosco scuro e nebbia verdastra al Circeo, alba grigia altrove.
 func _zone_light(id: String) -> void:
 	var night := id == "conad_notte"
 	var wood := id == "circeo"
+	sun.shadow_opacity = _ombra_fuori()
+	env.fog_sun_scatter = 0.18 if id == "bella_farnia" else 0.0   # la nebbia si scalda verso il sole velato
 	sun.light_color = Color(0.86, 0.86, 0.9)   # il Circeo e l'epilogo lo cambiano: qui torna sempre quello di base
 	sun.light_energy = 0.06 if night else (0.35 if wood else 0.55)
 	env.ambient_light_energy = 0.12 if night else (0.38 if wood else 0.55)
@@ -1114,7 +1126,19 @@ func _zone_light(id: String) -> void:
 	env.fog_light_color = Color(0.1, 0.11, 0.14) if night else (Color(0.42, 0.48, 0.4) if wood else Color(0.56, 0.58, 0.56))
 
 
+## Le lampade piccole oltre la nebbia non si calcolano. Quelle grandi (lago, fuochi, neon) schiariscono da lontano: restano.
+func _lampada_lontana(l: OmniLight3D) -> void:
+	if l.omni_range >= 9.0 or cam.is_ancestor_of(l):
+		return
+	l.distance_fade_enabled = true
+	l.distance_fade_begin = 45.0
+	l.distance_fade_length = 15.0
+
+
 func _reset_timers() -> void:
+	in_casa = false
+	sun.shadow_opacity = _ombra_fuori()
+	sfx.quiet()
 	fire_t = 9.0
 	punch_t = 9.0
 	fire_cd = 0.0
@@ -1133,7 +1157,7 @@ func _reset_timers() -> void:
 
 func next_zone() -> void:
 	var nxt := String(World.ZONES[zone]["next"])
-	if nxt == "":
+	if nxt == "" or loading:
 		return
 	flash_f = 1.0
 	sfx.play("click")
@@ -1165,6 +1189,7 @@ func resume() -> void:
 
 func lose() -> void:
 	phase = "dead"
+	sfx.quiet()
 	_flame_off()
 	_scope_off()
 	vm.visible = true
@@ -1277,6 +1302,7 @@ func _beach_splash() -> void:
 func main_menu() -> void:
 	phase = "menu"
 	_capture(false)
+	sfx.quiet()
 	_flame_off()
 	_clear_actors()
 	epilogue_on = false
@@ -1809,7 +1835,8 @@ func _update_player(dt: float) -> void:
 			var p := player.global_position
 			var gc: Color = world.ground_img.get_pixelv(_img_px(p))
 			var road: bool = gc.b > 0.5 or (gc.r + gc.g + gc.b) < 0.3
-			sfx.play("step_hard" if road else "step", -8.0, randf_range(0.9, 1.1))
+			var casa := in_casa
+			sfx.play("step_wood" if casa and not zone.begins_with("conad") else ("step_hard" if road else "step"), -8.0, randf_range(0.9, 1.1))
 	else:
 		move_amt = maxf(0.0, move_amt - dt * 4.0)
 	cam.position.y = EYE + sin(bob_t * 2.0) * 0.025 * move_amt
@@ -1831,6 +1858,7 @@ func _update_intro(dt: float) -> void:
 	if beach_on:
 		_update_beach(dt)
 		return
+	sfx.set_place(false, INF, zone, dt)
 	autosave_t -= dt
 	if autosave_t <= 0.0:
 		autosave_t = 60.0
@@ -2106,6 +2134,9 @@ func _update_play(dt: float) -> void:
 				z["wander"] = Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)).normalized() * (0.35 if randf() < 0.6 else 0.0)
 			vel = z["wander"]
 		z["last_pos"] = body.global_position
+		if not world.muri_celle.is_empty():   # scavalca i muretti dei lotti
+			var rr: Node3D = z["rig"]["root"]
+			rr.position.y = move_toward(rr.position.y, 0.75 if world.muri_celle.has(Vector2i(floori(body.global_position.x), floori(body.global_position.z))) else 0.0, dt * 3.5)
 		vel.y = -2.0
 		body.velocity = vel
 		body.move_and_slide()
@@ -2187,6 +2218,9 @@ func _update_play(dt: float) -> void:
 	for room in world.inter.get("rooms", []):
 		if Geometry2D.is_point_in_polygon(Vector2(pp.x, pp.z), PackedVector2Array(room)):
 			inside = true
+	in_casa = inside
+	sun.shadow_opacity = 1.0 if inside else _ombra_fuori()   # al chiuso il sole non passa dai muri
+	sfx.set_place(inside, nearest, zone, dt)
 	sfx.set_music(1.0 if inside else 0.0, 1.0 if ui.boss_box.visible else 0.0, dt)
 	# obiettivi
 	var explore_obj: bool = esplora.update(dt)

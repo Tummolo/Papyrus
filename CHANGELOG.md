@@ -2,6 +2,22 @@
 
 Le voci più recenti sono in alto. Il dettaglio tecnico e il registro delle prove sono in `storia.md` (Parte III).
 
+## 2/12/2026 (branch `studio/m0-m2`, non ancora su `main`)
+- **Salvataggi e finale:**
+  - il salvataggio in memoria non cambia più mentre si gioca: prima, dopo una morte, il Bosco del Circeo poteva restare bloccato con tre fuochi accesi e nessuna alba;
+  - battuto Lino, l'epilogo arriva anche se si mette in pausa, si esce o si ricarica; un clic nei primi 2 secondi non lo salta; non si può più morire dopo averlo battuto;
+  - una partita nuova non eredita carte, supercarica, sfide o luce di quella prima; gli oggetti presi restano presi dopo un caricamento dal disco;
+  - l'uscita carica la zona una volta sola (prima fino a tre).
+- **Combattimento:** l'orda e Lino non nascono più dentro gli edifici (prima succedeva a Lino da 16 angoli su 72); niente fiamme orfane nel menu; il lanciafiamme si spegne in pausa e alla morte; le mosche di Mattew non lasciano la torcia spenta.
+- **Boss:** Maze ha di nuovo pustole e forcone; Lino occhi di brace, fiammelle, campanello, cuore che pulsa e catena visibile; le armi sono nella mano giusta.
+- **Bella Farnia (vertical slice):**
+  - lotti di dieci case lungo il tragitto, con muretti, ringhiere, pilastri, cancelli aperti e siepi (gli zombie scavalcano i muretti);
+  - rimessa, radio a valvole, edicola votiva, seminatrice e cassette rifatte in Blender; il disegno a carboncino del 1932 si legge;
+  - strada bianca con ghiaia e pozzanghere; facciate con persiane, davanzali, crociere e colature; via le scintille bianche sui vetri;
+  - passi sul legno al chiuso, riverbero negli interni, grilli che tacciono quando c'è un nemico.
+- **Meno lavoro per la scheda video:** a Bella Farnia circa un terzo di triangoli in meno in quasi tutti i punti (al campo da 1,50 a 0,85 milioni). Gli FPS restano uguali entro ±1,5, con tutti gli oggetti nuovi.
+- **Strumenti:** studio agentico (`CLAUDE.md`, `.claude/`), Asset Factory, punti di osservazione riproducibili con confronto visivo, prova `regressioni`.
+
 ## 25/11/2026
 - **Trama: il lago è un falso ricordo.**
   - Aniele ha la chela dal risveglio sulla spiaggia: il filmato non gliene dà più una seconda.

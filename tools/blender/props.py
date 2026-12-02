@@ -26,6 +26,12 @@ def tinta(v, col, var=0.18, sporco=0.35, base_z=None):
     return (*[x ** 2.2 for x in c], 1.0)
 
 
+def tono(col, a, b):
+    """Stesso colore, più chiaro o più scuro (un fattore solo: uno per canale darebbe assi arcobaleno)."""
+    k = R.uniform(a, b)
+    return [c * k for c in col]
+
+
 def colora(b, lay, verts, col, var, base_z=0.0):
     for v in verts:
         v[lay] = tinta(v.co, col, var, base_z=base_z)
@@ -105,13 +111,13 @@ def coppi(x0, x1, y0, z0, y1, z1, col, passo=0.2):
     """Falda di coppi laziali: file di mezzi tubi sovrapposti da (y0,z0) in gronda a (y1,z1) in colmo."""
     n = max(1, round((x1 - x0) / passo))
     L = math.hypot(y1 - y0, z1 - z0)
-    righe = max(1, round(L / 0.36))
+    righe = max(1, round(L / 0.56))
     for i in range(n):
         x = x0 + (i + 0.5) * (x1 - x0) / n
         for k in range(righe):
             f0, f1 = k / righe, min(1.0, (k + 1.18) / righe)
             j = R.uniform(-0.012, 0.012)
-            c = [q * R.uniform(0.78, 1.15) for q in col]
+            c = tono(col, 0.78, 1.15)
             cil((x + j, y0 + (y1 - y0) * f0, z0 + (z1 - z0) * f0 + 0.015), (x + j, y0 + (y1 - y0) * f1, z0 + (z1 - z0) * f1 + 0.04), 0.085, 0.07, c, seg=6, var=0.3)
 
 
@@ -133,7 +139,7 @@ def rimessa():
                 continue                                           # un'asse manca
             q = Vector(p0) + d * ((i + .5) / n)
             h = alt - R.uniform(0, .12)
-            box((q.x, q.y, h / 2 + R.uniform(0, .05)), (0.145, 0.028, h), [c * R.uniform(.75, 1.12) for c in (LEGNO_V if R.random() < .7 else LEGNO)], rot=(0, R.uniform(-.012, .012), math.atan2(d.y, d.x) + R.uniform(-.02, .02)), bevel=0, div=3, jit=.004)
+            box((q.x, q.y, h / 2 + R.uniform(0, .05)), (0.145, 0.028, h), tono((LEGNO_V if R.random() < .7 else LEGNO), .75, 1.12), rot=(0, R.uniform(-.012, .012), math.atan2(d.y, d.x) + R.uniform(-.02, .02)), bevel=0, div=1, jit=.004)
     parete((-2.5, 2.05, 0), (2.5, 2.05, 0), 2.75)
     parete((-2.52, -2.0, 0), (-2.52, 2.0, 0), 2.6)
     parete((2.52, -2.0, 0), (2.52, 2.0, 0), 2.6)
@@ -145,7 +151,8 @@ def rimessa():
         box((x, 0, 2.86), (.1, 4.7, .14), LEGNO, rot=(0.06, 0, 0), div=4)
     for y in (-2.2, -1.1, 0, 1.1, 2.2):
         box((0, y, 2.97 + y * .06), (5.5, .08, .05), LEGNO_V, div=5)
-    coppi(-2.75, 2.75, -2.35, 2.9, 2.4, 3.18, COTTO, .23)
+    box((0, .02, 3.0), (5.4, 4.7, .02), LEGNO_V, rot=(0.06, 0, 0), bevel=0, div=4)          # tavolato: senza, il sole passa a righe tra i coppi
+    coppi(-2.75, 2.75, -2.35, 2.9, 2.4, 3.18, COTTO, .36)
     # banco da lavoro sul fondo, morsa e ferri
     box((-1.2, 1.6, .86), (1.9, .62, .07), LEGNO, div=3, jit=.003)
     for x in (-2.05, -.35):
@@ -241,14 +248,15 @@ def edicola():
     box((0, .215, 1.42), (.2, .02, .46), (.38, .16, .15), bevel=.004, var=.4)                          # la veste
     cil((0, .222, 1.69), (0, .206, 1.69), .075, .075, (.66, .52, .4), seg=14, var=.2)                  # il volto, consumato
     cil((0, .228, 1.69), (0, .218, 1.69), .115, .115, (.62, .5, .2), seg=18, var=.3)
-    for k in range(9):                                                                                # arco della nicchia
-        a = math.pi * (k + .5) / 9
-        box((math.cos(a) * .34, .02, 1.86 + math.sin(a) * .17), (.14, .66, .11), CALCE, rot=(0, -a + math.pi / 2, 0), bevel=.006)
+    for k in range(24):                                                                                # arco della nicchia, a conci pieni
+        x = -.4 + .8 * (k + .5) / 24
+        zz = 1.86 + .18 * math.sqrt(max(0.0, 1 - (x / .34) ** 2))
+        box((x, .02, (zz + 2.06) / 2), (.0345, .66, 2.06 - zz), CALCE, bevel=0)
     box((0, .03, 2.09), (1.0, .7, .14), CALCE, bevel=.015, div=2)
     for y0, y1 in ((-.52, .03), (.58, .03)):
         coppi(-.62, .62, y0, 2.15, y1, 2.43, COTTO, .17)
     for k in range(7):
-        cil((-.6 + k * .17, .03, 2.47), (-.43 + k * .17, .03, 2.47), .07, .06, [c * R.uniform(.8, 1.1) for c in COTTO], seg=8)
+        cil((-.6 + k * .17, .03, 2.47), (-.43 + k * .17, .03, 2.47), .07, .06, tono(COTTO, .8, 1.1), seg=8)
     cil((0, .03, 2.48), (0, .03, 2.9), .012, .012, RUGGINE, "metallo", 6)
     cil((-.11, .03, 2.78), (.11, .03, 2.78), .011, .011, RUGGINE, "metallo", 6)
     cil((.2, -.16, 1.105), (.2, -.16, 1.2), .03, .035, (.5, .06, .05), "vetro", 10)                   # lumino
@@ -293,7 +301,7 @@ def cassette():
         z0, a = k * .4, R.uniform(-.06, .06)
         for w in range(3):
             for sy in (-1, 1):
-                box((0, sy * .17, z0 + .07 + w * .12), (.48, .014, .085), [q * R.uniform(.8, 1.15) for q in LEGNO], rot=(0, 0, a), bevel=0, div=2, jit=.004)
+                box((0, sy * .17, z0 + .07 + w * .12), (.48, .014, .085), tono(LEGNO, .8, 1.15), rot=(0, 0, a), bevel=0, div=2, jit=.004)
             for sx in (-1, 1):
                 box((sx * .235, 0, z0 + .07 + w * .12), (.014, .34, .085), LEGNO_V, rot=(0, 0, a), bevel=0, jit=.004)
         for sx in (-1, 1):
@@ -323,19 +331,38 @@ def pilastro():
     box((0, -.292, 1.22), (.17, .006, .02), (.03, .03, .03), bevel=0)
 
 
+def cancello():
+    """Anta di cancello in ferro, cardine nell'origine, si apre lungo +X."""
+    for z in (.18, 1.28):
+        box((.62, 0, z), (1.2, .035, .04), RUGGINE, "metallo", bevel=0)
+    for x in (.02, 1.22):
+        box((x, 0, .75), (.04, .04, 1.2), RUGGINE, "metallo", bevel=0)
+    for k in range(9):
+        cil((.12 + k * .125, 0, .16), (.12 + k * .125, 0, 1.42), .011, .009, RUGGINE, "metallo", 6)
+        cil((.12 + k * .125, 0, 1.42), (.12 + k * .125, 0, 1.5), .02, .001, RUGGINE, "metallo", 6)
+    cil((1.18, .03, .0), (1.18, .03, .45), .012, .012, FERRO, "metallo", 6)        # paletto a terra
+    box((1.16, .03, .78), (.1, .03, .16), FERRO, "metallo", bevel=0)
+
+
 def siepe():
     """Modulo di siepe da 2 m: nuvola di foglie su un nucleo scuro, potata male."""
     b, lay = bm_di("opaco")
-    box((0, 0, .55), (1.9, .42, 1.05), (.07, .1, .05), bevel=.1, seg=2, div=3, var=.4)
-    for k in range(430):
-        x, y, z = R.uniform(-1.02, 1.02), R.choice((-1, 1)) * R.uniform(.16, .34), R.uniform(.05, 1.18)
-        if z > 1.0:
-            y *= R.uniform(0, 1)
-        s, a = R.uniform(.05, .11), R.uniform(0, 6.28)
-        c = [q * R.uniform(.7, 1.35) for q in (.15, .21, .09)]
-        d1 = Vector((math.cos(a) * s, math.sin(a) * s * .6, R.uniform(-.03, .05)))
-        d2 = Vector((-math.sin(a) * s * .5, math.cos(a) * s * .4, R.uniform(.01, .07)))
-        p = Vector((x, y, z))
+    for k in range(4):                                                                                 # nucleo a cespi, non una scatola
+        tmp = bmesh.new()
+        bmesh.ops.create_icosphere(tmp, subdivisions=2, radius=1.0)
+        cx, rz = -.75 + k * .5, R.uniform(.42, .5)
+        for v in tmp.verts:
+            q = v.co * (1 + .12 * noise.noise(v.co * 2.0 + Vector((k * 3.0, 0, 0))))
+            v.co = Vector((cx + q.x * .38, q.y * .2, rz + q.z * rz))
+        fondi(tmp, b, lay, (.07, .1, .05), .5)
+    for k in range(190):
+        t, x = R.uniform(-.35, math.pi + .35), R.uniform(-1.05, 1.05)
+        g = 1 + .22 * noise.noise(Vector((x * 2.5, t, 0)))
+        p = Vector((x, math.cos(t) * .3 * g, max(.04, .52 + math.sin(t) * .56 * g)))
+        s, a = R.uniform(.08, .14), R.uniform(0, 6.28)
+        c = tono((.15, .21, .09), .6, 1.3)
+        d1 = Vector((math.cos(a) * s, math.sin(a) * s * .5, R.uniform(-.04, .04)))
+        d2 = Vector((-math.sin(a) * s * .6, math.cos(a) * s * .3, R.uniform(.02, .06)))
         vs = [b.verts.new(q) for q in (p - d1, p + d2, p + d1, p - d2)]
         for v in vs:
             v[lay] = tinta(v.co, c, .3)

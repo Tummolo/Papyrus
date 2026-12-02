@@ -1,0 +1,29 @@
+{
+ "autore": "Papyrus",
+ "avvisi": [],
+ "categoria": "mostri",
+ "collisioni": "nel codice",
+ "costo_eur": 0,
+ "descrizione": "asset già nel gioco, censito",
+ "dimensioni_m": [
+  1.056,
+  2.046,
+  1.415
+ ],
+ "errori": [],
+ "file": "godot/assets/mostri/bufalaro.glb",
+ "id": "bufalaro",
+ "licenza": "CC0 (MPFB/MakeHuman) + opera originale",
+ "lod": "nessuno",
+ "materiali": [],
+ "modello_generativo": null,
+ "nome": "bufalaro",
+ "origine": "procedurale, Blender",
+ "poligoni": 15992,
+ "prompt": null,
+ "scene": [],
+ "seed": null,
+ "stato": "VALIDATO",
+ "texture": "1024 px cotte",
+ "versione": 1
+}

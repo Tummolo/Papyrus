@@ -1,0 +1,31 @@
+{
+ "autore": "Papyrus",
+ "avvisi": [
+  "144 triangoli degeneri"
+ ],
+ "categoria": "mostri",
+ "collisioni": "nel codice",
+ "costo_eur": 0,
+ "descrizione": "asset già nel gioco, censito",
+ "dimensioni_m": [
+  0.876,
+  2.058,
+  0.869
+ ],
+ "errori": [],
+ "file": "godot/assets/mostri/campanaro.glb",
+ "id": "campanaro",
+ "licenza": "CC0 (MPFB/MakeHuman) + opera originale",
+ "lod": "nessuno",
+ "materiali": [],
+ "modello_generativo": null,
+ "nome": "campanaro",
+ "origine": "procedurale, Blender",
+ "poligoni": 15987,
+ "prompt": null,
+ "scene": [],
+ "seed": null,
+ "stato": "VALIDATO",
+ "texture": "1024 px cotte",
+ "versione": 1
+}

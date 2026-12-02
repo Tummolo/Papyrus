@@ -1,5 +1,7 @@
 # Passaggio di consegne — 24/11/2026
 
+> **Aggiornamento 3/12:** sul branch `studio/m0-m2` (non inviato) c'è lo studio agentico e la slice di Bella Farnia. Leggi prima [`docs/studio/SESSION_HANDOFF.md`](docs/studio/SESSION_HANDOFF.md).
+
 Cosa c'è, dove sta e cosa resta da fare. Per la storia completa vedi [`storia.md`](storia.md); per l'elenco delle novità vedi [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Stato

@@ -1,0 +1,31 @@
+{
+ "autore": "Papyrus",
+ "avvisi": [
+  "4 triangoli degeneri"
+ ],
+ "categoria": "mostri",
+ "collisioni": "nel codice",
+ "costo_eur": 0,
+ "descrizione": "asset già nel gioco, censito",
+ "dimensioni_m": [
+  0.434,
+  1.151,
+  0.5
+ ],
+ "errori": [],
+ "file": "godot/assets/mostri/annegato.glb",
+ "id": "annegato",
+ "licenza": "CC0 (MPFB/MakeHuman) + opera originale",
+ "lod": "nessuno",
+ "materiali": [],
+ "modello_generativo": null,
+ "nome": "annegato",
+ "origine": "procedurale, Blender",
+ "poligoni": 3498,
+ "prompt": null,
+ "scene": [],
+ "seed": null,
+ "stato": "VALIDATO",
+ "texture": "1024 px cotte",
+ "versione": 1
+}

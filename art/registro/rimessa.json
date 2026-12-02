@@ -1,0 +1,36 @@
+{
+ "autore": "Papyrus (ricetta in tools/blender/props.py)",
+ "avvisi": [],
+ "categoria": "architettura",
+ "collisioni": "nel codice",
+ "costo_eur": 0,
+ "data": "2026-12-02",
+ "descrizione": "Rimessa aperta di podere: assi sconnesse, coppi, banco, attrezzi, paglia. Contiene il primo indizio.",
+ "dimensioni_m": [
+  5.5,
+  3.284,
+  4.763
+ ],
+ "errori": [],
+ "file": "godot/assets/props/rimessa.glb",
+ "id": "rimessa",
+ "licenza": "opera originale del progetto",
+ "lod": "nessuno",
+ "materiali": [
+  "opaco",
+  "metallo",
+  "vetro"
+ ],
+ "modello_generativo": null,
+ "nome": "Rimessa agricola",
+ "origine": "procedurale, Blender",
+ "poligoni": 8584,
+ "prompt": null,
+ "scene": [
+  "bella_farnia"
+ ],
+ "seed": 7,
+ "stato": "VALIDATO",
+ "texture": "colori nei vertici con occlusione cotta",
+ "versione": 6
+}

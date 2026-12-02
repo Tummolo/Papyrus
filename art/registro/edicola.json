@@ -1,0 +1,38 @@
+{
+ "autore": "Papyrus (ricetta in tools/blender/props.py)",
+ "avvisi": [],
+ "categoria": "narrativo",
+ "collisioni": "nel codice",
+ "costo_eur": 0,
+ "data": "2026-12-02",
+ "descrizione": "Edicola di campagna in tufo e calce con affresco scrostato, lumino, fiori secchi.",
+ "dimensioni_m": [
+  1.525,
+  2.911,
+  1.209
+ ],
+ "errori": [],
+ "file": "godot/assets/props/edicola.glb",
+ "id": "edicola",
+ "licenza": "opera originale del progetto",
+ "lod": "nessuno",
+ "materiali": [
+  "opaco",
+  "metallo",
+  "vetro",
+  "luce"
+ ],
+ "modello_generativo": null,
+ "nome": "Edicola votiva",
+ "origine": "procedurale, Blender",
+ "poligoni": 2404,
+ "prompt": null,
+ "scene": [
+  "bella_farnia",
+  "sabaudia"
+ ],
+ "seed": 7,
+ "stato": "VALIDATO",
+ "texture": "colori nei vertici con occlusione cotta",
+ "versione": 6
+}

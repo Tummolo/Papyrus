@@ -1,0 +1,29 @@
+{
+ "autore": "Papyrus",
+ "avvisi": [],
+ "categoria": "chela",
+ "collisioni": "nel codice",
+ "costo_eur": 0,
+ "descrizione": "asset già nel gioco, censito",
+ "dimensioni_m": [
+  0.142,
+  0.163,
+  0.127
+ ],
+ "errori": [],
+ "file": "godot/assets/chela/carpo.glb",
+ "id": "carpo",
+ "licenza": "opera originale del progetto",
+ "lod": "nessuno",
+ "materiali": [],
+ "modello_generativo": null,
+ "nome": "carpo",
+ "origine": "procedurale, Blender",
+ "poligoni": 4998,
+ "prompt": null,
+ "scene": [],
+ "seed": null,
+ "stato": "VALIDATO",
+ "texture": "1024 px cotte",
+ "versione": 1
+}

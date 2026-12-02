@@ -1,0 +1,35 @@
+{
+ "autore": "Papyrus (ricetta in tools/blender/props.py)",
+ "avvisi": [],
+ "categoria": "modulare",
+ "collisioni": "nel codice",
+ "costo_eur": 0,
+ "data": "2026-12-02",
+ "descrizione": "Pilastro intonacato con cassetta della posta.",
+ "dimensioni_m": [
+  0.46,
+  1.765,
+  0.525
+ ],
+ "errori": [],
+ "file": "godot/assets/props/pilastro.glb",
+ "id": "pilastro",
+ "licenza": "opera originale del progetto",
+ "lod": "nessuno",
+ "materiali": [
+  "opaco",
+  "metallo"
+ ],
+ "modello_generativo": null,
+ "nome": "Pilastro di cancello",
+ "origine": "procedurale, Blender",
+ "poligoni": 268,
+ "prompt": null,
+ "scene": [
+  "bella_farnia"
+ ],
+ "seed": 7,
+ "stato": "VALIDATO",
+ "texture": "colori nei vertici con occlusione cotta",
+ "versione": 6
+}

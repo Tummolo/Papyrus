@@ -1,0 +1,29 @@
+{
+ "autore": "Papyrus",
+ "avvisi": [],
+ "categoria": "chela",
+ "collisioni": "nel codice",
+ "costo_eur": 0,
+ "descrizione": "asset già nel gioco, censito",
+ "dimensioni_m": [
+  0.187,
+  0.256,
+  0.47
+ ],
+ "errori": [],
+ "file": "godot/assets/chela/doppietta.glb",
+ "id": "doppietta",
+ "licenza": "opera originale del progetto",
+ "lod": "nessuno",
+ "materiali": [],
+ "modello_generativo": null,
+ "nome": "doppietta",
+ "origine": "procedurale, Blender",
+ "poligoni": 6460,
+ "prompt": null,
+ "scene": [],
+ "seed": null,
+ "stato": "VALIDATO",
+ "texture": "colori nei vertici o materiale nel codice",
+ "versione": 1
+}

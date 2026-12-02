@@ -4,6 +4,7 @@ extends Node3D
 
 const Gen = preload("res://scripts/gen.gd")
 const Shaders = preload("res://scripts/shaders.gd")
+const Props = preload("res://scripts/props.gd")
 
 const ZONES := {
 	# ordine del viaggio (storia.md cap. 4): data = file in res://data se diverso dall'id
@@ -89,6 +90,7 @@ func build(id: String) -> void:
 	_build_water()
 	_build_trees()
 	_build_grass()
+	_build_lots()
 	_build_props()
 	_build_details()
 
@@ -166,8 +168,16 @@ func in_building(p: Vector2, clearance: float) -> bool:
 
 
 func road_dist(p: Vector2) -> float:
+	return _road_dist_in(p, data["roads"])
+
+
+func _roads_near(p: Vector2, r: float) -> Array:
+	return data["roads"].filter(func(o): return _road_dist_in(p, [o]) < r)
+
+
+func _road_dist_in(p: Vector2, roads: Array) -> float:
 	var best := 1e9
-	for r in data["roads"]:
+	for r in roads:
 		var pts: Array = r["p"]
 		for i in pts.size() - 1:
 			var a := _v2(pts[i])
@@ -197,6 +207,12 @@ func _paint(rect: Rect2, circle_c: Vector2, circle_r: float, col: Color) -> void
 				if Vector2(wx, wy).distance_to(circle_c) > circle_r:
 					continue
 			ground_img.set_pixel(x, y, col)
+
+
+## Toglie l'erba sotto un riparo costruito dopo la mappa (suolo: fango nero).
+func clear_grass(rect: Rect2) -> void:
+	_paint(rect, Vector2.ZERO, 0.0, Color(0, 0, 0, 1))
+	map_tex.update(ground_img)
 
 
 ## Pavimento degli interni: niente erba (classe "pietra" = nero).
@@ -342,6 +358,7 @@ func _build_ground() -> void:
 	mat.set_shader_parameter("noise_tex", noise_t)
 	mat.set_shader_parameter("nrm_tex", nrm_t)
 	mat.set_shader_parameter("half_size", half)
+	mat.set_shader_parameter("slice", 1.0 if zone_id == "bella_farnia" else 0.0)   # le altre zone aspettano l'approvazione
 	m.material_override = mat
 	add_child(m)
 	var cs := CollisionShape3D.new()
@@ -441,6 +458,7 @@ func _build_buildings() -> void:
 			if not greenhouse:
 				n_flat += 1
 	var wm := Gen.shader_mat(Shaders.FACADE)
+	wm.set_shader_parameter("slice", 1.0 if zone_id == "bella_farnia" else 0.0)
 	wm.set_shader_parameter("noise_tex", noise_t)
 	wm.set_shader_parameter("nrm_tex", nrm_t)
 	if n_walls > 0:
@@ -869,7 +887,36 @@ func _shift_mesh(m: PrimitiveMesh, dy: float) -> ArrayMesh:
 	return out
 
 
-func _multimesh(mesh: Mesh, mat: Material, xforms: Array, shadows: bool, colors: Array = []) -> MultiMeshInstance3D:
+## Le ripetizioni sono divise in celle: la scheda video scarta quelle fuori vista o oltre cam.far
+## (prima ogni albero della mappa veniva disegnato sempre, anche nelle ombre).
+const CELLA := 72.0
+
+
+func _multimesh(mesh: Mesh, mat: Material, xforms: Array, shadows: bool, colors: Array = [], vista := 0.0, cella := CELLA) -> void:
+	# poche facce in tutto: un disegno solo costa meno di decine di celle (misurato: circa 2,5 ms in più su Iris)
+	var facce := mesh.get_faces().size() / 3
+	if vista <= 0.0 and facce * xforms.size() < 60000:
+		if xforms.size() > 0:
+			_multimesh_cella(mesh, mat, xforms, shadows, colors, 0.0)
+		return
+	var celle := {}
+	for i in xforms.size():
+		var o: Vector3 = (xforms[i] as Transform3D).origin
+		var k := Vector2i(floori(o.x / cella), floori(o.z / cella))
+		if not celle.has(k):
+			celle[k] = []
+		(celle[k] as Array).append(i)
+	for k in celle:
+		var xf := []
+		var co := []
+		for i in celle[k]:
+			xf.append(xforms[i])
+			if colors.size() > 0:
+				co.append(colors[i])
+		_multimesh_cella(mesh, mat, xf, shadows, co, vista)
+
+
+func _multimesh_cella(mesh: Mesh, mat: Material, xforms: Array, shadows: bool, colors: Array, vista: float) -> void:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = colors.size() > 0
@@ -883,8 +930,8 @@ func _multimesh(mesh: Mesh, mat: Material, xforms: Array, shadows: bool, colors:
 	mi.multimesh = mm
 	mi.material_override = mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visibility_range_end = vista   # 0 = senza limite
 	add_child(mi)
-	return mi
 
 
 # ---------------------------------------------------------------- alberi
@@ -1079,6 +1126,169 @@ func set_grass_quality(side: int) -> void:
 	grass_mat.set_shader_parameter("fade_dist", side * 0.55 * 0.48)
 
 
+# ---------------------------------------------------------------- lotti delle villette (storia.md LVL-01, SYS-ATM-03)
+
+var lots := []   # [Vector2 centro, raggio]: esplora.gd non ci mette luoghi e indizi
+
+
+## Bella Farnia: le case lungo il tragitto, anche quelle visitabili, hanno il loro lotto. Davanti alla strada un muretto con ringhiera e un varco tra due pilastri,
+## sugli altri lati una siepe (si attraversa spingendo). OSM non ha le recinzioni: posizione e forma sono inventate.
+func _build_lots() -> void:
+	if zone_id != "bella_farnia" or not Props.has("muretto"):
+		return
+	var skip := {}
+	for e in enter:
+		skip[e["i"]] = true
+	var muri := []
+	var siepi := []
+	var pil := []
+	var canc := []
+	var occupati := []
+	# prima le case più vicine al tragitto del giocatore (partenza, lago, uscita): le altre stanno dietro la nebbia
+	var tragitto := PackedVector2Array([Vector2(start_pos.x, start_pos.z)])
+	for pr in [[start_pos, Vector3(lake_c.x, 0, lake_c.y)], [Vector3(lake_c.x, 0, lake_c.y), exit_pos]]:
+		tragitto.append_array(route(Vector2(pr[0].x, pr[0].z), Vector2(pr[1].x, pr[1].z)))
+		tragitto.append(Vector2(pr[1].x, pr[1].z))
+	var ordine := []
+	for bi in bcent.size():
+		var dd := 1e9
+		for k in tragitto.size() - 1:
+			dd = minf(dd, (bcent[bi][0] as Vector2).distance_to(Geometry2D.get_closest_point_to_segment(bcent[bi][0], tragitto[k], tragitto[k + 1])))
+		if dd < 130.0:
+			ordine.append([dd, bi])
+	ordine.sort_custom(func(p, q): return p[0] < q[0])
+	for od in ordine:
+		if lots.size() >= 46:
+			break
+		var bi: int = od[1]
+		var b: Dictionary = data["buildings"][bi]
+		var pts := []
+		for p in b["p"]:
+			pts.append(_v2(p))
+		var area := absf(_area(PackedVector2Array(pts)))
+		if pts.size() < 4 or area < 45.0 or area > 620.0 or float(b["h"]) > 11.0 or (String(b["name"]) != "" and not skip.has(bi)) or String(b["type"]) == "greenhouse":
+			continue
+		var c := _centroid(pts)
+		if c.distance_to(lake_c) < lake_r + 45.0 or field_rect.grow(22.0).has_point(c) or c.distance_to(Vector2(exit_pos.x, exit_pos.z)) < 34.0:
+			continue
+		var vie := _roads_near(c, 60.0)   # solo le strade vicine: rifarlo con tutte per ogni modulo costava quasi 2 s di caricamento
+		if vie.is_empty() or _road_dist_in(c, vie) > 32.0:
+			continue
+		# assi del lotto: il lato più lungo della casa
+		var u := Vector2.RIGHT
+		var bl := 0.0
+		for i in pts.size():
+			var d: Vector2 = pts[(i + 1) % pts.size()] - pts[i]
+			if d.length() > bl:
+				bl = d.length()
+				u = d.normalized()
+		var v := Vector2(-u.y, u.x)
+		var hu := 0.0
+		var hv := 0.0
+		for p in pts:
+			hu = maxf(hu, absf((p - c).dot(u)))
+			hv = maxf(hv, absf((p - c).dot(v)))
+		hu = ceilf(hu + 4.0)
+		hv = ceilf(hv + 4.0)
+		var r := Vector2(hu, hv).length()
+		var libero := true
+		for o in occupati:
+			if c.distance_to(o[0]) < r + float(o[1]) - 7.0:
+				libero = false
+				break
+		if not libero:
+			continue
+		# il lato che guarda la strada più vicina
+		var lati := [[v, u, hv, hu], [-v, u, hv, hu], [u, v, hu, hv], [-u, v, hu, hv]]
+		var fronte := 0
+		var bd := 1e9
+		for k in 4:
+			var rd := _road_dist_in(c + lati[k][0] * float(lati[k][2]), vie)
+			if rd < bd:
+				bd = rd
+				fronte = k
+		if bd < 1.2:   # la strada passa nel lotto: si rinuncia
+			continue
+		occupati.append([c, r])
+		lots.append([c, r])
+		for k in 4:
+			var n: Vector2 = lati[k][0]
+			var t: Vector2 = lati[k][1]
+			var dist: float = lati[k][2]
+			var semi: float = lati[k][3]
+			var yaw := -atan2(t.y, t.x)
+			if n.dot(Vector2(sin(yaw), cos(yaw))) < 0.0:
+				yaw += PI   # il davanti del modulo (+Z) guarda fuori
+			# moduli da 2 m; sul davanti si parte dal varco di 3 m, così i pilastri toccano sempre il muro
+			var ss := []
+			if k == fronte:
+				var s := 2.5
+				while s <= semi + 0.01:
+					ss.append(s)
+					ss.append(-s)
+					s += 2.0
+			else:
+				var s := -semi + 1.0
+				while s <= semi - 1.0 + 0.01:
+					ss.append(s)
+					s += 2.0
+			for s in ss:
+				var q: Vector2 = c + n * dist + t * float(s)
+				var salta := false
+				for e in bcent.size():
+					if e != bi and q.distance_to(bcent[e][0]) < float(bcent[e][1]) + 1.0:
+						salta = true
+						break
+				if salta or _road_dist_in(q, vie) < 0.9 or maxf(absf(q.x), absf(q.y)) > half - 8.0:
+					continue
+				if k == fronte:
+					var tf := Transform3D(Basis(Vector3.UP, yaw), Vector3(q.x, 0, q.y))
+					muri.append(tf)
+					_muro_basso(Vector3(2.0, 1.3, 0.22), tf)
+					for d in [-0.75, 0.0, 0.75]:
+						muri_celle[Vector2i(((q + t * float(d)) / 1.0).floor())] = true
+				elif rng.randf() < 0.93:
+					siepi.append(Transform3D(Basis(Vector3.UP, yaw).scaled_local(Vector3(1.04, rng.randf_range(0.85, 1.2), 1.0)), Vector3(q.x, 0, q.y)))
+			if k == fronte:
+				for sx in [-1.0, 1.0]:
+					var qp: Vector2 = c + n * dist + t * (sx * 1.35)
+					if _road_dist_in(qp, vie) > 0.6:
+						var tf := Transform3D(Basis(Vector3.UP, yaw), Vector3(qp.x, 0, qp.y))
+						pil.append(tf)
+						_muro_basso(Vector3(0.36, 1.7, 0.36), tf)
+						# un'anta del cancello rimasta aperta verso la casa
+						if sx > 0.0:
+							var giro := Basis(Vector3.UP, yaw + PI * 0.5 + rng.randf_range(0.1, 0.5))
+							var pq: Vector2 = qp - t * (0.2 * sx) - n * 0.1
+							canc.append(Transform3D(giro, Vector3(pq.x, 0, pq.y)))
+	# senza ombre e solo da vicino (SYS-ATM-03); celle piccole, perché la distanza si misura dal centro della cella
+	for g in [["muretto", muri], ["pilastro", pil], ["cancello", canc], ["siepe", siepi]]:
+		for x in Props.parti(g[0]):
+			_multimesh(x[0], x[1], g[1], false, [], 92.0, 36.0)
+
+
+var muri_celle := {}   # celle da 1 m con un muretto: chi insegue lo scavalca (main.gd)
+
+
+## Muretti e pilastri fermano solo chi cammina (livello 16, come le colonne di Sabaudia):
+## proiettili e mira passano, gli zombie li scavalcano.
+func _muro_basso(misura: Vector3, tf: Transform3D) -> void:
+	if muri_bassi == null:
+		muri_bassi = StaticBody3D.new()
+		muri_bassi.collision_layer = 16
+		muri_bassi.collision_mask = 0
+		add_child(muri_bassi)
+	var cs := CollisionShape3D.new()
+	var bx := BoxShape3D.new()
+	bx.size = misura
+	cs.shape = bx
+	cs.transform = tf.translated_local(Vector3(0, misura.y * 0.5, 0))
+	muri_bassi.add_child(cs)
+
+
+var muri_bassi: StaticBody3D = null
+
+
 # ---------------------------------------------------------------- oggetti di scena
 
 func _build_props() -> void:
@@ -1155,14 +1365,14 @@ func _build_props() -> void:
 		var sm := SphereMesh.new()
 		sm.radius = 0.2
 		sm.height = 0.4
-		sm.radial_segments = 20
-		sm.rings = 12
+		sm.radial_segments = 14
+		sm.rings = 7
 		_multimesh(sm, Gen.shader_mat(Shaders.MELON), melons, true)
 		var lm := SphereMesh.new()
 		lm.radius = 1.0
 		lm.height = 2.0
-		lm.radial_segments = 8
-		lm.rings = 4
+		lm.radial_segments = 6
+		lm.rings = 2
 		_multimesh(lm, Gen.mat(Color(0.18, 0.3, 0.12), 0.7), leaves, false)
 	# cartelli
 	if has_exit:

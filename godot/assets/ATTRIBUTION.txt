@@ -39,3 +39,9 @@ extensions/.user/blender_org/mpfb/data/clothes), NON nel repository; vanno risca
 
 Nei pacchetti c'è un solo asset CC-BY (non usato): prima di aggiungerne altri a mostri.py,
 controllare la voce "license" in packs/*.json.
+
+Capelli degli zombie (pacchetto makehuman_system_assets, cotti nei modelli): short02, bob02, long01 - CC0.
+
+Oggetti di scena, cartella assets/props (rimessa, radio_valvole, edicola, seminatrice, cassette,
+muretto, pilastro, cancello, siepe): opera originale del progetto, generati da
+tools/blender/props.py con Blender. Nessun materiale di terzi. Schede in art/registro/.

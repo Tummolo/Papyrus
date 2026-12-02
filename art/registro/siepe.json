@@ -1,0 +1,34 @@
+{
+ "autore": "Papyrus (ricetta in tools/blender/props.py)",
+ "avvisi": [],
+ "categoria": "modulare",
+ "collisioni": "nel codice",
+ "costo_eur": 0,
+ "data": "2026-12-02",
+ "descrizione": "Siepe da 2 m, potata male.",
+ "dimensioni_m": [
+  2.294,
+  1.21,
+  0.752
+ ],
+ "errori": [],
+ "file": "godot/assets/props/siepe.glb",
+ "id": "siepe",
+ "licenza": "opera originale del progetto",
+ "lod": "nessuno",
+ "materiali": [
+  "opaco"
+ ],
+ "modello_generativo": null,
+ "nome": "Modulo di siepe",
+ "origine": "procedurale, Blender",
+ "poligoni": 700,
+ "prompt": null,
+ "scene": [
+  "bella_farnia"
+ ],
+ "seed": 7,
+ "stato": "VALIDATO",
+ "texture": "colori nei vertici con occlusione cotta",
+ "versione": 7
+}

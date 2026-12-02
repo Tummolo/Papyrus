@@ -1,0 +1,35 @@
+{
+ "autore": "Papyrus (ricetta in tools/blender/props.py)",
+ "avvisi": [],
+ "categoria": "modulare",
+ "collisioni": "nel codice",
+ "costo_eur": 0,
+ "data": "2026-12-02",
+ "descrizione": "Recinzione di lotto da 2 m. Forma generica, non copia di una recinzione reale.",
+ "dimensioni_m": [
+  2.02,
+  1.366,
+  0.26
+ ],
+ "errori": [],
+ "file": "godot/assets/props/muretto.glb",
+ "id": "muretto",
+ "licenza": "opera originale del progetto",
+ "lod": "nessuno",
+ "materiali": [
+  "opaco",
+  "metallo"
+ ],
+ "modello_generativo": null,
+ "nome": "Modulo di muretto con ringhiera",
+ "origine": "procedurale, Blender",
+ "poligoni": 640,
+ "prompt": null,
+ "scene": [
+  "bella_farnia"
+ ],
+ "seed": 7,
+ "stato": "VALIDATO",
+ "texture": "colori nei vertici con occlusione cotta",
+ "versione": 6
+}

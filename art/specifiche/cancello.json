@@ -1,0 +1,19 @@
+{
+ "id": "cancello",
+ "nome": "Anta di cancello",
+ "categoria": "modulare",
+ "descrizione": "Anta di ferro arrugginito, lasciata aperta.",
+ "generatore": "cancello",
+ "max_triangoli": 900,
+ "dimensioni_m": [
+  1.24,
+  1.35,
+  0.08
+ ],
+ "collisione": "nessuna",
+ "lod": "nessuno",
+ "seed": 7,
+ "scene": [
+  "bella_farnia"
+ ]
+}

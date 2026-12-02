@@ -1,0 +1,29 @@
+{
+ "autore": "Papyrus",
+ "avvisi": [],
+ "categoria": "mostri",
+ "collisioni": "nel codice",
+ "costo_eur": 0,
+ "descrizione": "asset già nel gioco, censito",
+ "dimensioni_m": [
+  0.819,
+  1.623,
+  1.093
+ ],
+ "errori": [],
+ "file": "godot/assets/mostri/sasquatch.glb",
+ "id": "sasquatch",
+ "licenza": "CC0 (MPFB/MakeHuman) + opera originale",
+ "lod": "nessuno",
+ "materiali": [],
+ "modello_generativo": null,
+ "nome": "sasquatch",
+ "origine": "procedurale, Blender",
+ "poligoni": 6306,
+ "prompt": null,
+ "scene": [],
+ "seed": null,
+ "stato": "VALIDATO",
+ "texture": "1024 px cotte",
+ "versione": 1
+}

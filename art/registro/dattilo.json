@@ -1,0 +1,29 @@
+{
+ "autore": "Papyrus",
+ "avvisi": [],
+ "categoria": "chela",
+ "collisioni": "nel codice",
+ "costo_eur": 0,
+ "descrizione": "asset già nel gioco, censito",
+ "dimensioni_m": [
+  0.057,
+  0.11,
+  0.379
+ ],
+ "errori": [],
+ "file": "godot/assets/chela/dattilo.glb",
+ "id": "dattilo",
+ "licenza": "opera originale del progetto",
+ "lod": "nessuno",
+ "materiali": [],
+ "modello_generativo": null,
+ "nome": "dattilo",
+ "origine": "procedurale, Blender",
+ "poligoni": 7998,
+ "prompt": null,
+ "scene": [],
+ "seed": null,
+ "stato": "VALIDATO",
+ "texture": "1024 px cotte",
+ "versione": 1
+}

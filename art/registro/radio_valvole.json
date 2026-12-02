@@ -1,0 +1,36 @@
+{
+ "autore": "Papyrus (ricetta in tools/blender/props.py)",
+ "avvisi": [],
+ "categoria": "narrativo",
+ "collisioni": "nel codice",
+ "costo_eur": 0,
+ "data": "2026-12-02",
+ "descrizione": "Radio anni '40 accesa senza corrente, tavolo contadino e sedia impagliata. Secondo indizio.",
+ "dimensioni_m": [
+  1.177,
+  1.751,
+  1.3
+ ],
+ "errori": [],
+ "file": "godot/assets/props/radio_valvole.glb",
+ "id": "radio_valvole",
+ "licenza": "opera originale del progetto",
+ "lod": "nessuno",
+ "materiali": [
+  "opaco",
+  "luce",
+  "metallo"
+ ],
+ "modello_generativo": null,
+ "nome": "Radio a valvole su tavolo",
+ "origine": "procedurale, Blender",
+ "poligoni": 1170,
+ "prompt": null,
+ "scene": [
+  "bella_farnia"
+ ],
+ "seed": 7,
+ "stato": "VALIDATO",
+ "texture": "colori nei vertici con occlusione cotta",
+ "versione": 6
+}

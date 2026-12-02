@@ -7,6 +7,7 @@ extends Node
 
 const Gen = preload("res://scripts/gen.gd")
 const Creatures = preload("res://scripts/creatures.gd")
+const Props = preload("res://scripts/props.gd")
 
 ## Gli indizi dei tre sigilli (storia.md LVL-01, LVL-02, LVL-03): si trovano passandoci accanto, l'appunto si legge con E.
 ## zona -> [[id, nome, struttura, frazione del percorso, lato (m), didascalia al ritrovamento, titolo, testo], ...]
@@ -124,6 +125,7 @@ func clear() -> void:
 	fires = []
 	clue_spots = []
 	clue_zone = ""
+	radio_lv = 0.0
 	hut_pos = Vector3.INF
 
 
@@ -158,9 +160,16 @@ func _spot(frac: float, side: float) -> Vector3:
 		var q: Vector2 = p + n * (side + signf(side) * float(extra))
 		q.x = clampf(q.x, -w.half + 12.0, w.half - 12.0)
 		q.y = clampf(q.y, -w.half + 12.0, w.half - 12.0)
-		if not w.near_building(q, 6.0):
+		if not w.near_building(q, 6.0) and not _nei_lotti(q):
 			return Vector3(q.x, 0, q.y)
 	return Vector3(p.x, 0, p.y) + Vector3(n.x, 0, n.y) * side
+
+
+func _nei_lotti(q: Vector2) -> bool:
+	for l in m.world.lots:
+		if q.distance_to(l[0]) < float(l[1]) + 4.0:
+			return true
+	return false
 
 
 func _idx(zone: String, id: String) -> int:
@@ -182,10 +191,11 @@ func _root(pos: Vector3) -> Node3D:
 	return n
 
 
-func _box(parent: Node3D, size: Vector3, col: Color, pos: Vector3, rot := Vector3.ZERO, solid := true) -> void:
-	var bm := BoxMesh.new()
-	bm.size = size
-	m._mesh(parent, bm, Gen.mat(col, 0.85), pos, Vector3.ONE, rot)
+func _box(parent: Node3D, size: Vector3, col: Color, pos: Vector3, rot := Vector3.ZERO, solid := true, visible := true) -> void:
+	if visible:
+		var bm := BoxMesh.new()
+		bm.size = size
+		m._mesh(parent, bm, Gen.mat(col, 0.85), pos, Vector3.ONE, rot)
 	if solid:
 		var body := StaticBody3D.new()
 		body.collision_layer = m.L_WORLD
@@ -215,7 +225,12 @@ func _build_place(kind: String, pos: Vector3, id: String) -> void:
 	var rust := Color(0.42, 0.25, 0.15)
 	var wood := Color(0.36, 0.25, 0.16)
 	match kind:
-		"edicola":   # edicola votiva: pilastro, nicchia, tettuccio, lumino
+		"edicola":   # edicola votiva: modello della Asset Factory, altrimenti pilastro, nicchia, tettuccio, lumino
+			if Props.place(n, "edicola"):
+				n.rotation.y = 0.0   # la nicchia guarda il foglio
+				_box(n, Vector3(1.3, 2.4, 0.95), stone, Vector3(0, 1.2, 0), Vector3.ZERO, true, false)
+				_lamp(n, Color(1.0, 0.62, 0.25), Vector3(0.2, 1.25, 0.45))
+				return
 			_box(n, Vector3(1.0, 1.8, 0.7), Color(0.85, 0.8, 0.7), Vector3(0, 0.9, 0))
 			_box(n, Vector3(0.6, 0.6, 0.12), Color(0.2, 0.25, 0.45), Vector3(0, 1.35, 0.32), Vector3.ZERO, false)
 			_box(n, Vector3(1.2, 0.12, 0.9), Color(0.55, 0.22, 0.15), Vector3(0, 1.86, 0), Vector3(0, 0, 0), false)
@@ -267,7 +282,67 @@ func _sphere(r: float) -> SphereMesh:
 	var s := SphereMesh.new()
 	s.radius = r
 	s.height = r * 2.0
+	s.radial_segments = 14
+	s.rings = 7
 	return s
+
+
+## Il disegno a carboncino della rimessa: intonaco sporco, il cilindro con i segni, la data 1932. Calcolato una volta sola.
+static var _carb: ImageTexture = null
+
+
+func _carboncino() -> ImageTexture:
+	if _carb != null:
+		return _carb
+	var W := 360
+	var H := 252
+	var img := Image.create_empty(W, H, false, Image.FORMAT_RGB8)
+	var nz := FastNoiseLite.new()
+	nz.frequency = 0.03
+	nz.seed = 4
+	for y in H:
+		for x in W:
+			var k := 0.72 + nz.get_noise_2d(x, y) * 0.12 + nz.get_noise_2d(x * 6.0, y * 6.0) * 0.05
+			img.set_pixel(x, y, Color(k, k * 0.95, k * 0.85))
+	var r := RandomNumberGenerator.new()
+	r.seed = 1932
+	var tratto := func(a: Vector2, b: Vector2, spess: float) -> void:
+		var n := int(a.distance_to(b) * 1.6) + 1
+		for i in n:
+			var p := a.lerp(b, float(i) / n) + Vector2(r.randf_range(-0.8, 0.8), r.randf_range(-0.8, 0.8))
+			for q in int(spess * 3.0):
+				var z := p + Vector2(r.randfn(0.0, spess * 0.5), r.randfn(0.0, spess * 0.5))
+				if z.x > 0 and z.y > 0 and z.x < W - 1 and z.y < H - 1 and r.randf() < 0.75:
+					img.set_pixelv(Vector2i(z), img.get_pixelv(Vector2i(z)).darkened(0.55))
+	# il cilindro coricato: due bocche ellittiche, i bordi, il tappo, le incrostazioni
+	for e in [[Vector2(86, 118), 20.0], [Vector2(268, 118), 20.0]]:
+		for g in 2:
+			for i in 40:
+				var a0 := TAU * i / 40.0
+				var a1 := TAU * (i + 1) / 40.0
+				tratto.call(e[0] + Vector2(cos(a0) * e[1], sin(a0) * 46.0), e[0] + Vector2(cos(a1) * e[1], sin(a1) * 46.0), 1.4)
+	for g in 2:
+		tratto.call(Vector2(86, 72), Vector2(268, 72), 1.6)
+		tratto.call(Vector2(86, 164), Vector2(268, 164), 1.8)
+	for i in 26:   # ombreggiatura in basso
+		tratto.call(Vector2(96 + i * 6.6, 136 + r.randf() * 8), Vector2(88 + i * 6.6, 162), 0.9)
+	for i in 9:    # segni come geroglifici
+		var o := Vector2(118 + i * 17, 98)
+		for s in 3:
+			tratto.call(o + Vector2(r.randf_range(-5, 5), s * 10), o + Vector2(r.randf_range(-5, 5), s * 10 + 8), 1.0)
+	for i in 60:
+		var o := Vector2(r.randf_range(90, 280), r.randf_range(66, 168))
+		tratto.call(o, o + Vector2(r.randf_range(-3, 3), r.randf_range(-3, 3)), 0.8)
+	# 1932, a tratti dritti
+	var cifre := {"1": [[0.5, 0, 0.5, 1], [0.2, 0.25, 0.5, 0]], "9": [[0, 0, 1, 0], [0, 0, 0, 0.5], [0, 0.5, 1, 0.5], [1, 0, 1, 1]], "3": [[0, 0, 1, 0], [1, 0, 0.45, 0.45], [0.45, 0.45, 1, 0.7], [1, 0.7, 0.8, 1], [0.8, 1, 0, 1]], "2": [[0, 0.1, 0.5, 0], [0.5, 0, 1, 0.2], [1, 0.2, 0, 1], [0, 1, 1, 1]]}
+	var ox := 138.0
+	for ch in "1932":
+		for t in cifre[ch]:
+			tratto.call(Vector2(ox + t[0] * 13, 190 + t[1] * 24), Vector2(ox + t[2] * 13, 190 + t[3] * 24), 1.5)
+		ox += 22.0
+	img.generate_mipmaps()
+	_carb = ImageTexture.create_from_image(img)
+	return _carb
 
 
 func _quad(sz: Vector2) -> QuadMesh:
@@ -280,7 +355,8 @@ func _quad(sz: Vector2) -> QuadMesh:
 func _make_note(pos: Vector3, id: String, title: String, text: String, on_read: Callable = Callable()) -> Dictionary:
 	var n := _root(pos)
 	m._mesh(n, _quad(Vector2(0.24, 0.32)), Gen.glow(Color(0.95, 0.92, 0.8), 0.6), Vector3(0, 0.9, 0), Vector3.ONE, Vector3(-0.6, 0, 0))
-	_box(n, Vector3(0.5, 0.85, 0.4), Color(0.3, 0.22, 0.15), Vector3(0, 0.42, 0), Vector3.ZERO, false)
+	if not Props.place(n, "cassette"):
+		_box(n, Vector3(0.5, 0.85, 0.4), Color(0.3, 0.22, 0.15), Vector3(0, 0.42, 0), Vector3.ZERO, false)
 	var body := StaticBody3D.new()
 	body.collision_layer = m.L_INTERACT
 	var cs := CollisionShape3D.new()
@@ -306,7 +382,25 @@ func _setup_clues(zone: String) -> void:
 		var wood := Color(0.42, 0.34, 0.24)
 		var note_at := pos + Vector3(1.2, 0, 0.6)
 		match String(c[2]):
-			"rimessa":   # rimessa aperta sul davanti, attrezzi, il disegno sul muro di fondo
+			"rimessa" when Props.has("rimessa"):
+				Props.place(n, "rimessa")
+				m.world.clear_grass(Rect2(pos.x - 2.5, pos.z - 2.1, 5.0, 4.1))
+				Props.place(n, "seminatrice", Vector3(3.9, 0, 0.9), 0.5)
+				for w in [[Vector3(5.0, 2.8, 0.2), Vector3(0, 1.4, -2.05)], [Vector3(0.2, 2.8, 4.0), Vector3(-2.5, 1.4, 0)], [Vector3(0.2, 2.8, 4.0), Vector3(2.5, 1.4, 0)], [Vector3(1.9, 0.9, 0.62), Vector3(-1.2, 0.45, -1.6)], [Vector3(1.9, 1.0, 1.0), Vector3(3.9, 0.5, 0.9)]]:
+					_box(n, w[0], wood, w[1], Vector3.ZERO, true, false)
+				var tav := StandardMaterial3D.new()
+				tav.albedo_texture = _carboncino()
+				tav.roughness = 0.95
+				tav.emission_enabled = true   # l'intonaco chiaro si legge anche nell'ombra della rimessa
+				tav.emission_texture = _carboncino()
+				tav.emission_energy_multiplier = 0.1
+				m._mesh(n, _quad(Vector2(1.5, 1.05)), tav, Vector3(-1.2, 1.72, -1.92))
+				note_at = pos + Vector3(0.8, 0, -0.6)
+			"radio" when Props.has("radio_valvole"):
+				Props.place(n, "radio_valvole")
+				_box(n, Vector3(1.1, 0.78, 0.68), wood, Vector3(0, 0.39, 0), Vector3.ZERO, true, false)
+				_lamp(n, Color(1.0, 0.7, 0.3), Vector3(0, 1.05, 0.5))
+			"rimessa":   # ripiego: rimessa aperta sul davanti, attrezzi, il disegno sul muro di fondo
 				_box(n, Vector3(5.0, 3.0, 0.2), wood, Vector3(0, 1.5, -2.0))
 				_box(n, Vector3(0.2, 3.0, 4.0), wood, Vector3(-2.5, 1.5, 0))
 				_box(n, Vector3(0.2, 3.0, 4.0), wood, Vector3(2.5, 1.5, 0))

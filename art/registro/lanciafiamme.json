@@ -1,0 +1,31 @@
+{
+ "autore": "Papyrus",
+ "avvisi": [
+  "40 triangoli degeneri"
+ ],
+ "categoria": "chela",
+ "collisioni": "nel codice",
+ "costo_eur": 0,
+ "descrizione": "asset già nel gioco, censito",
+ "dimensioni_m": [
+  0.229,
+  0.21,
+  0.605
+ ],
+ "errori": [],
+ "file": "godot/assets/chela/lanciafiamme.glb",
+ "id": "lanciafiamme",
+ "licenza": "opera originale del progetto",
+ "lod": "nessuno",
+ "materiali": [],
+ "modello_generativo": null,
+ "nome": "lanciafiamme",
+ "origine": "procedurale, Blender",
+ "poligoni": 18792,
+ "prompt": null,
+ "scene": [],
+ "seed": null,
+ "stato": "VALIDATO",
+ "texture": "colori nei vertici o materiale nel codice",
+ "versione": 1
+}

@@ -1,0 +1,29 @@
+{
+ "autore": "Papyrus",
+ "avvisi": [],
+ "categoria": "mano",
+ "collisioni": "nel codice",
+ "costo_eur": 0,
+ "descrizione": "asset già nel gioco, censito",
+ "dimensioni_m": [
+  0.145,
+  0.092,
+  0.307
+ ],
+ "errori": [],
+ "file": "godot/assets/mano/mano.glb",
+ "id": "mano",
+ "licenza": "CC0 (MPFB/MakeHuman)",
+ "lod": "nessuno",
+ "materiali": [],
+ "modello_generativo": null,
+ "nome": "mano",
+ "origine": "procedurale, Blender",
+ "poligoni": 3436,
+ "prompt": null,
+ "scene": [],
+ "seed": null,
+ "stato": "VALIDATO",
+ "texture": "1024 px cotte",
+ "versione": 1
+}

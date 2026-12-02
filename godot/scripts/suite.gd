@@ -497,6 +497,7 @@ func t_salvataggio() -> void:
 func t_morte() -> void:
 	m.start_zone("bella_farnia", false)
 	await _wait(2.0)
+	m.vm.visible = false   # come nel mirino del cecchino
 	m._hurt(999.0)
 	await _wait(0.8)
 	_check(m.phase == "dead" and m.vm.visible, "a salute zero si muore")
@@ -636,7 +637,12 @@ func t_regressioni() -> void:
 	m.supercharge = 100.0
 	m.store.results = {"prova": true}
 	m.sun.light_color = Color.RED
+	m.sun.shadow_opacity = 0.3
+	m.in_casa = true
+	m.sfx.grilli_lvl = 1.0
 	m._start_horde()
+	var bc: Array = m.world.data["buildings"][0]["p"]
+	_check(m.world.in_building(m.world._v2(bc[0]), 0.5) and not m.world.in_building(Vector2(m.player.global_position.x, m.player.global_position.z), 0.3), "in_building riconosce il dentro e il fuori")
 	var dentro := 0
 	for q in m.zombies:
 		if q.get("horde", false) and m.world.in_building(Vector2(q["body"].global_position.x, q["body"].global_position.z), 0.3):
@@ -650,7 +656,7 @@ func t_regressioni() -> void:
 	# partita nuova dopo Sabaudia: niente resti
 	m._skip_prologue()
 	await _wait(1.0)
-	_check(not m.cards_out and m.supercharge == 0.0 and m.store.results.is_empty() and m.sun.light_color.is_equal_approx(Color(0.86, 0.86, 0.9)), "la partita nuova non eredita carte, supercarica, sfide e luce")
+	_check(not m.cards_out and m.supercharge == 0.0 and m.store.results.is_empty() and m.sun.light_color.is_equal_approx(Color(0.86, 0.86, 0.9)) and m.sun.shadow_opacity > 0.8 and not m.in_casa and m.sfx.grilli_lvl < 0.5, "la partita nuova non eredita carte, supercarica, sfide e luce")
 	# Lino battuto, poi si esce e si ricarica: l'epilogo arriva lo stesso e un clic subito non lo salta
 	m.start_zone("sabaudia", false)
 	await _wait(1.0)
@@ -667,6 +673,47 @@ func t_regressioni() -> void:
 	await _press(KEY_SPACE)
 	await _wait(0.2)
 	_check(not m.epilogue_on, "dopo due secondi un tasto salta l'epilogo")
+
+
+## Lotti di Bella Farnia: ci sono lungo il tragitto, non chiudono le strade, gli zombie li scavalcano, le bolle li passano.
+func t_lotti() -> void:
+	m.start_zone("bella_farnia", false)
+	await _wait(1.5)
+	_check(m.world.lots.size() >= 6, "case con il lotto lungo il tragitto: %d" % m.world.lots.size())
+	var rt: PackedVector2Array = m.world.route(Vector2(m.world.start_pos.x, m.world.start_pos.z), Vector2(m.world.exit_pos.x, m.world.exit_pos.z))
+	var murati := 0
+	for k in rt.size() - 1:
+		for i in 10:
+			murati += 1 if m.world.muri_celle.has(Vector2i(rt[k].lerp(rt[k + 1], i / 10.0).floor())) else 0
+	_check(rt.size() > 2 and murati == 0, "nessun muretto sulla strada dell'obiettivo (%d)" % murati)
+	for z in m.zombies:
+		(z["body"] as Node3D).global_position.y = -60.0
+		z["dead"] = true
+	var muro: CollisionShape3D = null
+	for cs in m.world.muri_bassi.get_children():
+		if (cs.shape as BoxShape3D).size.x > 1.9:
+			muro = cs
+			break
+	var n: Vector3 = muro.global_basis.z
+	var base := Vector3(muro.global_position.x, 0, muro.global_position.z)
+	_teleport(base + n * 1.6)
+	await _wait(0.5)
+	var hit: Dictionary = m._ray(base + n * 1.6 + Vector3(0, 0.9, 0), base - n * 1.6 + Vector3(0, 0.9, 0), m.L_WORLD)
+	_check(hit.is_empty(), "i colpi passano sopra e fra le sbarre del muretto")
+	_look_at(base - n * 3.0 + Vector3(0, 1.2, 0))
+	_key(KEY_W, true)
+	await _wait(1.2)
+	_key(KEY_W, false)
+	_check((m.player.global_position - base).dot(n) > 0.2, "il muretto ferma Aniele")
+	_teleport(base + n * 2.0)
+	var z: Dictionary = m._make_zombie("contadino", base - n * 4.0, 950)
+	z["state"] = "chase"
+	var top := [0.0]
+	var ok := await _until(func(): return ((z["body"] as Node3D).global_position - base).dot(n) > 0.5, 12.0, func():
+		_god()
+		top[0] = maxf(top[0], (z["rig"]["root"] as Node3D).position.y))
+	_check(ok and top[0] > 0.3, "lo zombie scavalca il muretto (alzata %.2f m)" % top[0])
+	await _shot("muretto")
 
 
 ## Le tre qualità: FPS medi e minimi a Sabaudia (la zona più pesante).
@@ -1487,7 +1534,7 @@ func t_galleria() -> void:
 ## Esporta in WAV i suoni generati dal gioco, per ascoltarli fuori (cartella delle prove).
 func t_suoni() -> void:
 	var n := 0
-	for k in ["shotgun", "pump", "flame_start", "flame", "sniper", "bolt", "casing", "urlo", "bolla"]:
+	for k in ["shotgun", "pump", "flame_start", "flame", "sniper", "bolt", "casing", "urlo", "bolla", "grilli", "step_wood"]:
 		var st = m.sfx.streams.get(k)
 		if st is AudioStreamWAV and shot_dir != "":
 			(st as AudioStreamWAV).save_to_wav("%s/suono_%s.wav" % [shot_dir, k])
@@ -1521,6 +1568,8 @@ func t_osserva(zid: String) -> void:
 	(m.hands_vp.get_parent() as CanvasItem).visible = false
 	m.phase = "pose"
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	var vrid: RID = m.get_viewport().get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(vrid, true)
 	var out := []
 	for v in views:
 		var at := _anchor(String(v["ancora"]))
@@ -1528,6 +1577,7 @@ func t_osserva(zid: String) -> void:
 			continue
 		var off: Array = v.get("scarto", [0, 0])
 		var look := _anchor(String(v.get("verso", v["ancora"])))
+		_check(look != Vector3.INF, "verso %s" % v.get("verso", v["ancora"]))
 		var lo: Array = v.get("verso_scarto", [0, 1.2, 0])
 		_teleport(at + Vector3(float(off[0]), 0.0, float(off[1])))
 		_look_at(look + Vector3(float(lo[0]), float(lo[1]), float(lo[2])))
@@ -1548,6 +1598,8 @@ func t_osserva(zid: String) -> void:
 			"draw_call": RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
 			"triangoli": RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME),
 			"vram_mb": snappedf(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576.0, 0.1),
+			"cpu_render_ms": snappedf(RenderingServer.viewport_get_measured_render_time_cpu(vrid), 0.01),
+			"fisica_ms": snappedf(Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0, 0.01),
 			"ram_mb": snappedf(OS.get_static_memory_usage() / 1048576.0, 0.1), "nodi": int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)),
 			"pos": [snappedf(m.player.global_position.x, 0.01), snappedf(m.player.global_position.z, 0.01)]}
 		out.append(r)
@@ -1584,6 +1636,18 @@ func _anchor(a: String) -> Vector3:
 					c += p
 				c /= rooms[int(arg)].size()
 				return Vector3(c.x, 0, c.y)
+		"lotto", "strada_lotto":   # il centro di un lotto (Bella Farnia) o il punto di strada più vicino
+			if int(arg) < w.lots.size():
+				var c: Vector2 = w.lots[int(arg)][0]
+				if k == "lotto":
+					return Vector3(c.x, 0, c.y)
+				var best := Vector2.INF
+				for r in w.data["roads"]:
+					for i in r["p"].size() - 1:
+						var q := Geometry2D.get_closest_point_to_segment(c, w._v2(r["p"][i]), w._v2(r["p"][i + 1]))
+						if best == Vector2.INF or q.distance_to(c) < best.distance_to(c):
+							best = q
+				return Vector3(best.x, 0, best.y)
 		"indizio", "luogo":
 			for s in (m.esplora.clue_spots if k == "indizio" else m.esplora.spots):
 				if s["id"] == arg:

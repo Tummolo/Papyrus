@@ -21,6 +21,20 @@ func _ready() -> void:
 	radio = _loop_player("radio", -80.0)
 	heart = _loop_player("heart", -80.0)
 	wind = _loop_player("wind", -16.0)
+	grilli = _loop_player("grilli", -80.0)
+	# gli effetti passano da un bus con un riverbero corto, acceso solo negli interni
+	if AudioServer.get_bus_index("Effetti") < 0:
+		AudioServer.add_bus()
+		var bi := AudioServer.bus_count - 1
+		AudioServer.set_bus_name(bi, "Effetti")
+		var rv := AudioEffectReverb.new()
+		rv.room_size = 0.32
+		rv.damping = 0.6
+		rv.wet = 0.0
+		rv.dry = 1.0
+		AudioServer.add_bus_effect(bi, rv)
+	for p in players:
+		(p as AudioStreamPlayer).bus = "Effetti"
 	suspense = _loop_player("suspense", -80.0)
 	boss_music = _loop_player("boss", -80.0)
 	mauro = AudioStreamPlayer.new()
@@ -96,6 +110,34 @@ func _loop_player(name: String, db: float) -> AudioStreamPlayer:
 	add_child(p)
 	p.play()
 	return p
+
+
+var grilli: AudioStreamPlayer
+var grilli_lvl := 0.0
+var quiete := 0.0      # secondi da quando l'ultimo nemico era vicino
+
+
+## Dove siamo: riverbero negli interni; fuori i grilli, che tacciono quando un nemico è vicino
+## e ricominciano solo dopo 5 s di quiete (il silenzio avverte prima della radio).
+func set_place(interno: bool, nearest: float, zona: String, dt: float) -> void:
+	quiete = 0.0 if nearest < 20.0 else quiete + dt
+	var want := 1.0 if not interno and quiete > 5.0 and zona in ["bella_farnia", "colle_piuccio", "circeo"] else 0.0
+	grilli_lvl = move_toward(grilli_lvl, want, dt * (0.25 if want > 0.0 else 1.6))
+	grilli.volume_db = linear_to_db(maxf(grilli_lvl * 0.32, 0.0001))
+	var bi := AudioServer.get_bus_index("Effetti")
+	var rv: AudioEffectReverb = AudioServer.get_bus_effect(bi, 0)
+	rv.wet = move_toward(rv.wet, 0.22 if interno else 0.0, dt * 0.6)
+
+
+## Niente resti di una partita nella schermata dopo: grilli, riverbero, battito, radio e musica a zero.
+func quiet() -> void:
+	grilli_lvl = 0.0
+	quiete = 0.0
+	grilli.volume_db = -80.0
+	(AudioServer.get_bus_effect(AudioServer.get_bus_index("Effetti"), 0) as AudioEffectReverb).wet = 0.0
+	set_heart(0.0)
+	set_radio(0.0)
+	set_music(0.0, 0.0, 10.0)
 
 
 func play(name: String, db: float = 0.0, pitch: float = 1.0) -> void:
@@ -243,6 +285,18 @@ func _build() -> void:
 	b = _buf(0.1)
 	_noise(b, 0.08, 0.16, 2000.0, 400.0)
 	streams["step_hard"] = _wav(b)
+	b = _buf(0.16)   # passo su un pavimento di casa: tonfo sordo e scricchiolio
+	_tone(b, "sine", 110.0, 70.0, 0.09, 0.22)
+	_noise(b, 0.05, 0.1, 1200.0, 200.0)
+	streams["step_wood"] = _wav(b)
+	b = _buf(4.0)    # grilli (SYS-ATM-01): tre, ognuno col suo ritmo, e pause vere
+	for g in 3:
+		var tq := rng.randf() * 0.4
+		while tq < 3.8:
+			for s in 3:
+				_tone(b, "sine", 4100.0 + g * 310.0, 4050.0 + g * 310.0, 0.018, 0.035, tq + s * 0.03)
+			tq += 0.36 + g * 0.11 + rng.randf() * 0.08
+	streams["grilli"] = _wav(b, true)
 	# gemiti: dente di sega basso con vibrato, filtrato, che cresce e cala
 	for k in 3:
 		b = _buf(1.5)

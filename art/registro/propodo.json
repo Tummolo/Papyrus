@@ -1,0 +1,29 @@
+{
+ "autore": "Papyrus",
+ "avvisi": [],
+ "categoria": "chela",
+ "collisioni": "nel codice",
+ "costo_eur": 0,
+ "descrizione": "asset già nel gioco, censito",
+ "dimensioni_m": [
+  0.17,
+  0.227,
+  0.575
+ ],
+ "errori": [],
+ "file": "godot/assets/chela/propodo.glb",
+ "id": "propodo",
+ "licenza": "opera originale del progetto",
+ "lod": "nessuno",
+ "materiali": [],
+ "modello_generativo": null,
+ "nome": "propodo",
+ "origine": "procedurale, Blender",
+ "poligoni": 13991,
+ "prompt": null,
+ "scene": [],
+ "seed": null,
+ "stato": "VALIDATO",
+ "texture": "1024 px cotte",
+ "versione": 1
+}

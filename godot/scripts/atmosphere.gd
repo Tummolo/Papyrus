@@ -44,11 +44,7 @@ static func apply_quality(env: Environment, q: int) -> void:
 	env.ssao_enabled = q >= 1
 	env.ssao_radius = 1.2
 	env.ssao_intensity = 1.6
-	env.volumetric_fog_enabled = q >= 2
-	env.volumetric_fog_density = 0.018
-	env.volumetric_fog_albedo = Color(0.6, 0.62, 0.6)
-	env.volumetric_fog_length = 48.0
-	env.ssr_enabled = q >= 2
+	# nebbia volumetrica e SSR non esistono nel renderer Compatibility: non si accendono (docs Godot 4.7, «Overview of renderers»)
 
 
 static func make_sun() -> DirectionalLight3D:

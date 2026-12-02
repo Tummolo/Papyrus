@@ -73,6 +73,68 @@
      1.3,
      2
     ]
+   },
+   {
+    "id": "edicola_vicino",
+    "ancora": "luogo:edicola_bonifica",
+    "scarto": [
+     0.4,
+     2.6
+    ],
+    "verso": "luogo:edicola_bonifica",
+    "verso_scarto": [
+     0,
+     1.5,
+     0
+    ]
+   },
+   {
+    "id": "rimessa_dentro",
+    "ancora": "indizio:rimessa",
+    "scarto": [
+     0.2,
+     2.2
+    ],
+    "verso": "indizio:rimessa",
+    "verso_scarto": [
+     0.3,
+     1.4,
+     -1.9
+    ]
+   },
+   {
+    "id": "radio_vicino",
+    "ancora": "indizio:radio",
+    "scarto": [
+     1.0,
+     2.2
+    ],
+    "verso": "indizio:radio",
+    "verso_scarto": [
+     0,
+     0.9,
+     0
+    ]
+   },
+   {
+    "id": "lotto",
+    "ancora": "strada_lotto:0",
+    "verso": "lotto:0",
+    "verso_scarto": [
+     0,
+     1.4,
+     0
+    ]
+   },
+   {
+    "id": "lotto_4",
+    "ancora": "strada_lotto:4",
+    "verso": "lotto:4",
+    "verso_scarto": [
+     0,
+     1.4,
+     0
+    ]
    }
   ],
   "colle_piuccio": [

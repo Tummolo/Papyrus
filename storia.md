@@ -377,7 +377,8 @@ Poi tutto viene cotto in texture come prima. Nel file JSON il segno `boss_v2` di
 - **Strumenti:**
   - `anteprima_mostro.py` rimonta un mostro esportato e lo renderizza di fronte, di tre quarti e il volto;
   - `t_galleria` fotografa tutte le creature nel gioco (non è nella serie delle prove: si lancia a mano).
-- **Prestazioni:** circa 12.000 facce per Maze e Mattew, 9.400 per Lino. Sono un solo mostro alla volta e le prove dei boss passano.
+- **Prestazioni:** circa 16.000 triangoli per Maze e Mattew (la prima stima di 12.000 era sbagliata). Sono un solo mostro alla volta.
+- **Accessori ripristinati [FATTO 2/12]:** il rifacimento del 25/11 aveva perso dettagli di BOSS-01 e BOSS-03. Sono tornati: pustole verdi e forcone sulla schiena di Maze; occhi di brace sotto l'orlo, fiammelle dei moccoli e campanello di Lino. Il cuore pulsa, la catena si vede (nel modello erano cerchi senza facce e la mazza sembrava volare) e le armi sono nella mano che colpisce. I punti deboli del corpo, pustola e cuore, sono ancora solo visivi: il danno doppio resta alla testa.
 - **Da fare:** stesso trattamento per le bestie del parco (lupo mannaro e sasquatch soprattutto) e varietà di pose.
 
 ### ART-DET-01 — Più dettagli a nemici e luoghi [FATTO 24/11]
@@ -809,6 +810,8 @@ Tutti mordono a distanza ravvicinata e la radio gracchia quando sono vicini. In 
 5. **Campagna:** serre in fila, vigne, canneti lungo i canali (che con il fuoco bruciano).
 6. **Import OSM più ricco:** recinzioni e siepi (`barrier`), piscine, numero di piani, forma dei tetti; dove OSM tace, regole procedurali tarate sul satellite.
 
+**Stato al 2/12 (Bella Farnia, vertical slice):** fatto il passo 2. Dieci case lungo il tragitto del giocatore hanno muretto con ringhiera, due pilastri con la cassetta della posta, un'anta di cancello aperta e siepi sugli altri lati. Aniele passa dal varco o dalle siepi; gli zombie scavalcano i muretti e i colpi passano fra le sbarre; posizione e forma sono inventate, perché OSM non ha le recinzioni. Strada bianca con ghiaia e pozzanghere, persiane, davanzali e colature sulle facciate. Rimessa, radio, edicola e cassette sono modelli Blender (Asset Factory). Le altre zone aspettano l'approvazione dell'autore.
+
 Recinzioni e siepi vanno disegnate come le erbe e gli alberi, con una sola mesh ripetuta (MultiMesh), senza ombre; i dettagli compaiono solo entro 60 m. Dopo ogni passo si ricontrollano gli FPS con il bot.
 
 ## 18. Segreti, collezionabili, speedrun
@@ -1058,7 +1061,7 @@ Legenda: ✅ fatto e provato · 🟡 parziale o da adattare · ❌ da fare.
 | P1 | TASK-CONAD | Zona "conad_superstore" da OSM (centro 41.30005, 13.04022, mezzo lato di circa 250 m), interno procedurale del supermercato, Ricordi, sfide CHAL-01…03 con timer e premi | Le tre sfide si completano in tempo e fuori tempo; i premi si salvano |
 | ✅ | TASK-MAGIC | Fatto il 23/11 | Prova `magia` |
 | P1 | TASK-ELITE | Tre élite e frammenti di sigillo | Tre frammenti sbloccano la modalità prima del boss |
-| 🟡 | TASK-PLACE (piazza e torre fatte il 23/11; restano i lotti con siepi) | Fedeltà dei luoghi, passi 1–2 (suolo, lotti con recinzioni) | Foto di confronto con il satellite; FPS medi al massimo -3 |
+| 🟡 | TASK-PLACE (piazza e torre fatte il 23/11; lotti di Bella Farnia fatti il 2/12; restano le altre zone) | Fedeltà dei luoghi, passi 1–2 (suolo, lotti con recinzioni) | Foto di confronto con il satellite; FPS medi al massimo -3 |
 | P1 | TASK-EGG | Vasi distruggibili, diadema, scena dopo i titoli, modalità speedrun con i tempi parziali | Con il diadema la scena parte dopo i titoli; senza, no |
 | P1 | TASK-DIARY | Diario nella pausa diviso in «Fatti», «Visioni», «Antenati», con gli obiettivi dei sigilli; ogni sigillo spezzato aggiorna il diario | La cronologia del cap. 6 si ricostruisce leggendo il diario |
 | P2 | TASK-CIRCEO | Profilo del Circeo, dune e acqua costiera come motivi ricorrenti nei tre capitoli; finale sul vero arenile, diverso a vista dal falso risveglio | Il promontorio si vede da tutte e tre le zone; i due risvegli non si confondono |

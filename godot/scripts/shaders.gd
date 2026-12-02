@@ -7,6 +7,7 @@ uniform sampler2D map_tex : filter_linear, repeat_disable;
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 uniform sampler2D nrm_tex : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform float half_size = 400.0;
+uniform float slice = 0.0;   // 1 = suolo nuovo (Bella Farnia), 0 = suolo di prima
 varying vec3 wp;
 void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 void fragment() {
@@ -16,14 +17,25 @@ void fragment() {
 	w.a = clamp(1.0 - w.r - w.g - w.b, 0.0, 1.0);
 	float n1 = texture(noise_tex, wp.xz * 0.21).r;
 	float n2 = texture(noise_tex, wp.xz * 1.9).r;
-	vec3 grass = mix(vec3(0.16, 0.2, 0.1), vec3(0.27, 0.29, 0.15), n1) * (0.8 + n2 * 0.35);
+	float n0 = texture(noise_tex, wp.xz * 0.027).r;   // chiazze grandi: il prato non è un tappeto
+	vec3 grass = mix(vec3(0.15, 0.18, 0.09), vec3(0.27, 0.28, 0.15), n1) * (0.8 + n2 * 0.35);
+	grass = mix(grass, vec3(0.34, 0.3, 0.18) * (0.75 + n2 * 0.4), smoothstep(0.52, 0.74, n0) * 0.75);
+	grass = mix(grass, vec3(0.16, 0.12, 0.08) * (0.7 + n2 * 0.5), smoothstep(0.62, 0.78, n1) * smoothstep(0.5, 0.3, n0));
+	grass = mix(mix(vec3(0.16, 0.2, 0.1), vec3(0.27, 0.29, 0.15), n1) * (0.8 + n2 * 0.35), grass, slice);
 	float furrow = smoothstep(0.15, 0.85, sin(wp.z * 30.0 + n2 * 0.8) * 0.5 + 0.5);
 	vec3 soil = mix(vec3(0.12, 0.08, 0.05), vec3(0.27, 0.2, 0.13), furrow) * (0.8 + n2 * 0.35);
-	vec3 road = mix(vec3(0.42, 0.39, 0.33), vec3(0.58, 0.55, 0.47), n2) * (0.85 + n1 * 0.25);
+	// strada bianca: ghiaia, polvere chiara, pozze scure nelle buche
+	vec3 road = mix(vec3(0.34, 0.31, 0.26), vec3(0.55, 0.51, 0.43), n2) * (0.82 + n1 * 0.3);
+	float gr = texture(noise_tex, wp.xz * 6.3).r;
+	road *= 0.82 + smoothstep(0.35, 0.7, gr) * 0.3;
+	float puddle = smoothstep(0.66, 0.72, n0 * 0.45 + n1 * 0.55) * smoothstep(0.55, 0.9, w.b) * slice;
+	road = mix(road, vec3(0.1, 0.1, 0.095), puddle * 0.85);
+	road = mix(road, grass, smoothstep(0.85, 0.5, w.b) * smoothstep(0.35, 0.65, n2) * 0.6);   // ciglio d'erba
+	road = mix(mix(vec3(0.42, 0.39, 0.33), vec3(0.58, 0.55, 0.47), n2) * (0.85 + n1 * 0.25), road, slice);
 	vec3 mud = vec3(0.07, 0.08, 0.06) * (0.75 + n2 * 0.4);
 	float s = w.r + w.g + w.b + w.a + 0.0001;
 	ALBEDO = (grass * w.r + soil * w.g + road * w.b + mud * w.a) / s;
-	ROUGHNESS = mix(0.95, 0.35, w.a / s);
+	ROUGHNESS = mix(mix(0.95, 0.35, w.a / s), 0.22, puddle * w.b);
 	// piazze lastricate (alfa 0 nella mappa): lastre di travertino 1,4 m con le fughe
 	float pav = 1.0 - texture(map_tex, muv).a;
 	if (pav > 0.01) {
@@ -37,7 +49,7 @@ void fragment() {
 		ROUGHNESS = mix(ROUGHNESS, 0.7, pav);
 	}
 	NORMAL_MAP = texture(nrm_tex, wp.xz * 1.3).rgb;
-	NORMAL_MAP_DEPTH = 0.8;
+	NORMAL_MAP_DEPTH = mix(0.8, 0.1, puddle * w.b);
 }
 """
 
@@ -142,6 +154,7 @@ const FACADE := """
 shader_type spatial;
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 uniform sampler2D nrm_tex : hint_normal, filter_linear_mipmap, repeat_enable;
+uniform float slice = 0.0;
 float h21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 void fragment() {
 	float u = UV.x;
@@ -172,14 +185,27 @@ void fragment() {
 	if (style > 2.5) { inner = 1.0; }
 	col = mix(col, mix(glass, wood, boarded), win);
 	col = mix(col, base * 0.45, win * (1.0 - inner));
+	if (style < 2.5 && slice > 0.5) {   // villette: persiane di legno a doghe, crociera del telaio, davanzale, colature sotto
+		float fy = step(0.3, f.y) * step(f.y, 0.78);
+		float cro = max(step(abs(f.x - 0.5), 0.012), step(abs(f.y - 0.56), 0.012)) * win * inner * (1.0 - boarded);
+		col = mix(col, vec3(0.17, 0.15, 0.12), cro);
+		float davanz = step(0.265, f.y) * step(f.y, 0.3) * step(0.25, f.x) * step(f.x, 0.75) * step(0.16, rnd) * step(1.0, v);
+		col = mix(col, vec3(0.42, 0.4, 0.36) * (0.8 + n * 0.3), davanz);
+		float persi = (step(0.13, f.x) * step(f.x, 0.275) + step(0.725, f.x) * step(f.x, 0.87)) * fy * step(0.16, rnd) * step(rnd, 0.8) * step(1.0, v) * step(style, 0.5);
+		if (fract(rnd * 17.0) < 0.3) { persi *= step(0.5, f.x); }   // qualcuna è caduta
+		vec3 pcol = mix(vec3(0.1, 0.17, 0.13), vec3(0.22, 0.15, 0.1), step(0.5, fract(seed * 7.3)));
+		col = mix(col, pcol * (0.7 + 0.5 * fract(f.y * 26.0)) * (0.75 + n * 0.4), persi);
+		float cola = step(f.y, 0.265) * step(0.05, f.y) * step(0.26, f.x) * step(f.x, 0.74) * step(0.16, rnd) * step(1.0, v);
+		col *= 1.0 - cola * smoothstep(0.45, 0.75, texture(noise_tex, vec2(u * 0.9, v * 0.06)).r) * 0.4 * smoothstep(0.05, 0.265, f.y);
+	}
 	float dd = fract(u / 9.0);
 	float door = step(0.4, dd) * step(dd, 0.53) * step(v, 2.3) * step(0.45, h21(vec2(floor(u / 9.0), seed)));
 	if (style < 2.5) { col = mix(col, vec3(0.1, 0.075, 0.06), door); }
 	ALBEDO = col;
-	ROUGHNESS = mix(0.92, 0.12, win * (1.0 - boarded) * inner);
+	ROUGHNESS = mix(0.92, 0.22, win * (1.0 - boarded) * inner);
 	SPECULAR = mix(0.3, 0.8, win);
 	NORMAL_MAP = texture(nrm_tex, vec2(u, v) * 0.45).rgb;
-	NORMAL_MAP_DEPTH = 0.6;
+	NORMAL_MAP_DEPTH = 0.6 * (1.0 - win * 0.96);   // sul vetro la grana del muro faceva scintille bianche
 }
 """
 

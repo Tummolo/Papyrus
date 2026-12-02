@@ -1,6 +1,6 @@
 # Papyrus (Godot 4)
 
-Survival horror in prima persona ambientato nei luoghi veri dell'Agro Pontino: **Bella Farnia**, **Colle Piuccio** e **Sabaudia, Piazza del Comune**. Aniele si sveglia nella nebbia in un campo di cocomeri, cade nel lago, perde la mano per colpa di un gambero pistola e si innesta la sua chela. I morti si sono alzati.
+Survival horror in prima persona ambientato nei luoghi veri dell'Agro Pontino: **Bella Farnia**, **Colle Piuccio** e **Sabaudia, Piazza del Comune**. Aniele si sveglia nella nebbia in un campo di cocomeri, con una chela al posto della mano destra. I morti si sono alzati. La storia completa è in `storia.md`.
 
 ## Aprire e giocare
 
@@ -37,7 +37,7 @@ Colpire la testa fa molto più danno. La radio gracchia quando un morto è vicin
 
 In ogni zona ci sono una **villa** e alcune **case** visitabili (in arancione sulla mappa): mobili da perquisire, appunti con i misteri, musica di suspense e zombie. La stanza sul retro della villa si apre con una chiave nascosta in un'altra casa.
 
-**Boss** (nomi definitivi in `storia.md`, cap. 5: Maze, Mattew, Lino; in gioco ancora provvisori): il Bufalaro sbarra la strada a Bella Farnia, la Signora della Villa è chiusa nella villa di Colle Piuccio, il Campanaro esce dalla Torre Civica dopo l'orda di Sabaudia. Finché il boss della zona è vivo, l'uscita resta bloccata.
+**Boss:** Maze sbarra la strada a Bella Farnia, Mattew è chiuso nella villa di Colle Piuccio, Lino esce dalla Torre Civica dopo l'orda di Sabaudia. Finché il boss della zona è vivo, l'uscita resta bloccata.
 
 All'avvio e quando muori parte la voce di Mauro (`audio/mauro.wav`, convertito da `Mauro.m4a`).
 

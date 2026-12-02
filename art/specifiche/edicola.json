@@ -1,0 +1,20 @@
+{
+ "id": "edicola",
+ "nome": "Edicola votiva",
+ "categoria": "narrativo",
+ "descrizione": "Edicola di campagna in tufo e calce con affresco scrostato, lumino, fiori secchi.",
+ "generatore": "edicola",
+ "max_triangoli": 9000,
+ "dimensioni_m": [
+  1.4,
+  2.9,
+  1.1
+ ],
+ "collisione": "nel codice",
+ "lod": "nessuno",
+ "seed": 7,
+ "scene": [
+  "bella_farnia",
+  "sabaudia"
+ ]
+}

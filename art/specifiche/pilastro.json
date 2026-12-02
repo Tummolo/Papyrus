@@ -1,0 +1,19 @@
+{
+ "id": "pilastro",
+ "nome": "Pilastro di cancello",
+ "categoria": "modulare",
+ "descrizione": "Pilastro intonacato con cassetta della posta.",
+ "generatore": "pilastro",
+ "max_triangoli": 900,
+ "dimensioni_m": [
+  0.46,
+  1.76,
+  0.52
+ ],
+ "collisione": "nel codice",
+ "lod": "nessuno",
+ "seed": 7,
+ "scene": [
+  "bella_farnia"
+ ]
+}

@@ -1,0 +1,19 @@
+{
+ "id": "radio_valvole",
+ "nome": "Radio a valvole su tavolo",
+ "categoria": "narrativo",
+ "descrizione": "Radio anni '40 accesa senza corrente, tavolo contadino e sedia impagliata. Secondo indizio.",
+ "generatore": "radio_valvole",
+ "max_triangoli": 6000,
+ "dimensioni_m": [
+  1.2,
+  1.75,
+  1.4
+ ],
+ "collisione": "nel codice",
+ "lod": "nessuno",
+ "seed": 7,
+ "scene": [
+  "bella_farnia"
+ ]
+}

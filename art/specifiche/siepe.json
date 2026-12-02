@@ -1,0 +1,19 @@
+{
+ "id": "siepe",
+ "nome": "Modulo di siepe",
+ "categoria": "modulare",
+ "descrizione": "Siepe da 2 m, potata male.",
+ "generatore": "siepe",
+ "max_triangoli": 1600,
+ "dimensioni_m": [
+  2.05,
+  1.2,
+  0.7
+ ],
+ "collisione": "nel codice",
+ "lod": "nessuno",
+ "seed": 7,
+ "scene": [
+  "bella_farnia"
+ ]
+}

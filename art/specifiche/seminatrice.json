@@ -1,0 +1,19 @@
+{
+ "id": "seminatrice",
+ "nome": "Seminatrice a traino",
+ "categoria": "attrezzo",
+ "descrizione": "Seminatrice rossa arrugginita con ruote a raggi.",
+ "generatore": "seminatrice",
+ "max_triangoli": 7000,
+ "dimensioni_m": [
+  1.95,
+  1.07,
+  2.0
+ ],
+ "collisione": "nel codice",
+ "lod": "nessuno",
+ "seed": 7,
+ "scene": [
+  "bella_farnia"
+ ]
+}

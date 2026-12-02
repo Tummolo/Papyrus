@@ -11,7 +11,13 @@ build/
 Thumbs.db
 desktop.ini
 # impostazioni locali degli strumenti
-.claude/
+.claude/*
+!.claude/agents/
+!.claude/skills/
+!.claude/rules/
+.claude/skills/*/*.local.*
+art/.backup/
+.env
 .vscode/
 *.tmp
 prove_risultati/

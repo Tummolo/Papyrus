@@ -1,0 +1,19 @@
+{
+ "id": "rimessa",
+ "nome": "Rimessa agricola",
+ "categoria": "architettura",
+ "descrizione": "Rimessa aperta di podere: assi sconnesse, coppi, banco, attrezzi, paglia. Contiene il primo indizio.",
+ "generatore": "rimessa",
+ "max_triangoli": 22000,
+ "dimensioni_m": [
+  5.6,
+  3.4,
+  4.8
+ ],
+ "collisione": "nel codice",
+ "lod": "nessuno",
+ "seed": 7,
+ "scene": [
+  "bella_farnia"
+ ]
+}

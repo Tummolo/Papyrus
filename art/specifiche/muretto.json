@@ -1,0 +1,19 @@
+{
+ "id": "muretto",
+ "nome": "Modulo di muretto con ringhiera",
+ "categoria": "modulare",
+ "descrizione": "Recinzione di lotto da 2 m. Forma generica, non copia di una recinzione reale.",
+ "generatore": "muretto",
+ "max_triangoli": 900,
+ "dimensioni_m": [
+  2.02,
+  1.36,
+  0.26
+ ],
+ "collisione": "nel codice",
+ "lod": "nessuno",
+ "seed": 7,
+ "scene": [
+  "bella_farnia"
+ ]
+}

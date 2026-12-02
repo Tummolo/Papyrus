@@ -62,6 +62,8 @@ var pickups := []
 var projs := []
 var taken := []
 var finale := 0
+var finale_t := 3.0         # dopo Lino: secondi prima dell'epilogo
+var loading := false         # un solo caricamento alla volta
 var fire_t := 9.0
 var punch_t := 9.0
 var fire_cd := 0.0
@@ -648,6 +650,7 @@ func load_zone(id: String, data) -> void:
 				it["done"] = true
 	player.global_position = p + Vector3(0, 0.05, 0)
 	player.velocity = Vector3.ZERO
+	_zone_light(id)
 
 
 func _set_yaw_from_ang(a: float) -> void:
@@ -661,6 +664,8 @@ func _clear_actors() -> void:
 			z["body"].queue_free()
 		if z.has("pool") and is_instance_valid(z["pool"]):
 			z["pool"].queue_free()
+		if z.has("flame") and is_instance_valid(z["flame"]):
+			z["flame"].queue_free()
 	for p in pickups:
 		if is_instance_valid(p["node"]):
 			p["node"].queue_free()
@@ -680,6 +685,8 @@ func _clear_actors() -> void:
 	flying = []
 	fires = []
 	slime_pools = []
+	if flies_t > 0.0:
+		flashlight.visible = torch_was_on   # le mosche di Mattew l'avevano spenta
 	flies_t = 0.0
 	zombies = []
 	pickups = []
@@ -701,7 +708,7 @@ func _spawn_actors(data) -> void:
 				z["state"] = "chase"
 			if zd["dead"]:
 				_kill(z, false, true)
-		taken = data.get("taken", [])
+		taken = data.get("taken", []).map(func(x): return int(x))   # dal JSON tornano decimali: 1250 non sarebbe in [1250.0]
 	else:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = hash(zone + "zombie")
@@ -987,35 +994,41 @@ func _mesh(parent: Node3D, mesh: Mesh, mat: Material, pos: Vector3, scale: Vecto
 
 # ================================================================== flussi di gioco
 
-func new_game(data = null) -> void:
-	if data == null:
-		done = []
-		keys_held = []
-	sfx.play("click")
-	load_zone("bella_farnia", data)
-	world.set_lake_solid(false)
-	if data == null:
-		store.from_save({})
-		esplora.from_save({})
-	has_claw = true    # storia 1.2: la chela c'è già al falso risveglio, prima del lago
-	claw_in = 1.0
-	right_on = false
+## Tutto ciò che una partita nuova deve ritrovare a zero (nuova partita e «Salta il prologo»).
+func _azzera_partita() -> void:
+	done = []
+	keys_held = []
+	taken = []
+	store.from_save({})
+	esplora.from_save({})
 	hp = 100.0
 	energy = 15
 	bottles = 0
 	fuel = 0
 	molotovs = 0
 	claw_unlocked = [1]
+	claw_mode = 1
 	shells = 0
 	bullets = 0
-	claw_mode = 1
-	vm.set_mode(1)
+	in_barrel = 2
+	flame_left = 0.0
 	magic_on = false
 	has_ace = false
 	trick = 0
-	vm.set_cards(false)
 	supercharge = 0.0
 	kills = 0
+	play_time = 0.0
+
+
+func new_game(data = null) -> void:
+	_azzera_partita()
+	sfx.play("click")
+	load_zone("bella_farnia", data)
+	world.set_lake_solid(false)
+	has_claw = true    # storia 1.2: la chela c'è già al falso risveglio, prima del lago
+	claw_in = 1.0
+	right_on = false
+	vm.set_mode(1)
 	play_time = float(data["time"]) if data != null else 0.0
 	_reset_timers()
 	phase = "intro"
@@ -1038,6 +1051,10 @@ func start_zone(id: String, from_cut: bool, data = null) -> void:
 		player.global_position = Vector3(shore.x, 0.05, shore.y)
 		_set_yaw_from_ang(atan2(world.exit_pos.z - shore.y, world.exit_pos.x - shore.x))
 	world.set_lake_solid(true)
+	if data != null:
+		claw_unlocked = []
+		for u in data.get("claw", {}).get("unlocked", [1]):
+			claw_unlocked.append(int(u))
 	_spawn_actors(data)
 	has_claw = true
 	claw_in = 1.0
@@ -1058,9 +1075,6 @@ func start_zone(id: String, from_cut: bool, data = null) -> void:
 		cards_out = false
 		vm.set_cards(false)
 		var cl: Dictionary = data.get("claw", {})
-		claw_unlocked = []
-		for u in cl.get("unlocked", [1]):
-			claw_unlocked.append(int(u))
 		shells = int(cl.get("shells", 0))
 		bullets = int(cl.get("bullets", 0))
 		set_claw_mode(int(cl.get("mode", 1)), true)
@@ -1068,14 +1082,6 @@ func start_zone(id: String, from_cut: bool, data = null) -> void:
 		bottles = int(mo[0])
 		fuel = int(mo[1])
 		molotovs = int(mo[2])
-	elif not from_cut and id == "bella_farnia" and phase != "play":
-		hp = hp_max()
-		energy = 15
-		kills = 0
-		play_time = 0.0
-		bottles = 0
-		fuel = 0
-		molotovs = 0
 	_reset_timers()
 	set_claw_mode(claw_mode, true)
 	if id == "sabaudia" and not magic_on:
@@ -1086,7 +1092,6 @@ func start_zone(id: String, from_cut: bool, data = null) -> void:
 	ui.cinema(false)
 	cam.current = true
 	var sub := {"bella_farnia": "La campagna è piena di morti che camminano", "conad": "Interludio I · La spesa", "colle_piuccio": "Le vie dello zodiaco, deserte", "conad_notte": "Interludio II · Il mazzo", "circeo": "Dentro il Parco. Qualcosa ulula tra i lecci", "sabaudia": "La città di fondazione, sommersa dalla nebbia"}
-	_zone_light(id)
 	forest_t = 5.0 if id == "circeo" else randf_range(15.0, 30.0)
 	forest_first = false
 	store.setup(id)
@@ -1102,6 +1107,7 @@ func start_zone(id: String, from_cut: bool, data = null) -> void:
 func _zone_light(id: String) -> void:
 	var night := id == "conad_notte"
 	var wood := id == "circeo"
+	sun.light_color = Color(0.86, 0.86, 0.9)   # il Circeo e l'epilogo lo cambiano: qui torna sempre quello di base
 	sun.light_energy = 0.06 if night else (0.35 if wood else 0.55)
 	env.ambient_light_energy = 0.12 if night else (0.38 if wood else 0.55)
 	env.fog_density = 0.03 if night else (0.034 if wood else 0.028)
@@ -1114,6 +1120,12 @@ func _reset_timers() -> void:
 	fire_cd = 0.0
 	inspect_t = 9.0
 	hurt_f = 0.0
+	finale_t = 3.0
+	super_t = -1.0
+	reload_t = 0.0
+	cards_out = false
+	vm.set_cards(false)
+	_flame_off()
 	flash_f = 0.0
 	autosave_t = 60.0
 	mouse_l = false
@@ -1137,6 +1149,7 @@ func pause() -> void:
 		return
 	resume_to = phase
 	phase = "paused"
+	_flame_off()
 	_scope_off()
 	vm.visible = true
 	_capture(false)
@@ -1152,7 +1165,9 @@ func resume() -> void:
 
 func lose() -> void:
 	phase = "dead"
+	_flame_off()
 	_scope_off()
+	vm.visible = true
 	ui.logo(true, "SEI MORTO")
 	get_tree().create_timer(2.6).timeout.connect(func(): if phase == "dead": ui.logo(false))
 	_capture(false)
@@ -1183,6 +1198,7 @@ const EPILOGO := [   # storia.md NAR-05 (canone)
 	[16.5, "Lontanissima, la campana di Sabaudia. Troppo lontana per essere sentita."],
 ]
 var epilogue_on := false
+var epilogue_ms := 0
 
 
 func win() -> void:
@@ -1192,6 +1208,8 @@ func win() -> void:
 	sfx.set_music(0.0, 0.0, 1.0)
 	_delete_save()
 	epilogue_on = true
+	epilogue_ms = Time.get_ticks_msec()
+	_flame_off()
 	_clear_actors()
 	_start_beach()
 	beach_on = false   # niente obiettivi del prologo: qui si guarda e basta
@@ -1259,6 +1277,7 @@ func _beach_splash() -> void:
 func main_menu() -> void:
 	phase = "menu"
 	_capture(false)
+	_flame_off()
 	_clear_actors()
 	epilogue_on = false
 	_clear_beach()
@@ -1281,23 +1300,7 @@ func main_menu() -> void:
 
 
 func _skip_prologue() -> void:
-	done = []
-	keys_held = []
-	magic_on = false
-	has_ace = false
-	trick = 0
-	vm.set_cards(false)
-	claw_unlocked = [1]
-	claw_mode = 1
-	shells = 0
-	bullets = 0
-	bottles = 0
-	fuel = 0
-	molotovs = 0
-	hp = 100.0
-	energy = 15
-	kills = 0
-	play_time = 0.0
+	_azzera_partita()
 	start_zone("bella_farnia", false)
 	var away: Vector2 = Vector2(world.start_pos.x, world.start_pos.z) - world.lake_c
 	var shore: Vector2 = world.lake_c + away.normalized() * (world.lake_r + 3.0)
@@ -1314,7 +1317,7 @@ func _pause_menu() -> void:
 
 
 func continue_game() -> void:
-	var s := save_cache
+	var s := save_cache.duplicate(true)
 	if s.is_empty():
 		main_menu()
 		return
@@ -1350,7 +1353,7 @@ func save_game(manual: bool) -> void:
 		return
 	f.store_string(JSON.stringify(s))
 	f.close()
-	save_cache = s
+	save_cache = s.duplicate(true)   # copia: se no la partita viva modifica il salvataggio in memoria
 	if manual:
 		sfx.play("saved")
 
@@ -1441,7 +1444,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		sway.y = clampf(sway.y + rel.y * 0.00012, -0.03, 0.03)
 		mouse_vx += rel.x
 	elif epilogue_on and ((event is InputEventKey and event.pressed and not event.echo) or (event is InputEventMouseButton and event.pressed)):
-		_end_epilogue()   # un tasto salta l'epilogo
+		if Time.get_ticks_msec() - epilogue_ms > 2000:   # chi sta ancora sparando non lo salta per sbaglio
+			_end_epilogue()   # un tasto salta l'epilogo
 		return
 	elif event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
@@ -1668,7 +1672,7 @@ func _kill(z: Dictionary, head: bool, instant: bool) -> void:
 		_make_pickup("cella", zp + Vector3(-0.6, 0, 0.4), 151)
 		if zone == "sabaudia":
 			finale = 3
-			get_tree().create_timer(3.0).timeout.connect(win)
+			finale_t = 3.0   # conta in _update_play: vale anche in pausa e dopo un caricamento
 		save_game(false)
 	if zone == "sabaudia" and finale == 1:
 		var alive := 0
@@ -1686,7 +1690,7 @@ func _kill(z: Dictionary, head: bool, instant: bool) -> void:
 
 
 func _hurt(dmg: float) -> void:
-	if phase != "play":
+	if phase != "play" or finale == 3:   # battuto Lino non si muore più
 		return
 	hp -= dmg
 	hurt_f = 1.0
@@ -1959,6 +1963,11 @@ func _objective(text: String, target: Vector3) -> void:
 
 func _update_play(dt: float) -> void:
 	play_time += dt
+	if finale == 3:
+		finale_t -= dt
+		if finale_t <= 0.0:
+			win()
+			return
 	fire_t += dt
 	punch_t += dt
 	fire_cd -= dt
@@ -2107,7 +2116,7 @@ func _update_play(dt: float) -> void:
 			body.rotation.y = lerp_angle(body.rotation.y, target_yaw, minf(1.0, dt * 4.0))
 		var atk := sin(clampf(z["atk_t"] / 0.7, 0.0, 1.0) * PI) if z["atk_t"] < 0.7 else 0.0
 		Creatures.animate_zombie(z, hv.length(), atk, z["hurt_t"] / 0.35, 0.0, dt, run)
-	sfx.set_radio(clampf(1.0 - (nearest - 4.0) / 22.0, 0.0, 1.0) if nearest < 26.0 else 0.0)
+	sfx.set_radio(maxf(esplora.radio_lv, clampf(1.0 - (nearest - 4.0) / 22.0, 0.0, 1.0) if nearest < 26.0 else 0.0))
 	sfx.set_heart(clampf((35.0 - hp) / 35.0, 0.0, 1.0))
 	ui.radio_l.visible = nearest < 26.0 and fmod(anim, 0.6) < 0.4
 	# oggetti
@@ -2386,7 +2395,7 @@ func _start_horde() -> void:
 	var kinds := ["contadino", "contadino", "corridore", "annegato", "contadino", "corridore", "contadino", "annegato", "contadino", "corridore"]
 	for i in kinds.size():
 		var a := TAU * i / kinds.size() + randf() * 0.3
-		var p: Vector3 = world.landmark_pos + Vector3(cos(a), 0, sin(a)) * randf_range(22.0, 34.0)
+		var p: Vector3 = _free_around(world.landmark_pos, a, 22.0, 34.0)
 		var z := _make_zombie(kinds[i], p, 500 + i)
 		z["state"] = "chase"
 		z["horde"] = true
@@ -2920,7 +2929,18 @@ func _poly(c: Control, poly: PackedVector2Array, col: Color) -> void:
 func _tower_front() -> Vector3:
 	var d: Vector3 = player.global_position - world.landmark_pos
 	d.y = 0.0
-	return world.landmark_pos + (d.normalized() if d.length() > 0.1 else Vector3.FORWARD) * 14.0
+	return _free_around(world.landmark_pos, atan2(d.z, d.x) if d.length() > 0.1 else -PI / 2.0, 14.0, 14.0)
+
+
+## Un punto a r0..r1 metri da c, il più vicino possibile all'angolo a, fuori dagli edifici (l'orda e Lino non nascono nei muri).
+func _free_around(c: Vector3, a: float, r0: float, r1: float) -> Vector3:
+	var p := c
+	for k in 48:
+		var b := a + float((k + 1) / 2) * (0.262 if k % 2 == 0 else -0.262)
+		p = c + Vector3(cos(b), 0, sin(b)) * (randf_range(r0, r1) + float(k / 24) * 6.0)
+		if not world.in_building(Vector2(p.x, p.z), 0.9):
+			return p
+	return p
 
 # ================================================================== molotov
 
@@ -3370,6 +3390,17 @@ func _fire_shotgun() -> void:
 		_burst(cam.global_position - eb.z * 0.5 + eb.x * 0.25 - eb.y * 0.15, 2, Color(0.75, 0.15, 0.1), 2.0, 9.0, 0.7, 1)
 		_burst(cam.global_position - eb.z * 0.5 + eb.x * 0.25 - eb.y * 0.15, 6, Color(0.5, 0.5, 0.5), 0.6, -0.4, 0.8, 1)
 		in_barrel = 2
+
+
+## Spegne getto, luce e rumore del lanciafiamme (pausa, morte, menu: lì _update_claw non gira).
+func _flame_off() -> void:
+	mouse_l = false
+	sfx.set_flame(false)
+	if flame_fx == null:
+		return
+	for fx in [flame_fx, flame_core, flame_smoke]:
+		fx.emitting = false
+	flame_light.light_energy = 0.0
 
 
 func _update_claw(dt: float) -> void:
@@ -3994,8 +4025,12 @@ func _scream_blast() -> void:
 
 ## Logo durante i caricamenti: si mostra, si aspettano due fotogrammi (così compare davvero), si carica, sfuma.
 func _loading(f: Callable) -> void:
+	if loading:
+		return   # l'uscita richiama next_zone a ogni fotogramma finché non si è caricato
+	loading = true
 	ui.logo(true, "Caricamento…")
 	await get_tree().process_frame
 	await get_tree().process_frame
 	f.call()
+	loading = false
 	ui.logo(false)

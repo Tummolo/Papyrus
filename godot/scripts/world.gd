@@ -149,6 +149,22 @@ func near_building(p: Vector2, clearance: float) -> bool:
 	return false
 
 
+## Vero se p è dentro un edificio o a meno di clearance dai suoi muri (near_building usa solo cerchi: troppo largo in piazza).
+func in_building(p: Vector2, clearance: float) -> bool:
+	for i in bcent.size():
+		if p.distance_to(bcent[i][0]) > float(bcent[i][1]) + clearance:
+			continue
+		var poly := PackedVector2Array()
+		for q in data["buildings"][i]["p"]:
+			poly.append(_v2(q))
+		if Geometry2D.is_point_in_polygon(p, poly):
+			return true
+		for k in poly.size():
+			if p.distance_to(Geometry2D.get_closest_point_to_segment(p, poly[k], poly[(k + 1) % poly.size()])) < clearance:
+				return true
+	return false
+
+
 func road_dist(p: Vector2) -> float:
 	var best := 1e9
 	for r in data["roads"]:

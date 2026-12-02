@@ -287,6 +287,21 @@ def seminatrice():
     box((0, -1.25, .42), (.07, .9, .08), LEGNO_V, div=3)
 
 
+def cassette():
+    """Due cassette da frutta impilate, con sopra una tavola: ci si appoggiano gli appunti."""
+    for k in range(2):
+        z0, a = k * .4, R.uniform(-.06, .06)
+        for w in range(3):
+            for sy in (-1, 1):
+                box((0, sy * .17, z0 + .07 + w * .12), (.48, .014, .085), [q * R.uniform(.8, 1.15) for q in LEGNO], rot=(0, 0, a), bevel=0, div=2, jit=.004)
+            for sx in (-1, 1):
+                box((sx * .235, 0, z0 + .07 + w * .12), (.014, .34, .085), LEGNO_V, rot=(0, 0, a), bevel=0, jit=.004)
+        for sx in (-1, 1):
+            for sy in (-1, 1):
+                box((sx * .22, sy * .155, z0 + .2), (.035, .035, .39), LEGNO, rot=(0, 0, a), bevel=0)
+    box((0, 0, .82), (.5, .38, .03), LEGNO_V, div=2, jit=.003)
+
+
 def muretto():
     """Modulo di recinzione da 2 m: muretto intonacato con copertina e ringhiera di ferro arrugginito (lotto di villetta)."""
     box((0, 0, .27), (2.0, .2, .54), CALCE, bevel=.012, div=4, jit=.006)

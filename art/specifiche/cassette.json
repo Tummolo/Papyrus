@@ -1,0 +1,19 @@
+{
+ "id": "cassette",
+ "nome": "Cassette da frutta",
+ "categoria": "attrezzo",
+ "descrizione": "Due cassette impilate: appoggio degli appunti al posto della scatola nuda.",
+ "generatore": "cassette",
+ "max_triangoli": 1500,
+ "dimensioni_m": [
+  0.52,
+  0.84,
+  0.4
+ ],
+ "collisione": "nel codice",
+ "lod": "nessuno",
+ "seed": 7,
+ "scene": [
+  "tutte"
+ ]
+}

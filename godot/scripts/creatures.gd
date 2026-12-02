@@ -212,6 +212,52 @@ static func build_zombie(kind: String, seed_: int) -> Dictionary:
 			fm.material = Gen.mat(Color(0.02, 0.02, 0.02), 0.5)
 			flies.mesh = fm
 			(at[0] as Node3D).add_child(flies)
+	var heart_n: Node3D = null
+	if boss_v2 and kind == "bufalaro":   # storia BOSS-01: la pustola verde (punto debole) e il forcone piantato nella schiena
+		var pusm := Gen.mat(Color(0.42, 0.55, 0.14), 0.12)
+		pusm.emission_enabled = true   # lucida e appena accesa: si legge il volume, non un disco verde
+		pusm.emission = Color(0.3, 0.75, 0.1)
+		pusm.emission_energy_multiplier = 0.35
+		for pu in [[0.06, -0.08, 0.3, 0.085], [-0.05, -0.16, 0.29, 0.05], [0.12, -0.18, 0.27, 0.04]]:
+			_part(chest, sm, pusm, Vector3(pu[0], pu[1], pu[2]), Vector3.ONE * float(pu[3]) * 10.0)
+		var wood2 := Gen.mat(Color(0.3, 0.2, 0.1), 0.8)
+		var fork := Node3D.new()
+		fork.position = Vector3(-0.12, 0.0, 0.16)
+		fork.rotation = Vector3(1.05, 0, 0.25)
+		chest.add_child(fork)
+		_part(fork, _capsule(0.02, 0.9), wood2, Vector3(0, 0.45, 0))
+		var tine := Gen.mat(Color(0.3, 0.28, 0.26), 0.4, 0.7)
+		for k in 3:
+			_part(fork, _capsule(0.01, 0.22), tine, Vector3((k - 1) * 0.06, 0.0, 0))
+		_part(fork, _capsule(0.012, 0.16), tine, Vector3(0, 0.1, 0), Vector3.ONE, Vector3(0, 0, PI / 2))
+	if boss_v2 and kind == "campanaro":   # storia BOSS-03: occhi di brace sotto l'orlo, fiammelle dei moccoli, campanello
+		var ember2 := Gen.glow(Color(1.0, 0.3, 0.05), 1.1)
+		var fl2 := Gen.glow(Color(1.0, 0.6, 0.2), 3.0)
+		for sx in [-1, 1]:
+			_part(head, sm, ember2, Vector3(sx * 0.06, -0.125, -0.165), Vector3(0.2, 0.1, 0.1))
+		for k in 3:
+			_part(chest, sm, fl2, Vector3((k - 1) * 0.073, 0.155 + 0.022 * k, 0.12), Vector3(0.12, 0.28, 0.12))
+		var lk := TorusMesh.new()
+		lk.inner_radius = 0.012
+		lk.outer_radius = 0.026
+		lk.rings = 10
+		lk.ring_segments = 5
+		for k in 6:
+			_part(forearms[0], lk, Gen.mat(Color(0.16, 0.15, 0.14), 0.5, 0.7), Vector3(0, -0.3 - k * 0.042, 0), Vector3(1, 1, 1.6), Vector3(PI / 2, (k % 2) * PI / 2, 0))
+		var hb2 := CylinderMesh.new()
+		hb2.top_radius = 0.035
+		hb2.bottom_radius = 0.085
+		hb2.height = 0.11
+		hb2.radial_segments = 12
+		_part(forearms[0], hb2, Gen.mat(Color(0.4, 0.28, 0.12), 0.45, 0.8), Vector3(0, -0.6, 0))
+	if boss_v2 and kind == "campanaro":   # maglie della catena: nel modello erano cerchi senza facce, la mazza sembrava volare
+		var lk2 := TorusMesh.new()
+		lk2.inner_radius = 0.013
+		lk2.outer_radius = 0.027
+		lk2.rings = 10
+		lk2.ring_segments = 5
+		for k in 12:
+			_part(forearms[1], lk2, Gen.mat(Color(0.16, 0.15, 0.14), 0.5, 0.7), Vector3(0, -0.2 - k * 0.04, 0), Vector3(1, 1, 1.5), Vector3(PI / 2, (k % 2) * PI / 2, 0))
 	if boss_v2 and kind == "campanaro":   # il cuore nello squarcio: luce vera, pulsa con il rintocco
 		var heart := _part(chest, sm, Gen.glow(Color(1.0, 0.35, 0.08), 3.0), Vector3(0, 0.08, -0.17), Vector3(0.07, 0.09, 0.04))
 		var hl := OmniLight3D.new()
@@ -221,6 +267,7 @@ static func build_zombie(kind: String, seed_: int) -> Dictionary:
 		hl.position = Vector3(0, 0.08, -0.3)
 		chest.add_child(hl)
 		heart.name = "cuore"
+		heart_n = heart
 	match ("" if boss_v2 else kind):
 		"strisciante":
 			for l in legs:
@@ -520,7 +567,7 @@ static func build_zombie(kind: String, seed_: int) -> Dictionary:
 	var sc: float = TYPES[kind].get("scale", rng.randf_range(0.94, 1.06))
 	root.scale = Vector3.ONE * sc
 	_details(kind, rng, head, chest, arms, forearms)
-	return {"root": root, "hips": hips, "spine": spine, "chest": chest, "neck": neck, "head": head, "arms": arms, "forearms": forearms, "legs": legs, "shins": shins, "mats": [skin, shirt, pants], "phase": rng.randf() * TAU, "drag": rng.randi_range(0, 1), "tilt": rng.randf_range(-0.45, 0.45), "kind": kind, "crawl": kind == "strisciante"}
+	return {"root": root, "hips": hips, "spine": spine, "chest": chest, "neck": neck, "head": head, "arms": arms, "forearms": forearms, "legs": legs, "shins": shins, "mats": [skin, shirt, pants], "phase": rng.randf() * TAU, "drag": rng.randi_range(0, 1), "tilt": rng.randf_range(-0.45, 0.45), "kind": kind, "heart": heart_n, "crawl": kind == "strisciante"}
 
 
 ## Anima lo scheletro. s: velocità attuale, atk (0..1 durante il morso), hurt (0..1), dead_t, t
@@ -566,8 +613,8 @@ static func animate_zombie(z: Dictionary, s: float, atk: float, hurt: float, dea
 			spine.rotation.x = -0.38 + sin(t * 1.1) * 0.03 - atk * 0.25 + hurt * 0.5
 			head.rotation.x = 0.25 + sin(t * 0.8) * 0.06
 			for i in 2:
-				var smash := atk * (2.6 if i == 0 else 0.4)
-				arms[i].rotation = Vector3(0.25 + sin(ph + i * PI) * 0.35 * amp + smash - (atk * atk * 3.0 if i == 0 else 0.0), 0, (i * 2 - 1) * -0.42)
+				var smash := atk * (2.6 if i == 1 else 0.4)   # il palo è nella destra
+				arms[i].rotation = Vector3(0.25 + sin(ph + i * PI) * 0.35 * amp + smash - (atk * atk * 3.0 if i == 1 else 0.0), 0, (i * 2 - 1) * -0.42)
 				fore[i].rotation = Vector3(0.45 + atk * 0.6, 0, 0)
 		"signora":   # Mattew: ciondola da un lato all'altro, braccia molli, testa che ciondola
 			hips.rotation.z = sin(ph) * 0.22 * maxf(amp, 0.4)
@@ -580,10 +627,12 @@ static func animate_zombie(z: Dictionary, s: float, atk: float, hurt: float, dea
 			spine.rotation = Vector3(-0.05 + sin(t * 0.6) * 0.03 - atk * 0.3 + hurt * 0.4, 0, 0)
 			head.rotation = Vector3(sin(t * 0.5) * 0.08, sin(t * 0.4) * 0.2, 0)
 			var w := t * (3.0 + atk * 6.0)
-			arms[0].rotation = Vector3(0.9 + sin(w) * 0.7, 0, -0.5 + cos(w) * 0.45)
-			fore[0].rotation = Vector3(0.3, 0, 0)
-			arms[1].rotation = Vector3(0.1 + sin(ph) * 0.15 * amp, 0, 0.12)
-			fore[1].rotation = Vector3(0.2, 0, 0)
+			arms[1].rotation = Vector3(0.9 + sin(w) * 0.7, 0, 0.5 - cos(w) * 0.45)   # la catena è nella destra
+			fore[1].rotation = Vector3(0.3, 0, 0)
+			arms[0].rotation = Vector3(0.1 + sin(ph) * 0.15 * amp, 0, -0.12)
+			fore[0].rotation = Vector3(0.2, 0, 0)
+			if r.get("heart") != null:
+				(r["heart"] as Node3D).scale = Vector3(0.07, 0.09, 0.04) * (1.0 + 0.22 * pow(maxf(0.0, sin(t * 4.0)), 4.0))
 		"lupo":   # lupo mannaro: chino, artigli avanti
 			spine.rotation.x = -0.6 - atk * 0.3 + hurt * 0.5
 			head.rotation.x = 0.5 + sin(t * 2.0) * 0.08

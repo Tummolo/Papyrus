@@ -499,7 +499,7 @@ func t_morte() -> void:
 	await _wait(2.0)
 	m._hurt(999.0)
 	await _wait(0.8)
-	_check(m.phase == "dead", "a salute zero si muore")
+	_check(m.phase == "dead" and m.vm.visible, "a salute zero si muore")
 	_check(m.ui.menu.visible, "compare la schermata SEI MORTO")
 	_check(m.sfx.mauro.playing, "parte la voce di Mauro")
 	await _shot("morto")
@@ -582,6 +582,91 @@ func t_finale() -> void:
 	await _wait(16.0)
 	_check(not m.epilogue_on and m.ui.menu.visible and String(m.ui.m_title.text).to_upper() == "FINE", "dopo l'epilogo la schermata di fine")
 	await _shot("fine")
+
+
+## Difetti trovati dalla revisione indipendente del 2/12: qui restano corretti.
+func t_regressioni() -> void:
+	# il salvataggio in memoria non segue la partita viva (senza rileggere il disco)
+	m.start_zone("bella_farnia", false)
+	await _wait(1.5)
+	m.esplora.clues = ["registro"]
+	m.taken = [5, 1250]
+	m.save_game(false)
+	m.taken.append(1003)
+	m.esplora.clues.append("radio")
+	m.done.append("finto")
+	_check(m.save_cache["taken"] == [5, 1250] and m.save_cache["esplora"]["clues"] == ["registro"] and not ("finto" in m.save_cache["done"]), "il salvataggio in memoria non cambia con la partita")
+	m._hurt(999.0)
+	await _wait(0.4)
+	_check(m.phase == "dead", "si muore")
+	m.continue_game()
+	await _wait(1.0)
+	_check(m.taken == [5, 1250] and m.esplora.clues == ["registro"], "dopo la morte si ricarica lo stato salvato")
+	# dal disco gli indici tornano interi
+	m.save_game(false)
+	m.save_cache = m._read_save()
+	m.continue_game()
+	await _wait(1.0)
+	_check(1250 in m.taken, "gli oggetti presi restano presi dopo un caricamento dal disco")
+	# i tre fuochi accesi valgono l'alba
+	m.esplora.from_save({"lit": ["a", "b", "c"], "dawn": false})
+	_check(m.esplora.dawn, "tre fuochi accesi: alba anche da un salvataggio rotto")
+	# fiamme: niente fuochi orfani tornando al menu
+	var z := _spawn_ahead("contadino", 5.0, 900)
+	m._set_burning(z)
+	var fl = z["flame"]
+	m.main_menu()
+	await _wait(0.5)
+	_check(not is_instance_valid(fl), "nel menu non restano fiamme orfane")
+	# un solo caricamento anche se l'uscita scatta a ogni fotogramma
+	m.start_zone("bella_farnia", false)
+	await _wait(1.0)
+	var worlds := [0]
+	var cnt := func(n): if n is World: worlds[0] += 1
+	get_tree().node_added.connect(cnt)
+	for i in 3:
+		m.next_zone()
+	await _wait(3.0)
+	get_tree().node_added.disconnect(cnt)
+	_check(worlds[0] == 1 and m.zone == "conad", "l'uscita carica la zona una volta sola (%d)" % worlds[0])
+	# finale: l'orda e Lino non nascono negli edifici
+	m.start_zone("sabaudia", false)
+	await _wait(1.5)
+	m.cards_out = true
+	m.supercharge = 100.0
+	m.store.results = {"prova": true}
+	m.sun.light_color = Color.RED
+	m._start_horde()
+	var dentro := 0
+	for q in m.zombies:
+		if q.get("horde", false) and m.world.in_building(Vector2(q["body"].global_position.x, q["body"].global_position.z), 0.3):
+			dentro += 1
+	_check(dentro == 0, "nessuno zombie dell'orda nasce in un edificio (%d)" % dentro)
+	var brutti := 0
+	for i in 72:
+		var p: Vector3 = m._free_around(m.world.landmark_pos, TAU * i / 72.0, 14.0, 14.0)
+		brutti += 1 if m.world.in_building(Vector2(p.x, p.z), 0.3) else 0
+	_check(brutti == 0, "Lino non nasce in un edificio, da qualunque lato (%d su 72)" % brutti)
+	# partita nuova dopo Sabaudia: niente resti
+	m._skip_prologue()
+	await _wait(1.0)
+	_check(not m.cards_out and m.supercharge == 0.0 and m.store.results.is_empty() and m.sun.light_color.is_equal_approx(Color(0.86, 0.86, 0.9)), "la partita nuova non eredita carte, supercarica, sfide e luce")
+	# Lino battuto, poi si esce e si ricarica: l'epilogo arriva lo stesso e un clic subito non lo salta
+	m.start_zone("sabaudia", false)
+	await _wait(1.0)
+	m.finale = 3
+	m.save_game(false)
+	m.main_menu()
+	await _wait(0.5)
+	m.continue_game()
+	_check(await _until(func(): return m.phase == "won", 6.0), "ricaricando dopo Lino l'epilogo arriva")
+	await _press(KEY_SPACE)
+	await _wait(0.2)
+	_check(m.epilogue_on, "un tasto premuto subito non salta l'epilogo")
+	await _wait(2.2)
+	await _press(KEY_SPACE)
+	await _wait(0.2)
+	_check(not m.epilogue_on, "dopo due secondi un tasto salta l'epilogo")
 
 
 ## Le tre qualità: FPS medi e minimi a Sabaudia (la zona più pesante).
@@ -1379,6 +1464,11 @@ func t_galleria() -> void:
 		body.rotate_y(0.9)
 		await _render_frames(3)
 		await _shot("%02d_%s_tre_quarti" % [i, kind])
+		if Creatures.TYPES[kind].has("name"):   # i boss anche da dietro: lì stanno pustola, forcone, moccoli
+			body.rotate_y(PI - 0.9)
+			await _render_frames(3)
+			await _shot("%02d_%s_dietro" % [i, kind])
+			body.rotate_y(0.9 - PI)
 		# primo piano della testa
 		_look_at(body.global_position + Vector3(0, (0.35 if crawl else 1.55) * sc, 0))
 		m.cam.fov = 28.0

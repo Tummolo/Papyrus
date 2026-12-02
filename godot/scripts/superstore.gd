@@ -318,6 +318,6 @@ func to_save() -> Dictionary:
 
 
 func from_save(d: Dictionary) -> void:
-	results = d.get("results", {})
+	results = d.get("results", {}).duplicate(true)
 	hp_bonus = float(d.get("hp_bonus", 0.0))
 	quick = bool(d.get("quick", false))

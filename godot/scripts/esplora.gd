@@ -107,6 +107,7 @@ var block_t := 0.0
 var clues := []          # indizi del primo sigillo trovati (salvati)
 var freed := []          # zone dove il guardiano è caduto e gli antenati sono liberi (salvato)
 var clue_zone := ""
+var radio_lv := 0.0
 var clue_spots := []     # {id, nome, pos, didascalia}
 
 
@@ -363,8 +364,8 @@ func _find_clue(c: Dictionary) -> void:
 	clues.append(c["id"])
 	m.sfx.play("saved", -4.0, 0.8)
 	if c["id"] == "radio":
-		m.sfx.set_radio(0.9)
-		get_tree().create_timer(2.5).timeout.connect(func(): m.sfx.set_radio(0.0))
+		radio_lv = 0.9   # main.gd aggiorna la radio a ogni passo: il livello passa da qui
+		get_tree().create_timer(2.5).timeout.connect(func(): radio_lv = 0.0)
 	m.ui.caption(c["cap"])
 	get_tree().create_timer(7.0).timeout.connect(func(): if m.ui.cap_l.text == c["cap"]: m.ui.caption(""))
 	var got := 0
@@ -540,6 +541,7 @@ func _dawn() -> void:
 	m.ui.area("Alba sul Circeo", "I tre fuochi ardono. La notte di Circe si è spezzata.")
 	m.ui.toast("Il sentiero per Sabaudia è aperto · supercarica +50% · proiettili +5")
 	_apply_night()
+	m.save_game(false)
 
 
 ## Buio pesto all'arrivo; ogni fuoco riporta un po' di luce; al terzo, l'alba.
@@ -599,7 +601,7 @@ func from_save(d: Dictionary) -> void:
 	found = d.get("found", []).duplicate()
 	diary = bool(d.get("diary", false))
 	lit = d.get("lit", []).duplicate()
-	dawn = bool(d.get("dawn", false))
+	dawn = bool(d.get("dawn", false)) or lit.size() >= FUOCHI.size()   # tre fuochi accesi: è alba anche nei salvataggi rotti
 	clues = d.get("clues", []).duplicate()
 	var fr = d.get("freed", [])
 	freed = (["bella_farnia"] if fr else []) if fr is bool else (fr as Array).duplicate()

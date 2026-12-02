@@ -31,6 +31,8 @@ func _run() -> void:
 		await t_boss(test.substr(5))
 	elif test.begins_with("libero_"):
 		await t_libero(test.substr(7))
+	elif test.begins_with("osserva_"):
+		await t_osserva(test.substr(8))
 	elif has_method("t_" + test):
 		await call("t_" + test)
 	else:
@@ -1401,6 +1403,107 @@ func t_suoni() -> void:
 			(st as AudioStreamWAV).save_to_wav("%s/suono_%s.wav" % [shot_dir, k])
 			n += 1
 	_check(n >= 8, "suoni esportati (%d)" % n)
+
+
+## Punti di osservazione riproducibili (tools/osservatori.json): stessa camera, stessa qualità, niente attori.
+## Per ogni punto una foto e misure vere senza vsync; tutto in osserva_<zona>.json. Confronto: tools/playtesting/confronta.py
+func t_osserva(zid: String) -> void:
+	var conf: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tools/osservatori.json"))
+	var views: Array = conf["zone"].get(zid, [])
+	if not _check(not views.is_empty(), "ci sono punti di osservazione per %s" % zid):
+		return
+	var q := int(conf["qualita"])
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--qualita="):
+			q = int(a.substr(10))
+	m.quality = q
+	m.apply_quality()
+	var t_load := Time.get_ticks_usec()
+	m.start_zone(zid, false)
+	await _render_frames(3)
+	var load_ms := (Time.get_ticks_usec() - t_load) / 1000.0
+	await _wait(2.0)
+	for z in m.zombies:
+		(z["body"] as Node3D).visible = false
+		z["dead"] = true
+	m.ui.hud.visible = false
+	m.ui.area_box.visible = false
+	(m.hands_vp.get_parent() as CanvasItem).visible = false
+	m.phase = "pose"
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	var out := []
+	for v in views:
+		var at := _anchor(String(v["ancora"]))
+		if not _check(at != Vector3.INF, "ancora %s" % v["ancora"]):
+			continue
+		var off: Array = v.get("scarto", [0, 0])
+		var look := _anchor(String(v.get("verso", v["ancora"])))
+		var lo: Array = v.get("verso_scarto", [0, 1.2, 0])
+		_teleport(at + Vector3(float(off[0]), 0.0, float(off[1])))
+		_look_at(look + Vector3(float(lo[0]), float(lo[1]), float(lo[2])))
+		await _wait(1.2)
+		var ms := []
+		var last := Time.get_ticks_usec()
+		for i in 150:
+			await get_tree().process_frame
+			var now := Time.get_ticks_usec()
+			ms.append((now - last) / 1000.0)
+			last = now
+		ms.sort()
+		var tot := 0.0
+		for x in ms:
+			tot += x
+		var r := {"id": v["id"], "fps": snappedf(1000.0 * ms.size() / tot, 0.1), "ms_medio": snappedf(tot / ms.size(), 0.01),
+			"ms_p50": snappedf(ms[75], 0.01), "ms_p99": snappedf(ms[148], 0.01),
+			"draw_call": RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
+			"triangoli": RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME),
+			"vram_mb": snappedf(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576.0, 0.1),
+			"ram_mb": snappedf(OS.get_static_memory_usage() / 1048576.0, 0.1), "nodi": int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)),
+			"pos": [snappedf(m.player.global_position.x, 0.01), snappedf(m.player.global_position.z, 0.01)]}
+		out.append(r)
+		_info("%s: %.1f FPS, p99 %.1f ms, %d draw call, %d triangoli" % [v["id"], r["fps"], r["ms_p99"], r["draw_call"], r["triangoli"]])
+		await _shot(String(v["id"]))
+	if shot_dir != "":
+		var f := FileAccess.open("%s/osserva_%s.json" % [shot_dir, zid], FileAccess.WRITE)
+		f.store_string(JSON.stringify({"zona": zid, "qualita": q, "carica_ms": snappedf(load_ms, 1.0), "gpu": RenderingServer.get_video_adapter_name(),
+			"finestra": [m.get_viewport().get_visible_rect().size.x, m.get_viewport().get_visible_rect().size.y], "scala_3d": m.get_viewport().scaling_3d_scale, "punti": out}, "  "))
+	_check(out.size() == views.size(), "osservati %d punti su %d" % [out.size(), views.size()])
+
+
+## Un posto della zona per nome: start, lake, exit, landmark, boss, stanza:N, indizio:ID, luogo:ID, fuoco:N, capanno.
+func _anchor(a: String) -> Vector3:
+	var w = m.world
+	var k := a.get_slice(":", 0)
+	var arg := a.get_slice(":", 1) if a.contains(":") else ""
+	match k:
+		"start": return w.start_pos
+		"lake": return Vector3(w.lake_c.x, 0, w.lake_c.y) if w.lake_c.x < 9999.0 else Vector3.INF
+		"exit": return w.exit_pos if w.has_exit else Vector3.INF
+		"landmark": return w.landmark_pos
+		"capanno": return m.esplora.hut_pos
+		"fuoco": return m.esplora.fires[int(arg)]["pos"] if int(arg) < m.esplora.fires.size() else Vector3.INF
+		"boss":
+			for z in m.zombies:
+				if z["boss"]:
+					return (z["body"] as Node3D).global_position
+		"stanza":
+			var rooms: Array = w.inter.get("rooms", [])
+			if int(arg) < rooms.size():
+				var c := Vector2.ZERO
+				for p in rooms[int(arg)]:
+					c += p
+				c /= rooms[int(arg)].size()
+				return Vector3(c.x, 0, c.y)
+		"indizio", "luogo":
+			for s in (m.esplora.clue_spots if k == "indizio" else m.esplora.spots):
+				if s["id"] == arg:
+					return s["pos"]
+		"strada":   # punto N lungo la strada dalla partenza all'uscita
+			var rt: PackedVector2Array = w.route(Vector2(w.start_pos.x, w.start_pos.z), Vector2(w.exit_pos.x, w.exit_pos.z) if w.has_exit else Vector2(w.landmark_pos.x, w.landmark_pos.z))
+			if rt.size() > 0:
+				var q: Vector2 = rt[clampi(int(float(arg) * (rt.size() - 1)), 0, rt.size() - 1)]
+				return Vector3(q.x, 0, q.y)
+	return Vector3.INF
 
 
 func t_comandi() -> void:

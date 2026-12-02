@@ -37,12 +37,15 @@ durata() {   # tempo massimo per prova (secondi)
     prologo) echo 300 ;;
     boss_*) echo 220 ;;
     libero_*) echo 130 ;;
+    osserva_*) echo 200 ;;
     *) echo 120 ;;
   esac
 }
 
 ok=0; ko=0
 echo "Prove in $OUT"
+# condizioni della macchina: gli FPS si confrontano solo a parità di alimentazione e carico
+{ date; git -C "$DIR" rev-parse --short HEAD 2>/dev/null; uptime; command -v pmset >/dev/null && pmset -g batt | head -1; } >"$OUT/condizioni.txt" 2>/dev/null
 for p in "${PROVE[@]}"; do
   log="$OUT/$p.log"
   printf "%-22s " "$p"

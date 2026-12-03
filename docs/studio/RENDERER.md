@@ -38,5 +38,8 @@ DRIVER=opengl3_angle MODO=finestra godot/tools/prova_tutto.sh osserva_bella_farn
 
 **Su altro hardware** Forward+ diventa possibile: Apple Silicon (driver Metal) o un PC Windows con GPU dedicata (DEC-08). Il passaggio sarebbe una configurazione a parte e reversibile: un preset di esportazione o `--rendering-method`, non il progetto. Va misurato su quella macchina, non stimato da qui.
 
-## Confronto misurato tra i renderer che partono
+## ANGLE: escluso (3/12, 14:50)
+Il secondo giro con ANGLE coincide con il blocco di WindowServer (`INCIDENTI.md`). Il confronto non è valido: c'era un tetto a 30 FPS che va e viene anche con OpenGL nativo. **Compatibility con OpenGL nativo resta l'unico renderer delle prove.**
+
+## Confronto misurato tra i renderer che partono (non concluso)
 Da completare a macchina ferma: `osserva_bella_farnia`, a corrente, alternando OpenGL nativo e ANGLE. I numeri vanno nella galleria (sezione Prestazioni).

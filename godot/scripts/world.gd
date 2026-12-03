@@ -731,7 +731,7 @@ func _gable_roof(pts: Array, h: float, tiles: SurfaceTool, walls: SurfaceTool, c
 ## in MultiMesh, una per modulo, riempite con quelli entro il loro raggio dalla camera (_aggiorna_vicini).
 ## Regole inventate (OSM non ha finestre): una finestra ogni ~3,2 m, due piani, la porta sul muro di gronda verso la strada.
 ## Spento finché le case non sono state guardate nel gioco: il 3/12 la finestra delle prove non veniva disegnata.
-const CASE_M21 := false
+const CASE_M21 := true
 const CASA_TINTE := [Color(0.27, 0.34, 0.26, 0.8), Color(0.34, 0.23, 0.15, 0.75), Color(0.36, 0.38, 0.37, 0.75), Color(1, 1, 1, 0.0)]
 var _mod_casa := [[], [], [], [], [], []]   # per modulo: [Transform3D, Color]
 

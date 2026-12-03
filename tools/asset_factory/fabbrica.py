@@ -217,7 +217,7 @@ def report():
     righe = ["# Registro degli asset", "", f"Generato da `tools/asset_factory/fabbrica.py report` il {datetime.date.today()}. Le schede complete sono in `art/registro/`.", "",
              "| ID | Categoria | Triangoli | Dimensioni (m) | Licenza | Versione | Stato | Costo |", "|---|---|---|---|---|---|---|---|"]
     for a in r:
-        righe.append(f"| {a['id']} | {a['categoria']} | {a['poligoni']} | {' × '.join(str(x) for x in a['dimensioni_m'] or [])} | {a['licenza']} | {a['versione']} | {a['stato']}{' (' + '; '.join(a['avvisi']) + ')' if a.get('avvisi') else ''} | {a['costo_eur']} € |")
+        righe.append(f"| {a['id']} | {a['categoria']} | {a.get('poligoni') or '—'} | {' × '.join(str(x) for x in a.get('dimensioni_m') or [])} | {a['licenza']} | {a.get('versione', 1)} | {a['stato']}{' (' + '; '.join(a['avvisi']) + ')' if a.get('avvisi') else ''} | {a.get('costo_eur', 0)} € |")
     open(P("docs", "studio", "ASSET_REGISTRY.md"), "w").write("\n".join(righe) + "\n")
     print("asset nel registro:", len(r))
     return 0

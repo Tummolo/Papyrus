@@ -5,20 +5,21 @@
  "collisioni": "nel modello",
  "costo_eur": 0,
  "data": "2026-12-03",
- "descrizione": "Sala delle pompe anni Trenta in mattoni intonacati, cabina elettrica, tre condotte arrugginite che scendono in una vasca d'acqua verde (le pompe girano al contrario, storia.md).",
+ "descrizione": "Sala delle pompe anni Trenta in mattoni intonacati con finestroni a inferriata, cabina elettrica, piazzale di cemento, tre condotte arrugginite che scendono in una vasca bassa d'acqua verde e un canale di scolo con paratoia (le pompe girano al contrario, storia.md).",
  "dimensioni_m": [
-  9.7,
+  14.7,
   7.63,
-  10.04
+  13.5
  ],
  "errori": [],
  "file": "godot/assets/props/idrovora.glb",
  "id": "idrovora",
  "licenza": "geometria opera originale; texture CC0 1.0 (Poly Haven)",
- "lod": "automatico di Godot (stima 790 312 triangoli)",
+ "lod": "automatico di Godot (stima 1010 398 triangoli)",
  "materiali": [
   "pbr_cemento",
   "pbr_intonaco",
+  "ombra",
   "vetro",
   "pbr_ruggine",
   "pbr_serranda",
@@ -27,7 +28,7 @@
  "modello_generativo": null,
  "nome": "Idrovora della bonifica",
  "origine": "procedurale, Blender (tools/blender/pipeline.py) con texture CC0",
- "poligoni": 1580,
+ "poligoni": 2020,
  "prompt": null,
  "scene": [
   "bella_farnia"
@@ -35,5 +36,5 @@
  "seed": 11,
  "stato": "VALIDATO",
  "texture": "PBR 1k CC0 Poly Haven: rough_plaster_brick_04, rusty_metal_02, concrete_layers, rusted_shutter",
- "versione": 2
+ "versione": 4
 }

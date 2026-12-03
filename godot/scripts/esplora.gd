@@ -134,10 +134,17 @@ func setup(zone: String) -> void:
 	for l in LUOGHI.get(zone, []):
 		var pos := _spot(float(l[3]), float(l[4]))
 		_build_place(String(l[2]), pos, String(l[0]))
-		_make_note(pos + Vector3(0.0, 0.0, 1.6), "luogo_" + String(l[0]), String(l[5]), String(l[6]))
+		var note_off := Vector3(0.0, 0.0, 1.6)
+		var pick_off := Vector3(1.6, 0, 1.2)
+		if String(l[2]) == "idrovora" and Props.has("idrovora"):
+			# l'idrovora è larga 14 m: foglio e scorta sul piazzale davanti alla serranda, non dentro i muri
+			var rot := float(hash(String(l[0])) % 628) / 100.0
+			note_off = Vector3(2.9, 0.06, 5.0).rotated(Vector3.UP, rot)
+			pick_off = Vector3(0.2, 0.06, 5.5).rotated(Vector3.UP, rot)
+		_make_note(pos + note_off, "luogo_" + String(l[0]), String(l[5]), String(l[6]))
 		var k: int = 1400 + _idx(zone, String(l[0]))
 		if not (k in m.taken):
-			m._make_pickup(String(l[7]), pos + Vector3(1.6, 0, 1.2), k)
+			m._make_pickup(String(l[7]), pos + pick_off, k)
 		spots.append({"id": String(l[0]), "name": String(l[1]), "pos": pos})
 	if zone == "circeo":
 		_setup_wood()
@@ -243,6 +250,13 @@ func _build_place(kind: String, pos: Vector3, id: String) -> void:
 			m._mesh(n, _sphere(0.04), Gen.glow(Color(1.0, 0.6, 0.2), 3.0), Vector3(0, 1.1, 0.45))
 		"idrovora":   # sala delle pompe della bonifica (Asset Factory 2.0, texture CC0); ripiego: casotto a scatole
 			if Props.place(n, "idrovora"):
+				# niente erba sotto l'impronta del modello (piazzale, vasca, canale): rettangolo ruotato con il nodo
+				var poly := PackedVector2Array()
+				for c in [Vector2(-8.2, -7.6), Vector2(8.2, -7.6), Vector2(8.2, 7.6), Vector2(-8.2, 7.6)]:
+					var q: Vector2 = c.rotated(-n.rotation.y)
+					poly.append(Vector2(pos.x, pos.z) + q)
+				m.world._paint_poly(poly)
+				m.world.map_tex.update(m.world.ground_img)
 				return
 			_box(n, Vector3(4.0, 3.2, 3.0), Color(0.72, 0.6, 0.45), Vector3(0, 1.6, 0))
 			_box(n, Vector3(4.4, 0.25, 3.4), Color(0.45, 0.2, 0.14), Vector3(0, 3.3, 0), Vector3.ZERO, false)
@@ -302,10 +316,20 @@ func _carboncino() -> ImageTexture:
 	var nz := FastNoiseLite.new()
 	nz.frequency = 0.03
 	nz.seed = 4
+	# tavole di legno grigio della rimessa, verticali: venatura, fessure scure, chiodi
+	var tono := []
+	for i in 9:
+		tono.append(0.36 + nz.get_noise_1d(i * 31.0) * 0.08)
 	for y in H:
 		for x in W:
-			var k := 0.72 + nz.get_noise_2d(x, y) * 0.12 + nz.get_noise_2d(x * 6.0, y * 6.0) * 0.05
-			img.set_pixel(x, y, Color(k, k * 0.95, k * 0.85))
+			var tv := x / 42
+			var fx := x % 42
+			var k: float = tono[tv] + nz.get_noise_2d(x * 4.0 + tv * 50.0, y * 0.12) * 0.07 + nz.get_noise_2d(x * 9.0, y * 9.0) * 0.02
+			if fx < 2:
+				k *= 0.35   # fessura tra due tavole
+			elif (fx == 21 or fx == 22) and (y % 120 >= 14 and y % 120 <= 15):
+				k *= 0.3    # chiodo
+			img.set_pixel(x, y, Color(k * 1.02, k * 0.94, k * 0.82))
 	var r := RandomNumberGenerator.new()
 	r.seed = 1932
 	var tratto := func(a: Vector2, b: Vector2, spess: float) -> void:
@@ -315,7 +339,7 @@ func _carboncino() -> ImageTexture:
 			for q in int(spess * 3.0):
 				var z := p + Vector2(r.randfn(0.0, spess * 0.5), r.randfn(0.0, spess * 0.5))
 				if z.x > 0 and z.y > 0 and z.x < W - 1 and z.y < H - 1 and r.randf() < 0.75:
-					img.set_pixelv(Vector2i(z), img.get_pixelv(Vector2i(z)).darkened(0.55))
+					img.set_pixelv(Vector2i(z), img.get_pixelv(Vector2i(z)).darkened(0.72))
 	# il cilindro coricato: due bocche ellittiche, i bordi, il tappo, le incrostazioni
 	for e in [[Vector2(86, 118), 20.0], [Vector2(268, 118), 20.0]]:
 		for g in 2:
@@ -356,7 +380,17 @@ func _quad(sz: Vector2) -> QuadMesh:
 ## Foglio a terra o appoggiato, che brilla appena: E per leggerlo.
 func _make_note(pos: Vector3, id: String, title: String, text: String, on_read: Callable = Callable()) -> Dictionary:
 	var n := _root(pos)
-	m._mesh(n, _quad(Vector2(0.24, 0.32)), Gen.glow(Color(0.95, 0.92, 0.8), 0.6), Vector3(0, 0.9, 0), Vector3.ONE, Vector3(-0.6, 0, 0))
+	if m.zone == "bella_farnia":
+		# foglio di carta vecchia, mezzo formato: si trova per il tenue chiarore, ma non è più chiaro di tutto
+		var carta := StandardMaterial3D.new()
+		carta.albedo_color = Color(0.56, 0.48, 0.34)
+		carta.roughness = 0.95
+		carta.emission_enabled = true
+		carta.emission = Color(0.56, 0.47, 0.32)
+		carta.emission_energy_multiplier = 0.3
+		m._mesh(n, _quad(Vector2(0.16, 0.22)), carta, Vector3(0, 0.88, 0), Vector3.ONE, Vector3(-0.6, 0, 0))
+	else:
+		m._mesh(n, _quad(Vector2(0.24, 0.32)), Gen.glow(Color(0.95, 0.92, 0.8), 0.6), Vector3(0, 0.9, 0), Vector3.ONE, Vector3(-0.6, 0, 0))
 	if not Props.place(n, "cassette"):
 		_box(n, Vector3(0.5, 0.85, 0.4), Color(0.3, 0.22, 0.15), Vector3(0, 0.42, 0), Vector3.ZERO, false)
 	var body := StaticBody3D.new()
@@ -393,7 +427,7 @@ func _setup_clues(zone: String) -> void:
 				var tav := StandardMaterial3D.new()
 				tav.albedo_texture = _carboncino()
 				tav.roughness = 0.95
-				tav.emission_enabled = true   # l'intonaco chiaro si legge anche nell'ombra della rimessa
+				tav.emission_enabled = true   # il carboncino sulle tavole si legge anche nell'ombra della rimessa
 				tav.emission_texture = _carboncino()
 				tav.emission_energy_multiplier = 0.1
 				m._mesh(n, _quad(Vector2(1.5, 1.05)), tav, Vector3(-1.2, 1.72, -1.92))

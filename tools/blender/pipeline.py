@@ -53,7 +53,10 @@ def materiale(nome):
             n.image.colorspace_settings.name = "sRGB" if colore else "Non-Color"
             return n
         nt.links.new(img("colore", True).outputs["Color"], pb.inputs["Base Color"])
-        nt.links.new(img("rugosita", False).outputs["Color"], pb.inputs["Roughness"])
+        if met > 0.0:
+            nt.links.new(img("rugosita", False).outputs["Color"], pb.inputs["Roughness"])
+        else:   # intonaco e cemento: opachi ovunque. Con la mappa i piani radenti (cornicioni, davanzali) riflettevano il cielo: spigoli luminosi
+            pb.inputs["Roughness"].default_value = 0.92
         nm = nt.nodes.new("ShaderNodeNormalMap")
         nt.links.new(img("normale", False).outputs["Color"], nm.inputs["Color"])
         nt.links.new(nm.outputs["Normal"], pb.inputs["Normal"])
@@ -61,9 +64,14 @@ def materiale(nome):
     elif nome == "vetro":
         pb.inputs["Base Color"].default_value = (0.02, 0.025, 0.025, 1)
         pb.inputs["Roughness"].default_value = 0.15
-    elif nome == "acqua":     # il verde di Uekenbahr: l'acqua che le pompe ributtano indietro (ART_BIBLE 3)
-        pb.inputs["Base Color"].default_value = (0.03, 0.09, 0.05, 1)
+    elif nome == "acqua":     # il verde di Uekenbahr: l'acqua che le pompe ributtano indietro (ART_BIBLE 3); appena luminosa, si legge nella nebbia
+        pb.inputs["Base Color"].default_value = (0.05, 0.2, 0.07, 1)
         pb.inputs["Roughness"].default_value = 0.08
+        pb.inputs["Emission Color"].default_value = (0.04, 0.2, 0.06, 1)
+        pb.inputs["Emission Strength"].default_value = 1.0
+    elif nome == "ombra":     # intradosso degli aggetti: sempre in ombra (con la texture si accendeva come una riga chiara)
+        pb.inputs["Base Color"].default_value = (0.06, 0.06, 0.055, 1)
+        pb.inputs["Roughness"].default_value = 0.95
     else:
         pb.inputs["Base Color"].default_value = (0.2, 0.2, 0.2, 1)
     return m
@@ -138,17 +146,21 @@ def solido(c, s):
 
 # ---------------------------------------------------------------- ricette
 def idrovora():
-    """Idrovora della bonifica (anni Trenta): sala delle pompe in mattoni intonacati, finestroni alti, cornicione di cemento,
-    cabina elettrica, tre condotte arrugginite che scendono nella vasca. L'acqua è verde: le pompe girano al contrario."""
+    """Idrovora della bonifica (anni Trenta): sala delle pompe in mattoni intonacati, finestroni alti con inferriate, cornicione
+    di cemento a spigolo vivo, cabina elettrica, piazzale di cemento davanti alla serranda, tre condotte arrugginite che scendono
+    in una vasca bassa d'acqua verde e un canale che porta via l'acqua di lato. Le pompe girano al contrario (storia.md)."""
     L, P, H, z0 = 6.8, 5.0, 6.4, 0.5
     box((0, 0, z0 / 2), (L + 0.5, P + 0.5, z0), "pbr_cemento")                       # basamento
     box((0, 0, z0 + H / 2), (L, P, H), "pbr_intonaco")                                # sala delle pompe
     solido((0, 0, (z0 + H) / 2), (L + 0.5, P + 0.5, z0 + H))
-    box((0, 0, z0 + H + 0.16), (L + 0.36, P + 0.36, 0.32), "pbr_cemento", smusso=0.03)   # cornicione
+    box((0, 0, z0 + H + 0.16), (L + 0.36, P + 0.36, 0.32), "pbr_cemento")              # cornicione (spigolo vivo)
+    box((0, 0, z0 + H - 0.004), (L + 0.36, P + 0.36, 0.01), "ombra")                     # intradosso del cornicione
     box((0, 0, z0 + H + 0.5), (L + 0.1, P + 0.1, 0.4), "pbr_intonaco")               # parapetto
     box((0, 0, z0 + H + 0.71), (L + 0.16, P + 0.16, 0.04), "pbr_cemento")              # copertina e tetto piano
     box((0, 0, z0 + 0.25), (L + 0.12, P + 0.12, 0.5), "pbr_cemento")                  # zoccolo
-    # finestroni sui lati lunghi (Y) e sul retro: vetri scuri incassati, davanzale e architrave di cemento
+    # piazzale di cemento davanti alla serranda (il terreno di Bella Farnia è piano)
+    box((0.3, -P / 2 - 2.5, 0.03), (9.0, 4.5, 0.06), "pbr_cemento")
+    # finestroni sui lati lunghi (Y) e sul retro: vetri scuri incassati, davanzale e architrave di cemento, inferriata di cinque sbarre
     for s in (-1, 1):
         for k in range(3):
             x = -L / 2 + L * (k + 0.5) / 3
@@ -158,56 +170,73 @@ def idrovora():
             box((x, y, z0 + 3.3), (1.1, 0.04, 3.5), "vetro")
             for zz in (z0 + 1.5, z0 + 5.1):
                 box((x, y + s * 0.08, zz), (1.3, 0.2, 0.14), "pbr_cemento")
-            for m in (-1, 1):                                                        # inferriata: tre sbarre verticali
-                box((x + m * 0.32, y + s * 0.05, z0 + 3.3), (0.04, 0.04, 3.4), "pbr_ruggine")
-            box((x, y + s * 0.05, z0 + 3.3), (0.04, 0.04, 3.4), "pbr_ruggine")
+            for m in range(5):
+                box((x - 0.44 + m * 0.22, y + s * 0.09, z0 + 3.3), (0.06, 0.06, 3.46), "pbr_ruggine")
+            for zz in (z0 + 2.4, z0 + 4.2):                                           # traversi
+                box((x, y + s * 0.09, zz), (1.06, 0.05, 0.07), "pbr_ruggine")
     for k in range(2):                                                                # fianchi: due finestre strette
         for s in (-1, 1):
             x = s * (L / 2 + 0.01)
             y = -P / 4 + k * P / 2
             box((x, y, z0 + 3.0), (0.04, 0.8, 2.2), "vetro")
             box((x + s * 0.08, y, z0 + 1.85), (0.2, 1.1, 0.14), "pbr_cemento")
+            for m in range(3):
+                box((x + s * 0.07, y - 0.24 + m * 0.24, z0 + 3.0), (0.05, 0.05, 2.16), "pbr_ruggine")
     # porta: serranda di ferro mezza alzata, cornice di cemento, targa senza scritte
     box((0, -P / 2 - 0.03, z0 + 1.6), (2.2, 0.06, 3.2), "pbr_serranda")
     box((0, -P / 2 - 0.02, z0 + 0.35), (2.2, 0.05, 0.7), "vetro")                     # il buio sotto la serranda
     for m in (-1, 1):
         box((m * 1.25, -P / 2 - 0.12, z0 + 1.7), (0.3, 0.26, 3.4), "pbr_cemento")
     box((0, -P / 2 - 0.12, z0 + 3.5), (2.8, 0.26, 0.3), "pbr_cemento")
+    box((0, -P / 2 - 0.12, z0 + 3.346), (2.8, 0.26, 0.01), "ombra")
     box((0, -P / 2 - 0.06, z0 + 4.6), (1.6, 0.04, 0.5), "pbr_ruggine")
     box((0, -P / 2 - 0.6, z0 / 2 - 0.05), (2.6, 1.2, z0 - 0.1), "pbr_cemento")      # gradino
     # cabina elettrica sul fianco
     cx = L / 2 + 1.3
     box((cx, 0.6, 2.0), (2.2, 2.2, 4.0), "pbr_intonaco")
-    box((cx, 0.6, 4.1), (2.5, 2.5, 0.22), "pbr_cemento", smusso=0.02)
+    box((cx, 0.6, 4.1), (2.5, 2.5, 0.22), "pbr_cemento")
+    box((cx, 0.6, 3.986), (2.5, 2.5, 0.01), "ombra")
     box((cx, 0.6 - 1.11, 1.15), (0.9, 0.05, 2.1), "pbr_serranda")
     solido((cx, 0.6, 2.1), (2.5, 2.5, 4.2))
     for k in range(3):                                                               # isolatori sul tetto della cabina
         tubo((cx - 0.6 + k * 0.6, 0.6, 4.2), (cx - 0.6 + k * 0.6, 0.6, 4.65), 0.07, "pbr_cemento", seg=8)
     # condotte: escono dal retro, piegano e scendono nella vasca
     vy0, vy1 = P / 2 + 1.2, P / 2 + 3.6
+    vm = (vy0 + vy1) / 2
     for k in range(3):
         x = -1.9 + k * 1.9
         r = 0.32
         tubo((x, P / 2 - 0.1, 2.1), (x, P / 2 + 1.5, 2.1), r, "pbr_ruggine")
-        tubo((x, P / 2 + 1.5, 2.1 + r * 0.6), (x, P / 2 + 2.0, 0.5), r, "pbr_ruggine")
+        tubo((x, P / 2 + 1.5, 2.1 + r * 0.6), (x, P / 2 + 2.0, 0.3), r, "pbr_ruggine")
         for yy in (P / 2 + 0.25, P / 2 + 1.2):                                        # flange
             tubo((x, yy, 2.1), (x, yy + 0.08, 2.1), r + 0.08, "pbr_ruggine")
         box((x, P / 2 + 1.0, 0.9), (0.3, 0.3, 1.8), "pbr_cemento")                    # sella di sostegno
-    # vasca di cemento con l'acqua verde
-    for s in (-1, 1):
-        box((s * (L / 2 + 0.2), (vy0 + vy1) / 2, 0.45), (0.3, vy1 - vy0, 0.9), "pbr_cemento")
-    box((0, vy1, 0.45), (L + 0.7, 0.3, 0.9), "pbr_cemento")
-    box((0, vy0, 0.45), (L + 0.7, 0.3, 0.9), "pbr_cemento")
-    box((0, (vy0 + vy1) / 2, 0.62), (L + 0.1, vy1 - vy0 - 0.3, 0.02), "acqua")
-    solido((0, (vy0 + vy1) / 2, 0.45), (L + 0.7, vy1 - vy0 + 0.3, 0.9))
-    for k in range(2):                                                               # paratoie
-        box((-1.2 + k * 2.4, vy1 + 0.2, 1.2), (1.0, 0.08, 1.1), "pbr_ruggine")
-        tubo((-1.2 + k * 2.4, vy1 + 0.2, 1.75), (-1.2 + k * 2.4, vy1 + 0.2, 2.6), 0.04, "pbr_ruggine", seg=6)
+    # vasca bassa (bordo a 45 cm): l'acqua verde si vede da chi passa; a ovest si apre nel canale
+    xw = -(L / 2 + 0.2)
+    box((L / 2 + 0.2, vm, 0.225), (0.3, vy1 - vy0, 0.45), "pbr_cemento")
+    for yy in (vy0, vy1):
+        box((0, yy, 0.225), (L + 0.7, 0.3, 0.45), "pbr_cemento")
+    for yy in (vy0 + 0.325, vy1 - 0.325):                                             # spalle dell'imbocco del canale
+        box((xw, yy, 0.225), (0.3, 0.35, 0.45), "pbr_cemento")
+    box((0, vm, 0.33), (L + 0.1, vy1 - vy0 - 0.3, 0.02), "acqua")
+    solido((0.15, vm, 0.225), (L + 0.4, vy1 - vy0 + 0.3, 0.45))
+    # paratoia mezza alzata sull'imbocco, con il telaio e le due viti
+    box((xw, vm, 0.85), (0.08, 1.2, 0.8), "pbr_ruggine")
+    for yy in (vm - 0.66, vm + 0.66):
+        box((xw, yy, 0.95), (0.18, 0.12, 1.9), "pbr_cemento")
+        tubo((xw, yy, 1.25), (xw, yy, 2.3), 0.035, "pbr_ruggine", seg=6)
+    box((xw, vm, 1.95), (0.22, 1.5, 0.18), "pbr_cemento")
+    # canale di scolo verso ovest, tra due cordoli di cemento
+    cl = 5.0
+    for yy in (vm - 0.85, vm + 0.85):
+        box((xw - 0.15 - cl / 2, yy, 0.15), (cl, 0.25, 0.3), "pbr_cemento")
+    box((xw - 0.15 - cl / 2, vm, 0.2), (cl, 1.45, 0.02), "acqua")
 
 
 def crea_oggetti():
     obs = []
     for mat, (b, _) in BM.items():
+        bmesh.ops.remove_doubles(b, verts=b.verts, dist=0.002)   # pezzi che si toccano: vertici saldati, niente fessure
         me = bpy.data.meshes.new(mat)
         b.to_mesh(me)
         b.free()

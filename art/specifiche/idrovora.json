@@ -2,14 +2,14 @@
  "id": "idrovora",
  "nome": "Idrovora della bonifica",
  "categoria": "narrativo",
- "descrizione": "Sala delle pompe anni Trenta in mattoni intonacati, cabina elettrica, tre condotte arrugginite che scendono in una vasca d'acqua verde (le pompe girano al contrario, storia.md).",
+ "descrizione": "Sala delle pompe anni Trenta in mattoni intonacati con finestroni a inferriata, cabina elettrica, piazzale di cemento, tre condotte arrugginite che scendono in una vasca bassa d'acqua verde e un canale di scolo con paratoia (le pompe girano al contrario, storia.md).",
  "pipeline": "costruisci",
  "generatore": "idrovora",
  "max_triangoli": 9000,
  "dimensioni_m": [
-  9.6,
+  14.5,
   7.6,
-  10.0
+  13.3
  ],
  "collisione": "nel modello",
  "lod": "automatico di Godot",

@@ -250,14 +250,7 @@ static func build_zombie(kind: String, seed_: int) -> Dictionary:
 		hb2.height = 0.11
 		hb2.radial_segments = 12
 		_part(forearms[0], hb2, Gen.mat(Color(0.4, 0.28, 0.12), 0.45, 0.8), Vector3(0, -0.6, 0))
-	if boss_v2 and kind == "campanaro":   # maglie della catena: nel modello erano cerchi senza facce, la mazza sembrava volare
-		var lk2 := TorusMesh.new()
-		lk2.inner_radius = 0.013
-		lk2.outer_radius = 0.027
-		lk2.rings = 10
-		lk2.ring_segments = 5
-		for k in 12:
-			_part(forearms[1], lk2, Gen.mat(Color(0.16, 0.15, 0.14), 0.5, 0.7), Vector3(0, -0.2 - k * 0.04, 0), Vector3(1, 1, 1.5), Vector3(PI / 2, (k % 2) * PI / 2, 0))
+	# M3-02 (3/12): le maglie della catena ora sono nel modello (boss.py), la pezza di 12 tori è tolta.
 	if boss_v2 and kind == "campanaro":   # il cuore nello squarcio: luce vera, pulsa con il rintocco
 		var heart := _part(chest, sm, Gen.glow(Color(1.0, 0.35, 0.08), 3.0), Vector3(0, 0.08, -0.17), Vector3(0.07, 0.09, 0.04))
 		var hl := OmniLight3D.new()

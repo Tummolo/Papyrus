@@ -488,10 +488,12 @@ def parts_lino(body, J, face, PARTE):
     lathe(bm, outer + inner + [(0.25, 0.0)], c0, 36)
     for k in range(4):   # anse della corona
         a = k * math.pi / 2
-        tor = bmesh.ops.create_circle(bm, cap_ends=False, segments=10, radius=0.035)
-        for v in tor["verts"]:
-            x, y = v.co.x, v.co.y
-            v.co = c0 + Vector((math.cos(a) * 0.04, math.sin(a) * 0.04, 0.37)) + Vector((x * math.cos(a), x * math.sin(a), y))
+        pts = []   # ansa vera: un anello di bronzo (tubo chiuso), non un cerchio senza facce (M3-02)
+        for i in range(13):
+            t = i * 2 * math.pi / 12
+            x, y = math.cos(t) * 0.035, math.sin(t) * 0.035
+            pts.append(c0 + Vector((math.cos(a) * 0.04, math.sin(a) * 0.04, 0.37)) + Vector((x * math.cos(a), x * math.sin(a), y)))
+        tube(bm, pts, [0.009] * len(pts), 6, cap_end=False)
     def bell_col(p):
         q = p - c0
         r = Vector((q.x, q.y)).length
@@ -547,12 +549,14 @@ def parts_lino(body, J, face, PARTE):
     bm = bmesh.new()
     for k in range(9):
         cpt = hand + Vector((0, 0, -0.06 - k * 0.055))
-        ring = bmesh.ops.create_circle(bm, cap_ends=False, segments=8, radius=0.028)
-        for v in ring["verts"]:
-            q = Vector((v.co.x, 0.0, v.co.y * 1.6))
+        pts = []   # maglia vera: ellisse di tondino di ferro, piani alternati (M3-02)
+        for i in range(11):
+            t = i * 2 * math.pi / 10
+            q = Vector((math.cos(t) * 0.028, 0.0, math.sin(t) * 0.028 * 1.6))
             if k % 2:
                 q = Vector((0.0, q.x, q.z))
-            v.co = cpt + q
+            pts.append(cpt + q)
+        tube(bm, pts, [0.0075] * len(pts), 5, cap_end=False)
     mace = hand + Vector((0, 0, -0.62))
     ellipsoid(bm, mace, Vector((0.075, 0.075, 0.1)), 12, 8)
     for k in range(10):

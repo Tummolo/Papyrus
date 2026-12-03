@@ -814,14 +814,29 @@ func _build_lake() -> void:
 	var pts := []
 	var nz := FastNoiseLite.new()
 	nz.seed = 5
+	var bf := zone_id == "bella_farnia"
+	var away := Vector2(start_pos.x, start_pos.z) - lake_c
+	var radii := []
 	for i in 48:
 		var a := TAU * i / 48.0
 		var r := lake_r * (1.0 + nz.get_noise_1d(i * 9.0) * 0.25)
-		pts.append(lake_c + Vector2(cos(a), sin(a)) * r)
+		var dir := Vector2(cos(a), sin(a))
+		if bf and absf(dir.angle_to(away)) > deg_to_rad(110.0):
+			# Bella Farnia: dal lato opposto al campo l'acqua allaga la riva fin quasi alla strada (si legge da chi passa);
+			# mai verso il campo, dove il giocatore riprende dopo il prologo (main.gd: lake_r + 3)
+			var rr := r
+			while rr < lake_r * 1.6 and road_dist(lake_c + dir * (rr + 0.5)) > 1.5 and not near_building(lake_c + dir * (rr + 0.5), 2.0):
+				rr += 0.5
+			r = maxf(r, rr)
+		radii.append(r)
+		pts.append(lake_c + dir * r)
+	if bf and ground_img != null:
+		_paint_poly(PackedVector2Array(pts))   # niente erba sull'acqua
+		map_tex.update(ground_img)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	_poly_surface(pts, 0.06, st)
-	_add_mesh(st.commit(), _water_mat(), false)
+	_add_mesh(st.commit(), _lake_mat() if zone_id == "bella_farnia" else _water_mat(), false)
 	var faces := PackedVector3Array()
 	_wall_ring(pts, faces)
 	lake_body = StaticBody3D.new()
@@ -845,6 +860,9 @@ func _build_lake() -> void:
 	for i in 260:
 		var a := rng.randf() * TAU
 		var r := lake_r * rng.randf_range(0.82, 1.18)
+		if bf:   # sulla riva vera, anche dove l'acqua è allargata
+			var ra: float = radii[int(round(a / TAU * 48.0)) % 48]
+			r = ra * rng.randf_range(0.85, 1.12)
 		var p := lake_c + Vector2(cos(a), sin(a)) * r
 		var hgt := rng.randf_range(1.3, 2.6)
 		var tilt := Vector3(rng.randf_range(-0.12, 0.12), 0, rng.randf_range(-0.12, 0.12))
@@ -860,15 +878,63 @@ func _build_lake() -> void:
 	rm.rings = 1
 	var rmesh := _shift_mesh(rm, 0.5)
 	_multimesh(rmesh, Gen.mat(Color(0.35, 0.42, 0.2), 0.8), reeds, false)
+	var tmat := Gen.mat(Color(0.45, 0.5, 0.25), 0.8)
+	tmat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	if zone_id == "bella_farnia":
+		# papiri: un ventaglio di raggi sottili che ricadono, non un calice
+		tmat.albedo_color = Color(0.42, 0.44, 0.24)
+		_multimesh(_papiro_mesh(), tmat, tufts, false)
+		return
 	var tm := CylinderMesh.new()
 	tm.top_radius = 0.22
 	tm.bottom_radius = 0.0
 	tm.height = 0.22
 	tm.radial_segments = 9
 	tm.rings = 1
-	var tmat := Gen.mat(Color(0.45, 0.5, 0.25), 0.8)
-	tmat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_multimesh(tm, tmat, tufts, false)
+
+
+## Ombrella del papiro: 14 raggi a nastro che partono dalla cima del fusto e piegano in giù in punta.
+func _papiro_mesh() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var r := RandomNumberGenerator.new()
+	r.seed = 77
+	var n := 14
+	for i in n:
+		var az := TAU * i / n + r.randf_range(-0.15, 0.15)
+		var el := r.randf_range(0.35, 1.05)   # quanto sale il raggio
+		var lg := r.randf_range(0.28, 0.42)
+		var d := Vector3(cos(az), 0, sin(az))
+		var side := Vector3(-d.z, 0, d.x) * 0.018
+		var p0 := Vector3.ZERO
+		var p1 := (d * cos(el) + Vector3.UP * sin(el)) * lg * 0.6
+		var p2 := p1 + (d * 0.9 + Vector3.DOWN * 0.45).normalized() * lg * 0.45   # la punta ricade
+		var quad := [p0 - side * 0.3, p0 + side * 0.3, p1 + side, p1 - side]
+		for k in [0, 1, 2, 0, 2, 3]:
+			st.set_normal(Vector3.UP)
+			st.add_vertex(quad[k])
+		for v in [p1 - side, p1 + side, p2]:
+			st.set_normal(Vector3.UP)
+			st.add_vertex(v)
+	return st.commit()
+
+
+## Il lago di Bella Farnia: stessa acqua, ma il verde di Uekenbahr acceso anche di giorno, perché si legga dalla riva nella nebbia.
+func _lake_mat() -> ShaderMaterial:
+	var code: String = Shaders.WATER
+	code = code.replace("shader_type spatial;", "shader_type spatial;\nrender_mode fog_disabled;\nuniform vec3 nebbia = vec3(0.5, 0.5, 0.48);")
+	code = code.replace("(0.06 + smoothstep(0.6, 0.78, r) * 0.45)", "(0.42 + smoothstep(0.55, 0.78, r) * 0.5)")
+	code = code.replace("ALBEDO = vec3(0.02, 0.04, 0.03);", "ALBEDO = vec3(0.03, 0.1, 0.05);")
+	# la nebbia del mondo spegne il verde già a 15 m: qui ne passa una più rada, così il lago resta il bagliore da seguire
+	code = code.replace("SPECULAR = 0.7;", "SPECULAR = 0.7;\n\tfloat fz = 1.0 - exp(-length(VERTEX) * 0.022);\n\tALBEDO = mix(ALBEDO, nebbia * 0.5, fz);\n\tEMISSION = mix(EMISSION, nebbia * 0.35, fz * 0.8);")
+	if not code.contains("fog_disabled") or not code.contains("0.42 +"):
+		push_warning("lago di Bella Farnia: Shaders.WATER è cambiato, il verde del lago non è stato acceso")
+	var m := Gen.shader_mat(code)
+	m.set_shader_parameter("nrm1", Gen.noise_tex(0.04, 256, true, null, 3, 21, 3.0))
+	m.set_shader_parameter("nrm2", Gen.noise_tex(0.07, 256, true, null, 3, 22, 2.0))
+	m.set_shader_parameter("ripple", Gen.noise_tex(0.03, 256, false, null, 4, 23))
+	return m
 
 
 func set_lake_solid(on: bool) -> void:

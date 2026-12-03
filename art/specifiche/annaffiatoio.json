@@ -15,5 +15,6 @@
  "seed": null,
  "scene": [
   "bella_farnia"
- ]
+ ],
+ "texture_px": 512
 }

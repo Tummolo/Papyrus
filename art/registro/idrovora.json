@@ -27,7 +27,7 @@
  "modello_generativo": null,
  "nome": "Idrovora della bonifica",
  "origine": "procedurale, Blender (tools/blender/pipeline.py) con texture CC0",
- "poligoni": 1616,
+ "poligoni": 1580,
  "prompt": null,
  "scene": [
   "bella_farnia"
@@ -35,5 +35,5 @@
  "seed": 11,
  "stato": "VALIDATO",
  "texture": "PBR 1k CC0 Poly Haven: rough_plaster_brick_04, rusty_metal_02, concrete_layers, rusted_shutter",
- "versione": 1
+ "versione": 2
 }

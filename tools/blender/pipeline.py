@@ -17,6 +17,18 @@ PBR = {"pbr_intonaco": ("rough_plaster_brick_04", 2.6, 0.0), "pbr_ruggine": ("ru
        "pbr_cemento": ("concrete_layers", 2.2, 0.0), "pbr_serranda": ("rusted_shutter", 2.4, 0.4)}
 
 
+def riduci_texture():
+    """PAPYRUS_TEXTURE_PX=512: texture più piccole per gli oggetti piccoli (memoria video dell'Iris, peso del repository)."""
+    px = int(os.environ.get("PAPYRUS_TEXTURE_PX", "0") or 0)
+    if not px:
+        return
+    for im in bpy.data.images:
+        w, h = im.size
+        if max(w, h) > px:
+            k = px / max(w, h)
+            im.scale(max(1, int(w * k)), max(1, int(h * k)))
+
+
 def log(*a):
     print("PIPELINE", *a, flush=True)
 
@@ -285,8 +297,9 @@ def rifinisci(obs, out, prev, ident, budget, altezza=None):
     for o in obs + coll:
         o.select_set(True)
     os.makedirs(os.path.dirname(out), exist_ok=True)
+    riduci_texture()
     bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", use_selection=True, export_normals=True, export_texcoords=True,
-                              export_materials="EXPORT", export_image_format="AUTO", export_yup=True, export_apply=True)
+                              export_materials="EXPORT", export_image_format="JPEG", export_jpeg_quality=88, export_yup=True, export_apply=True)
     for o in coll:
         o.hide_render = True
     anteprima(obs, prev)
@@ -372,8 +385,9 @@ def varianti(out, prev, ident, budget):
     bpy.ops.object.select_all(action="DESELECT")
     for o in obs:
         o.select_set(True)
+    riduci_texture()
     bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", use_selection=True, export_normals=True, export_texcoords=True,
-                              export_materials="EXPORT", export_image_format="AUTO", export_yup=True, export_apply=True)
+                              export_materials="EXPORT", export_image_format="JPEG", export_jpeg_quality=88, export_yup=True, export_apply=True)
     # anteprima: le varianti in fila, solo per guardarle
     for k, o in enumerate(obs):
         o.location.x = (k - len(obs) / 2) * 0.6

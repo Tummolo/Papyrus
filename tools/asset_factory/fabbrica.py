@@ -151,7 +151,8 @@ def genera(ids):
                 fatto = blender("costruisci", sp["generatore"], dst, pv, i, str(sp["max_triangoli"]), script=PIPELINE)
             elif sp.get("pipeline") == "importa":       # modello esterno (CC0 o, con budget, Meshy) da art/source/
                 fatto = blender("importa", P(sp["sorgente"]), dst, pv, i, str(sp["max_triangoli"]), *([str(sp["altezza_m"])] if sp.get("altezza_m") else []), script=PIPELINE,
-                               env={**({"PAPYRUS_SENZA_COLLISIONE": "1"} if sp.get("collisione") == "nessuna" else {}), **({"PAPYRUS_VARIANTI": "1"} if sp.get("varianti") else {})})
+                               env={**({"PAPYRUS_SENZA_COLLISIONE": "1"} if sp.get("collisione") == "nessuna" else {}), **({"PAPYRUS_VARIANTI": "1"} if sp.get("varianti") else {}),
+                                    **({"PAPYRUS_TEXTURE_PX": str(sp["texture_px"])} if sp.get("texture_px") else {})})
             else:
                 fatto = blender(sp["generatore"], dst, pv)
             print(*fatto)

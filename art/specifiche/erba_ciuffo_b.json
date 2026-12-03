@@ -16,5 +16,6 @@
  "scene": [
   "bella_farnia"
  ],
- "varianti": true
+ "varianti": true,
+ "texture_px": 512
 }

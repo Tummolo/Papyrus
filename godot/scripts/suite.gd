@@ -405,9 +405,9 @@ func t_boss(id: String) -> void:
 				z["dead"] = true
 				(z["body"] as Node3D).global_position.y = -80.0
 	# diagnosi: ogni calo di salute con la distanza del boss e del morto più vicino
-	var danni := {"boss_vicino": 0.0, "morto_vicino": 0.0, "altro": 0.0}
-	var hp_prima: float = m.hp
+	var danni := {"boss_vicino": 0.0, "morto_vicino": 0.0, "altro": 0.0, "hp": float(m.hp)}
 	var diag := func():
+		var hp_prima: float = danni["hp"]
 		if m.hp < hp_prima - 0.01:
 			var pp: Vector3 = m.player.global_position
 			var db: float = (b["body"] as Node3D).global_position.distance_to(pp)
@@ -417,7 +417,7 @@ func t_boss(id: String) -> void:
 					dz = minf(dz, (z["body"] as Node3D).global_position.distance_to(pp))
 			var k := "morto_vicino" if dz < 2.2 else ("boss_vicino" if db < 9.5 else "altro")
 			danni[k] = float(danni[k]) + (hp_prima - m.hp)
-		hp_prima = m.hp
+		danni["hp"] = float(m.hp)   # in un Dictionary: la funzione anonima vede le modifiche (una variabile locale no)
 	var kind: String = b["kind"]
 	var bot: Node = Bot.new()
 	bot.monkey = false
@@ -1672,6 +1672,11 @@ func t_vetrina() -> void:
 		n.global_position = base + fwd * dist
 		var ctr: Vector3 = n.global_position + box.get_center()
 		_info("%s: %d triangoli, %d LOD, %d forme di collisione, %.1f m" % [id, tri, lods, forme, size])
+		if not _check(tri > 0 and size > 0.05, "%s: il modello si importa e ha geometria" % id):
+			n.queue_free()
+			continue
+		if id in ["idrovora", "barile", "botte", "pneumatico", "sedia_dipinta", "tavolo_dipinto", "credenza_dipinta"]:
+			_check(forme > 0, "%s: la collisione del modello arriva nel gioco" % id)
 		_teleport(base + Vector3(0, maxf(0.0, box.size.y * 0.35 - 1.0), 0))
 		_look_at(ctr)
 		await _render_frames(5)
@@ -1704,18 +1709,22 @@ func t_punti_deboli() -> void:
 		var fwd: Vector3 = -body.global_transform.basis.z   # il boss guarda verso -Z
 		var colpo := func(bersaglio: Vector3, da: Vector3) -> bool:
 			var hit: Dictionary = m._ray(da, bersaglio + (bersaglio - da).normalized() * 0.6, m.L_WORLD | m.L_ZOMBIE)
-			return not hit.is_empty() and (hit["collider"] as Object).has_meta("z") and m._weak_hit(b, hit["position"])
+			return not hit.is_empty() and (hit["collider"] as Object).has_meta("z") and m._weak_hit(b, hit["position"]) == 2
 		if b["kind"] == "campanaro":
 			var cuore: Vector3 = (r["heart"] as Node3D).global_position
 			_check(colpo.call(cuore, cuore + fwd * 6.0), "Lino: il colpo al cuore è un colpo debole")
 			var pancia := cuore - Vector3(0, 0.55 * s, 0)
 			_check(not colpo.call(pancia, pancia + fwd * 6.0), "Lino: il colpo alla pancia non lo è")
+			var lato: Vector3 = cuore + body.global_transform.basis.x.normalized() * 0.3 * s   # petto, di fianco al cuore
+			_check(not colpo.call(lato, lato + fwd * 6.0), "Lino: il colpo al petto di lato non lo è (il cuore è piccolo)")
 		elif b["kind"] == "bufalaro":
 			var chest: Node3D = r["chest"]
 			var pus: Vector3 = chest.global_transform * Vector3(0.04, -0.11, 0.29)
 			_check(colpo.call(pus, pus - fwd * 6.0), "Maze: il colpo alla pustola sulla schiena è un colpo debole")
 			var petto: Vector3 = chest.global_transform * Vector3(0.0, -0.11, -0.2)
 			_check(not colpo.call(petto, petto + fwd * 6.0), "Maze: il colpo al petto davanti non lo è")
+			var spalla: Vector3 = chest.global_transform * Vector3(0.32, 0.1, 0.25)
+			_check(not colpo.call(spalla, spalla - fwd * 6.0), "Maze: il colpo alla spalla dietro non lo è")
 		m.phase = "play"
 
 

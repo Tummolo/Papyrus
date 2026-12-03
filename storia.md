@@ -378,7 +378,7 @@ Poi tutto viene cotto in texture come prima. Nel file JSON il segno `boss_v2` di
   - `anteprima_mostro.py` rimonta un mostro esportato e lo renderizza di fronte, di tre quarti e il volto;
   - `t_galleria` fotografa tutte le creature nel gioco (non è nella serie delle prove: si lancia a mano).
 - **Prestazioni:** circa 16.000 triangoli per Maze e Mattew (la prima stima di 12.000 era sbagliata). Sono un solo mostro alla volta.
-- **Accessori ripristinati [FATTO 2/12]:** il rifacimento del 25/11 aveva perso dettagli di BOSS-01 e BOSS-03. Sono tornati: pustole verdi e forcone sulla schiena di Maze; occhi di brace sotto l'orlo, fiammelle dei moccoli e campanello di Lino. Il cuore pulsa, la catena si vede (nel modello erano cerchi senza facce e la mazza sembrava volare) e le armi sono nella mano che colpisce. I punti deboli del corpo, pustola e cuore, sono ancora solo visivi: il danno doppio resta alla testa.
+- **Accessori ripristinati [FATTO 2/12]:** il rifacimento del 25/11 aveva perso dettagli di BOSS-01 e BOSS-03. Sono tornati: pustole verdi e forcone sulla schiena di Maze; occhi di brace sotto l'orlo, fiammelle dei moccoli e campanello di Lino. Il cuore pulsa, la catena si vede (nel modello erano cerchi senza facce e la mazza sembrava volare) e le armi sono nella mano che colpisce. I punti deboli del corpo valgono come la testa [FATTO 3/12]: la pustola sulla schiena di Maze e il cuore di brace di Lino (zona stretta attorno al cuore, non tutto il petto); abbattere un boss lì non gli stacca la testa. Prova `punti_deboli`.
 - **Da fare:** stesso trattamento per le bestie del parco (lupo mannaro e sasquatch soprattutto) e varietà di pose.
 
 ### ART-DET-01 — Più dettagli a nemici e luoghi [FATTO 24/11]

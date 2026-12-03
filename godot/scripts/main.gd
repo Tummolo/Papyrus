@@ -1645,25 +1645,31 @@ func _ray(from: Vector3, to: Vector3, mask: int) -> Dictionary:
 	return get_world_3d().direct_space_state.intersect_ray(q)
 
 
-## Colpo nel punto debole (danno da testa). La testa vale per tutti tranne lo strisciante; in più, come in storia.md:
+## Colpo nel punto debole (danno da testa): 0 nessuno, 1 la testa, 2 un punto debole del corpo dei boss (storia.md):
 ## Maze (BOSS-01) la pustola verde sulla schiena, Lino (BOSS-03) il cuore di brace nel petto. Mattew (BOSS-02) è il volto.
-func _weak_hit(z: Dictionary, p: Vector3) -> bool:
+## Il corpo si misura nel sistema del petto (scala inclusa): il punto colpito deve stare sul lato giusto e dentro
+## un cilindro stretto attorno al cuore o alla pustola, non nella sfera che prima copriva quasi tutto il busto.
+func _weak_hit(z: Dictionary, p: Vector3) -> int:
 	if z["kind"] == "strisciante":
-		return false
+		return 0
 	var s: float = z["scale"]
 	if p.y - (z["body"] as Node3D).global_position.y > 1.45 * s:
-		return true
+		return 1
 	if not z["boss"]:
-		return false
+		return 0
 	var r: Dictionary = z["rig"]
+	if r.get("chest") == null:
+		return 0
+	var lp: Vector3 = (r["chest"] as Node3D).global_transform.affine_inverse() * p
 	if z["kind"] == "campanaro" and r.get("heart") != null:
-		return p.distance_to((r["heart"] as Node3D).global_position) < 0.28 * s
-	if z["kind"] == "bufalaro" and r.get("chest") != null:
-		return p.distance_to((r["chest"] as Node3D).global_transform * Vector3(0.04, -0.11, 0.29)) < 0.3 * s
-	return false
+		var hl: Vector3 = (r["heart"] as Node3D).position   # (0, 0.08, -0.17): davanti
+		return 2 if lp.z < -0.05 and Vector2(lp.x - hl.x, lp.y - hl.y).length() < 0.1 else 0
+	if z["kind"] == "bufalaro":
+		return 2 if lp.z > 0.05 and Vector2(lp.x - 0.04, lp.y + 0.11).length() < 0.12 else 0
+	return 0
 
 
-func _damage(z: Dictionary, dmg: float, head: bool) -> void:
+func _damage(z: Dictionary, dmg: float, head: bool, testa := true) -> void:
 	if z["dead"]:
 		return
 	if z["boss"]:
@@ -1678,11 +1684,11 @@ func _damage(z: Dictionary, dmg: float, head: bool) -> void:
 	ui.hitmark(head or z["hp"] <= 0.0)   # segno sul mirino: il colpo è andato a segno
 	z["hurt_t"] = 0.35
 	z["state"] = "chase"
-	var hp_pos: Vector3 = z["body"].global_position + Vector3(0, 1.6 if head else 1.1, 0)
+	var hp_pos: Vector3 = z["body"].global_position + Vector3(0, 1.6 * float(z["scale"]) if head and testa else 1.1 * float(z["scale"]), 0)
 	_burst(hp_pos, 22 if head else 12, Color(0.45, 0.02, 0.02), 2.5, 9.0, 0.6, 1)
 	sfx.play("headshot" if head else "hit", -3.0, randf_range(0.9, 1.1))
 	if z["hp"] <= 0.0:
-		_kill(z, head, false)
+		_kill(z, head and testa, false)   # solo il colpo alla testa la stacca; cuore e pustola no
 
 
 func _kill(z: Dictionary, head: bool, instant: bool) -> void:
@@ -2331,8 +2337,9 @@ func _update_projs(dt: float) -> void:
 				_break_relitto()
 			elif col.has_meta("z"):
 				var z: Dictionary = zombies[col.get_meta("z")]
-				var head: bool = _weak_hit(z, hit["position"])
-				_damage(z, 62.0 if head else 25.0, head)
+				var w := _weak_hit(z, hit["position"])
+				var head: bool = w > 0
+				_damage(z, 62.0 if head else 25.0, head, w == 1)
 			else:
 				_burst(hit["position"] + hit["normal"] * 0.05, 14, Color(0.5, 1.4, 1.6), 3.0, 6.0, 0.4, 1)
 				_burst(hit["position"] + hit["normal"] * 0.05, 18, Color(0.75, 0.85, 0.9), 4.5, 12.0, 0.6, 1)   # spruzzo d'acqua
@@ -2366,10 +2373,11 @@ func _boss_special(z: Dictionary, to_p: Vector3, dist: float, dt: float) -> bool
 					# carica a testa bassa: corregge un po' la mira all'inizio, poi va dritto
 					if z["special_t"] > 0.95:
 						body.velocity = body.velocity.lerp(to_p.normalized() * 10.0, minf(1.0, dt * 3.0))
-					if dist < 2.4 and not z["chg_hit"] and _morso_libero(body):
-						z["chg_hit"] = true
-						_hurt(22.0)
-						player.velocity += to_p.normalized() * 9.0
+					if dist < 2.4 and not z["chg_hit"]:
+						z["chg_hit"] = true   # un controllo solo per carica: se un muro la ferma, la carica è spesa
+						if _morso_libero(body):
+							_hurt(22.0)
+							player.velocity += to_p.normalized() * 9.0
 				elif mv == "slam_wind":
 					body.velocity = Vector3.ZERO
 					if z["special_t"] <= 0.0:
@@ -3357,9 +3365,10 @@ func _fire_sniper() -> void:
 		var col: Object = hit["collider"]
 		if col.has_meta("z"):
 			var z: Dictionary = zombies[col.get_meta("z")]
-			var head: bool = _weak_hit(z, end)
+			var w := _weak_hit(z, end)
+			var head: bool = w > 0
 			var dmg := (400.0 if head else 150.0) if not z["boss"] else (150.0 if head else 70.0)
-			_damage(z, dmg, head)
+			_damage(z, dmg, head, w == 1)
 			_burst(end, 14, Color(0.5, 0.03, 0.02), 4.0, 9.0, 0.6, 1)
 			if not z["boss"] and not z["dead"]:
 				z["hurt_t"] = 0.6
@@ -3454,14 +3463,14 @@ func _fire_shotgun() -> void:
 		if col.has_meta("z"):
 			var zi: int = col.get_meta("z")
 			var z: Dictionary = zombies[zi]
-			var head: bool = _weak_hit(z, hit["position"])
+			var head: bool = _weak_hit(z, hit["position"]) > 0
 			var near := 1.0 if from.distance_to(hit["position"]) < 10.0 else 0.55   # devastante da vicino
 			hits[zi] = hits.get(zi, 0.0) + (30.0 if head else 13.0) * near
 		else:
 			_burst(hit["position"] + hit["normal"] * 0.05, 5, Color(0.6, 0.55, 0.5), 2.5, 8.0, 0.35, 1)
 	for zi in hits:
 		var z: Dictionary = zombies[zi]
-		_damage(z, hits[zi], hits[zi] > 60.0)
+		_damage(z, hits[zi], hits[zi] > 60.0, not z["boss"])   # sui boss la doppietta non stacca la testa
 		if not z["boss"] and not z["dead"]:
 			var push: Vector3 = z["body"].global_position - from
 			push.y = 0

@@ -5,7 +5,7 @@ from mathutils import Vector
 
 args = sys.argv[sys.argv.index("--") + 1:]
 tipo, out = args[0], args[1]
-D = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "mostri")
+D = os.environ.get("PAPYRUS_MOSTRI_OUT", os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "mostri"))
 bpy.ops.object.select_all(action="SELECT")
 bpy.ops.object.delete()
 J = json.load(open(os.path.join(D, tipo + ".json")))

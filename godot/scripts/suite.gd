@@ -388,6 +388,10 @@ func t_zona(id: String) -> void:
 
 ## Un boss intero giocato dal bot (senza tasti a caso): deve vincere, poi l'uscita si apre o arriva la fine.
 func t_boss(id: String) -> void:
+	# boss_<zona>_solo: gli altri morti della zona sono tolti, per separare la difficoltà del boss da quella della folla
+	var solo := id.ends_with("_solo")
+	if solo:
+		id = id.trim_suffix("_solo")
 	m.zone = id
 	m.start_zone(id, false)
 	m._test_boss()
@@ -395,6 +399,25 @@ func t_boss(id: String) -> void:
 	var b := _boss()
 	if not _check(not b.is_empty(), "il boss c'è"):
 		return
+	if solo:
+		for z in m.zombies:
+			if not z["boss"]:
+				z["dead"] = true
+				(z["body"] as Node3D).global_position.y = -80.0
+	# diagnosi: ogni calo di salute con la distanza del boss e del morto più vicino
+	var danni := {"boss_vicino": 0.0, "morto_vicino": 0.0, "altro": 0.0}
+	var hp_prima: float = m.hp
+	var diag := func():
+		if m.hp < hp_prima - 0.01:
+			var pp: Vector3 = m.player.global_position
+			var db: float = (b["body"] as Node3D).global_position.distance_to(pp)
+			var dz := 99.0
+			for z in m.zombies:
+				if not z["dead"] and not z["boss"]:
+					dz = minf(dz, (z["body"] as Node3D).global_position.distance_to(pp))
+			var k := "morto_vicino" if dz < 2.2 else ("boss_vicino" if db < 9.5 else "altro")
+			danni[k] = float(danni[k]) + (hp_prima - m.hp)
+		hp_prima = m.hp
 	var kind: String = b["kind"]
 	var bot: Node = Bot.new()
 	bot.monkey = false
@@ -404,6 +427,7 @@ func t_boss(id: String) -> void:
 	m.add_child(bot)
 	var st := {"bar": false, "name": false}
 	await _until(func(): return b["dead"] or m.phase == "dead" or m.phase == "won", 170.0, func():
+		diag.call()
 		if m.ui.boss_box.visible:
 			st["bar"] = true
 			st["name"] = m.ui.boss_name.text == String(Creatures.TYPES[kind]["name"]).to_upper()
@@ -413,6 +437,7 @@ func t_boss(id: String) -> void:
 	_check(b["dead"], "il boss viene abbattuto (tempo %.0f s, salute rimasta %d, bolle %d)" % [(Time.get_ticks_msec() - t0) / 1000.0, m.hp, m.energy])
 	_check(m.phase != "dead", "il giocatore sopravvive")
 	_info("salute finale %d, bolle %d, tempo %.0f s" % [m.hp, m.energy, (Time.get_ticks_msec() - t0) / 1000.0])
+	_info("danni subiti: dal boss %.0f, dai morti a contatto %.0f, altro %.0f%s" % [danni["boss_vicino"], danni["morto_vicino"], danni["altro"], " (solo il boss)" if solo else ""])
 	if b["dead"]:
 		await _shot("vinto")
 		if id == "sabaudia":
@@ -1595,6 +1620,40 @@ func t_vetrina() -> void:
 		await _render_frames(2)
 	m.phase = "play"
 	_check(ids.size() > 0, "vetrina di %d asset" % ids.size())
+
+
+## M3-01: i punti deboli del corpo dei boss (storia.md BOSS-01/03). Un raggio sparato come un colpo vero verso
+## il cuore di Lino e verso la pustola di Maze deve contare come colpo debole; la pancia e il petto davanti no.
+func t_punti_deboli() -> void:
+	for zid in ["sabaudia", "bella_farnia"]:
+		m.zone = zid
+		m.start_zone(zid, false)
+		m._test_boss()
+		await _wait(1.0)
+		var b := _boss()
+		if not _check(not b.is_empty(), "%s: il boss c'è" % zid):
+			continue
+		m.phase = "pose"
+		var body: Node3D = b["body"]
+		var s: float = b["scale"]
+		var r: Dictionary = b["rig"]
+		await _render_frames(3)
+		var fwd: Vector3 = -body.global_transform.basis.z   # il boss guarda verso -Z
+		var colpo := func(bersaglio: Vector3, da: Vector3) -> bool:
+			var hit: Dictionary = m._ray(da, bersaglio + (bersaglio - da).normalized() * 0.6, m.L_WORLD | m.L_ZOMBIE)
+			return not hit.is_empty() and (hit["collider"] as Object).has_meta("z") and m._weak_hit(b, hit["position"])
+		if b["kind"] == "campanaro":
+			var cuore: Vector3 = (r["heart"] as Node3D).global_position
+			_check(colpo.call(cuore, cuore + fwd * 6.0), "Lino: il colpo al cuore è un colpo debole")
+			var pancia := cuore - Vector3(0, 0.55 * s, 0)
+			_check(not colpo.call(pancia, pancia + fwd * 6.0), "Lino: il colpo alla pancia non lo è")
+		elif b["kind"] == "bufalaro":
+			var chest: Node3D = r["chest"]
+			var pus: Vector3 = chest.global_transform * Vector3(0.04, -0.11, 0.29)
+			_check(colpo.call(pus, pus - fwd * 6.0), "Maze: il colpo alla pustola sulla schiena è un colpo debole")
+			var petto: Vector3 = chest.global_transform * Vector3(0.0, -0.11, -0.2)
+			_check(not colpo.call(petto, petto + fwd * 6.0), "Maze: il colpo al petto davanti non lo è")
+		m.phase = "play"
 
 
 ## Esporta in WAV i suoni generati dal gioco, per ascoltarli fuori (cartella delle prove).

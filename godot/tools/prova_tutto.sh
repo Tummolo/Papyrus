@@ -18,7 +18,7 @@ if [[ -z "$GODOT" ]]; then
 fi
 [[ -z "$GODOT" ]] && { echo "Godot non trovato: lancia prima 'Avvia Papyrus (Mac).command'"; exit 1; }
 
-TUTTE=(avvio vetrina chela cecchino urlo mischia armi bosco luoghi indizi sigilli lago magia bottiglia supercarica comandi salto zona_bella_farnia zona_colle_piuccio zona_sabaudia molotov lotti salvataggio regressioni morte pausa uscita finale qualita boss_bella_farnia boss_colle_piuccio boss_sabaudia prologo libero_bella_farnia libero_colle_piuccio libero_sabaudia)
+TUTTE=(avvio vetrina punti_deboli chela cecchino urlo mischia armi bosco luoghi indizi sigilli lago magia bottiglia supercarica comandi salto zona_bella_farnia zona_colle_piuccio zona_sabaudia molotov lotti salvataggio regressioni morte pausa uscita finale qualita boss_bella_farnia boss_colle_piuccio boss_sabaudia prologo libero_bella_farnia libero_colle_piuccio libero_sabaudia)
 PROVE=("$@")
 [[ ${#PROVE[@]} -eq 0 ]] && PROVE=("${TUTTE[@]}")
 OUT="$DIR/prove_risultati/$(date +%Y%m%d-%H%M%S)"

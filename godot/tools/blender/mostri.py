@@ -12,6 +12,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import boss   # i tre boss: deformazioni, pelle e parti modellate (boss.py)
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "mostri")
+# Proposte che non toccano il gioco: PAPYRUS_MOSTRI_OUT=cartella PAPYRUS_VARIANTE=scarno (Mattew di storia.md BOSS-02)
+OUT = os.environ.get("PAPYRUS_MOSTRI_OUT", OUT)
+VARIANTE = os.environ.get("PAPYRUS_VARIANTE", "")
 os.makedirs(OUT, exist_ok=True)
 
 # tipo: macro MPFB, triangoli, pelle, maglia, pantaloni
@@ -231,6 +234,8 @@ def bake_body(low, hi, tipo, size=1024):
 
 def build(tipo):
     macro_extra, tris, skin, shirt, pants = TIPI[tipo]
+    if VARIANTE == "scarno" and tipo == "signora":
+        macro_extra = {"gender": 1.0, "age": 0.75, "muscle": 0.05, "weight": 0.0, "height": 1.0}
     bpy.ops.object.select_all(action="SELECT")
     bpy.ops.object.delete()
     macro = TargetService.get_default_macro_info_dict()
@@ -275,7 +280,9 @@ def build(tipo):
     for part, bone in GIUNTURA.items():
         pb = rig.pose.bones[bone]
         joints[part] = (rig.matrix_world @ pb.head).copy()
-    if tipo in boss.SHAPE:
+    if VARIANTE == "scarno" and tipo == "signora":
+        boss.shape_mattew_scarno([body] + clothes, joints, face, PARTE)
+    elif tipo in boss.SHAPE:
         boss.SHAPE[tipo]([body] + clothes, joints, face, PARTE)
     # colori: pelle livida, maglia e pantaloni strappati, scarpe, sangue, sporco
     me = body.data

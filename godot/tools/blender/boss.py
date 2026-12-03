@@ -338,6 +338,35 @@ def shape_mattew(objs, J, face, PARTE):
             v.co = p
 
 
+def shape_mattew_scarno(objs, J, face, PARTE):
+    """Proposta (non nel gioco): Mattew come in storia.md BOSS-02, «altissimo e scarno, braccia allungate».
+    Niente pancia: ventre incavato e costole, collo lungo, braccia e avambracci stirati, mani con dita lunghe;
+    la melma resta come bitorzoli sottili. La statura viene dalla macro MPFB (height 1, weight 0)."""
+    hp, sp, nk, hd = J["hips"], J["spine"], J["neck"], J["head"]
+    for ob in objs:
+        own = owner_map(ob, PARTE)
+        for v in ob.data.vertices:
+            p = v.co.copy()
+            part = own[v.index][0]
+            p += v.normal * (max(0.0, noise.noise(p * 9.0)) * 0.012)                  # melma rappresa, non gonfiore
+            if part in ("spine", "hips") and p.y < sp.y + 0.03:                        # ventre incavato
+                k = math.sin(smooth01(hp.z - 0.05, sp.z + 0.25, p.z) * math.pi)
+                p.y += 0.06 * k
+            for side in ("l", "r"):                                                    # braccia allungate e sottili
+                a, f = J["arm_" + side], J["fore_" + side]
+                d = (f - a).normalized()
+                if part == "arm_" + side:
+                    p, _ = radial(p, a, f, 0.7)
+                    p = p + d * 0.08 * smooth01(0.0, 0.3, (p - a).dot(d))
+                elif part == "fore_" + side:
+                    p, _ = radial(p, f, f + d * 0.27, 0.68)
+                    p = p + d * (0.08 + 0.1 * smooth01(0.1, 0.3, (p - f).dot(d)))      # avambraccio e dita lunghe
+            if part in ("neck", "head"):                                                # collo lungo, testa in avanti
+                p.z += 0.05
+                p.y -= 0.03 * smooth01(nk.z, hd.z, p.z)
+            v.co = p
+
+
 def color_mattew(body, J, face, PARTE):
     def fn(p, part):
         if part == "head":   # occhi e bocca del volto zombie restano

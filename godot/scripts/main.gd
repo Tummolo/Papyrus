@@ -1621,6 +1621,24 @@ func _ray(from: Vector3, to: Vector3, mask: int) -> Dictionary:
 	return get_world_3d().direct_space_state.intersect_ray(q)
 
 
+## Colpo nel punto debole (danno da testa). La testa vale per tutti tranne lo strisciante; in più, come in storia.md:
+## Maze (BOSS-01) la pustola verde sulla schiena, Lino (BOSS-03) il cuore di brace nel petto. Mattew (BOSS-02) è il volto.
+func _weak_hit(z: Dictionary, p: Vector3) -> bool:
+	if z["kind"] == "strisciante":
+		return false
+	var s: float = z["scale"]
+	if p.y - (z["body"] as Node3D).global_position.y > 1.45 * s:
+		return true
+	if not z["boss"]:
+		return false
+	var r: Dictionary = z["rig"]
+	if z["kind"] == "campanaro" and r.get("heart") != null:
+		return p.distance_to((r["heart"] as Node3D).global_position) < 0.28 * s
+	if z["kind"] == "bufalaro" and r.get("chest") != null:
+		return p.distance_to((r["chest"] as Node3D).global_transform * Vector3(0.04, -0.11, 0.29)) < 0.3 * s
+	return false
+
+
 func _damage(z: Dictionary, dmg: float, head: bool) -> void:
 	if z["dead"]:
 		return
@@ -2289,7 +2307,7 @@ func _update_projs(dt: float) -> void:
 				_break_relitto()
 			elif col.has_meta("z"):
 				var z: Dictionary = zombies[col.get_meta("z")]
-				var head: bool = z["kind"] != "strisciante" and hit["position"].y - z["body"].global_position.y > 1.45 * float(z["scale"])
+				var head: bool = _weak_hit(z, hit["position"])
 				_damage(z, 62.0 if head else 25.0, head)
 			else:
 				_burst(hit["position"] + hit["normal"] * 0.05, 14, Color(0.5, 1.4, 1.6), 3.0, 6.0, 0.4, 1)
@@ -3307,7 +3325,7 @@ func _fire_sniper() -> void:
 		var col: Object = hit["collider"]
 		if col.has_meta("z"):
 			var z: Dictionary = zombies[col.get_meta("z")]
-			var head: bool = z["kind"] != "strisciante" and end.y - z["body"].global_position.y > 1.45 * float(z["scale"])
+			var head: bool = _weak_hit(z, end)
 			var dmg := (400.0 if head else 150.0) if not z["boss"] else (150.0 if head else 70.0)
 			_damage(z, dmg, head)
 			_burst(end, 14, Color(0.5, 0.03, 0.02), 4.0, 9.0, 0.6, 1)
@@ -3404,7 +3422,7 @@ func _fire_shotgun() -> void:
 		if col.has_meta("z"):
 			var zi: int = col.get_meta("z")
 			var z: Dictionary = zombies[zi]
-			var head: bool = z["kind"] != "strisciante" and hit["position"].y - z["body"].global_position.y > 1.45 * float(z["scale"])
+			var head: bool = _weak_hit(z, hit["position"])
 			var near := 1.0 if from.distance_to(hit["position"]) < 10.0 else 0.55   # devastante da vicino
 			hits[zi] = hits.get(zi, 0.0) + (30.0 if head else 13.0) * near
 		else:

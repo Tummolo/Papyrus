@@ -25,3 +25,5 @@ __pycache__/
 
 # download CC0 (si rifanno con tools/asset_factory/cc0.py scarica, md5 controllato)
 art/source/cc0/
+galleria/
+.claude/worktrees/

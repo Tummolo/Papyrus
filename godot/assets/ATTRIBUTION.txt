@@ -91,3 +91,5 @@ tools/blender/props.py con Blender. Nessun materiale di terzi. Schede in art/reg
 - dry_mud_field_001 (texture): CC0 1.0 (Poly Haven, https://polyhaven.com/license), autori Rob Tuytel, Rico Cilliers, https://polyhaven.com/a/dry_mud_field_001
 - leafy_grass (texture): CC0 1.0 (Poly Haven, https://polyhaven.com/license), autori Charlotte Baglioni, https://polyhaven.com/a/leafy_grass
 - old_wood_floor (texture): CC0 1.0 (Poly Haven, https://polyhaven.com/license), autori Guillaume Monsergent, https://polyhaven.com/a/old_wood_floor
+- Copie in godot/assets/textures/ (1k, ricompresse JPEG 82): bark_bluegum_col/_nor, clay_roof_tiles_col/_nor (clay_roof_tiles_02), wood_shutter_col/_nor, white_plaster_col/_nor (white_plaster_rough_02); le licenze sono quelle delle texture d'origine qui sopra.
+- eucalipto, finestra_casa, gronda_casa (modelli): opera originale del progetto (tools/blender/pipeline.py), con le texture CC0 indicate nelle schede art/registro/.

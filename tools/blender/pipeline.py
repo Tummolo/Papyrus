@@ -14,7 +14,9 @@ R = random.Random(11)
 
 # texture CC0 di ogni materiale PBR, metri coperti da una ripetizione, metallicità
 PBR = {"pbr_intonaco": ("rough_plaster_brick_04", 2.6, 0.0), "pbr_ruggine": ("rusty_metal_02", 1.4, 0.55),
-       "pbr_cemento": ("concrete_layers", 2.2, 0.0), "pbr_serranda": ("rusted_shutter", 2.4, 0.4)}
+       "pbr_cemento": ("concrete_layers", 2.2, 0.0), "pbr_serranda": ("rusted_shutter", 2.4, 0.4),
+       "pbr_corteccia": ("bark_bluegum", 1.6, 0.0), "pbr_persiana": ("wood_shutter", 1.2, 0.0),
+       "pbr_intonaco_bianco": ("white_plaster_rough_02", 2.5, 0.0), "pbr_coppi": ("clay_roof_tiles_02", 3.5, 0.0)}
 
 
 def riduci_texture():
@@ -617,6 +619,431 @@ def piante_cocomero():
     return out
 
 
+# ---------------------------------------------------------------- eucalipti (M2.1): Eucalyptus camaldulensis dei frangivento della bonifica
+# Una superficie di legno (corteccia CC0 bark_bluegum, u attorno al ramo, v = metri / 1,6) e una di foglie su piani
+# con alpha a ritaglio (texture dipinta qui, u spostato di +2: nel gioco un solo materiale sceglie la texture dall'UV).
+def _tela_foglie():
+    """Atlante 512 px, 2 x 2 celle: rametti pendenti di foglie lanceolate verde-grigio oliva (mai verde acceso, ART_BIBLE 3).
+    Celle 0-1 sane, 2 più fitta e scura, 3 rada con foglie secche. Fuori dalle foglie il colore medio con alfa 0 (niente aloni nei mipmap)."""
+    W = 512
+    bg = (0.36, 0.39, 0.31)
+    buf = [0.0] * (W * W * 4)
+    for i in range(W * W):
+        buf[i * 4:i * 4 + 3] = bg
+    rr = random.Random(23)
+
+    def put(x, y, c, cx, cy):
+        if cx + 2 <= x < cx + 254 and cy + 2 <= y < cy + 254:
+            j = (y * W + x) * 4
+            buf[j:j + 4] = (c[0], c[1], c[2], 1.0)
+
+    def segmento(x0, y0, x1, y1, sp0, sp1, col, cx, cy):
+        L = max(1, int(math.hypot(x1 - x0, y1 - y0)))
+        for s in range(L + 1):
+            t = s / L
+            x, y, r = x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, sp0 + (sp1 - sp0) * t
+            for yy in range(int(y - r - 1), int(y + r + 2)):
+                for xx in range(int(x - r - 1), int(x + r + 2)):
+                    if (xx + 0.5 - x) ** 2 + (yy + 0.5 - y) ** 2 <= r * r:
+                        put(xx, yy, col, cx, cy)
+
+    def foglia(bx, by, ang, L, Wd, curva, col, cx, cy):
+        dx, dy = math.cos(ang), math.sin(ang)
+        nx, ny = -dy, dx
+        ex = abs(curva) * L + Wd
+        xs, ys = (bx, bx + dx * L), (by, by + dy * L)
+        for y in range(int(min(ys) - ex - 2), int(max(ys) + ex + 2)):
+            for x in range(int(min(xs) - ex - 2), int(max(xs) + ex + 2)):
+                px, py = x + 0.5 - bx, y + 0.5 - by
+                s = (px * dx + py * dy) / L
+                if s < 0.0 or s > 1.0:
+                    continue
+                lat = px * nx + py * ny - curva * L * s * s
+                if s < 0.08:
+                    hw = 0.9                                    # picciolo
+                elif s < 0.32:
+                    hw = Wd * 0.5 * ((s - 0.08) / 0.24) ** 0.55
+                else:
+                    hw = Wd * 0.5 * ((1.0 - s) / 0.68) ** 0.85  # punta lunga e sottile
+                if abs(lat) > hw:
+                    continue
+                c = col
+                if s >= 0.08:
+                    k = 1.08 if lat > 0 else 0.9                # la foglia è piegata sulla nervatura
+                    k *= 0.88 + 0.22 * s
+                    k *= 0.92 + 0.16 * _h(x, y, 7)
+                    if abs(lat) < 0.7:
+                        k *= 1.15                               # nervatura chiara
+                    if abs(lat) > hw - 1.0:
+                        k *= 0.82                               # bordo
+                    c = (col[0] * k, col[1] * k, col[2] * k)
+                else:
+                    c = (0.42, 0.26, 0.18)                      # picciolo rossiccio
+                put(x, y, c, cx, cy)
+
+    sane = [(0.40, 0.45, 0.35), (0.35, 0.40, 0.31), (0.46, 0.49, 0.39), (0.31, 0.36, 0.28), (0.43, 0.45, 0.33)]
+    secche = [(0.55, 0.45, 0.29), (0.48, 0.36, 0.22), (0.6, 0.53, 0.36)]
+    for cell in range(4):
+        cx, cy = (cell % 2) * 256, (cell // 2) * 256
+        n = {0: 30, 1: 26, 2: 38, 3: 17}[cell]
+        # rametto: dall'alto della cella (y alta) in giù, un po' curvo, con due rametti laterali
+        x0 = cx + 128 + rr.uniform(-25, 25)
+        punti = [(x0, cy + 252)]
+        for k in range(1, 6):
+            punti.append((x0 + rr.uniform(-18, 18) + k * rr.uniform(-6, 6), cy + 252 - k * 40))
+        rami = [punti]
+        for k in (1, 3):
+            sx, sy = punti[k]
+            d = rr.choice((-1, 1))
+            rami.append([(sx, sy), (sx + d * 40, sy - 35), (sx + d * 70, sy - 85)])
+        for rm in rami:
+            for a, b in zip(rm, rm[1:]):
+                segmento(a[0], a[1], b[0], b[1], 2.2 if rm is punti else 1.5, 1.2, (0.38, 0.27, 0.2), cx, cy)
+        for i in range(n):
+            rm = rr.choice(rami)
+            j = rr.randrange(len(rm) - 1)
+            t = rr.random()
+            bx = rm[j][0] + (rm[j + 1][0] - rm[j][0]) * t
+            by = rm[j][1] + (rm[j + 1][1] - rm[j][1]) * t
+            ang = -math.pi / 2 + rr.choice((-1, 1)) * rr.uniform(0.15, 0.95)   # pendenti
+            L = rr.uniform(48, 82) * (0.85 if cell == 2 else 1.0)
+            col = rr.choice(secche) if (cell == 3 and rr.random() < 0.45) or rr.random() < 0.04 else rr.choice(sane)
+            if cell == 2:
+                col = tuple(c * 0.88 for c in col)
+            foglia(bx, by, ang, L, rr.uniform(10, 15), rr.uniform(-0.18, 0.18), col, cx, cy)
+    im = bpy.data.images.new("foglie_eucalipto", W, W, alpha=True)
+    im.pixels.foreach_set(buf)
+    im.update()
+    im.pack()
+    return im
+
+
+def _mat_foglie_eucalipto():
+    if "foglie_eucalipto" in bpy.data.materials:
+        return bpy.data.materials["foglie_eucalipto"]
+    m = bpy.data.materials.new("foglie_eucalipto")
+    m.use_nodes = True
+    nt = m.node_tree
+    pb = nt.nodes["Principled BSDF"]
+    t = nt.nodes.new("ShaderNodeTexImage")
+    t.image = _tela_foglie()
+    nt.links.new(t.outputs["Color"], pb.inputs["Base Color"])
+    r = nt.nodes.new("ShaderNodeMath")
+    r.operation = "ROUND"
+    nt.links.new(t.outputs["Alpha"], r.inputs[0])
+    nt.links.new(r.outputs[0], pb.inputs["Alpha"])
+    pb.inputs["Roughness"].default_value = 0.85
+    m.use_backface_culling = False
+    return m
+
+
+def _tubo_uv(G, punti, raggi, lati, giro):
+    """Tubo lungo una polilinea (materiale 0): anelli con la cucitura doppia per l'UV, v in metri / 1,6."""
+    V, F, U, M = G
+    anelli, v, pn = [], 0.0, None
+    for i, p in enumerate(punti):
+        t = (punti[min(i + 1, len(punti) - 1)] - punti[max(i - 1, 0)]).normalized()
+        if pn is None:
+            a = Vector((1, 0, 0)) if abs(t.z) > 0.9 else Vector((0, 0, 1))
+            n = t.cross(a).normalized()
+        else:
+            n = (pn - t * pn.dot(t)).normalized()
+        b = t.cross(n)
+        pn = n
+        if i:
+            v += (p - punti[i - 1]).length / 1.6
+        b0 = len(V)
+        for k in range(lati + 1):
+            an = math.tau * k / lati
+            V.append(p + (n * math.cos(an) + b * math.sin(an)) * raggi[i])
+        anelli.append((b0, v))
+    for (b0, va), (b1, vb) in zip(anelli, anelli[1:]):
+        for k in range(lati):
+            F.append([b0 + k, b0 + k + 1, b1 + k + 1, b1 + k])
+            U.append([(giro * k / lati, va), (giro * (k + 1) / lati, va), (giro * (k + 1) / lati, vb), (giro * k / lati, vb)])
+            M.append(0)
+
+
+def _carta(G, a, fuori, lungo, largo, inclina, cella, rr):
+    """Un piano di foglie appeso al punto a: pende verso il basso, inclinato in fuori di `inclina` radianti (materiale 1)."""
+    V, F, U, M = G
+    fuori = Vector((fuori.x, fuori.y, 0)).normalized() if Vector((fuori.x, fuori.y, 0)).length > 1e-4 else Vector((1, 0, 0))
+    giu = (Vector((0, 0, -1)) * math.cos(inclina) + fuori * math.sin(inclina)).normalized()
+    lato = Matrix.Rotation(rr.uniform(-0.6, 0.6), 3, "Z") @ fuori.cross(Vector((0, 0, 1))).normalized()
+    a = a + Vector((0, 0, lungo * 0.15))
+    b0 = len(V)
+    V.extend([a - lato * largo * 0.5, a + lato * largo * 0.5, a + lato * largo * 0.5 + giu * lungo, a - lato * largo * 0.5 + giu * lungo])
+    cu, cv = 2.0 + (cella % 2) * 0.5, (cella // 2) * 0.5
+    F.append([b0, b0 + 1, b0 + 2, b0 + 3])
+    U.append([(cu + 0.01, cv + 0.49), (cu + 0.49, cv + 0.49), (cu + 0.49, cv + 0.01), (cu + 0.01, cv + 0.01)])
+    M.append(1)
+
+
+def _ramo_punti(o, d, L, su, piega, n, rr):
+    """Punti di un ramo: parte verso d inclinato di `su` sull'orizzontale e a metà piega in giù (punte pendenti)."""
+    pts = [o]
+    p = o.copy()
+    dirz = su
+    for k in range(n):
+        dirz -= piega / n
+        dv = Vector((d.x * math.cos(dirz), d.y * math.cos(dirz), math.sin(dirz)))
+        dv = (Matrix.Rotation(rr.uniform(-0.25, 0.25), 3, "Z") @ dv).normalized()
+        p = p + dv * (L / n)
+        pts.append(p)
+    return pts
+
+
+def _eucalipto(seme, H, r0, rami, carte, forcella=False, secchi=0, lontano=False):
+    rr = random.Random(seme)
+    G = ([], [], [], [])
+    # tronco: un po' storto, piede allargato, si assottiglia fino alla cima
+    ns = 4 if lontano else 10
+    fase, amp, curva = rr.uniform(0, math.tau), rr.uniform(0.12, 0.3), Vector((rr.uniform(-1, 1), rr.uniform(-1, 1), 0)).normalized() * rr.uniform(0.4, 1.0)
+    tr, rg = [], []
+    alto = H * (0.62 if forcella else 0.9)
+    for i in range(ns + 1):
+        s = i / ns
+        z = alto * s
+        off = curva * s * s + Vector((math.sin(s * 5 + fase), math.cos(s * 4 + fase), 0)) * amp * s
+        tr.append(Vector((off.x, off.y, z)))
+        rg.append(r0 * (1.0 + 0.55 * max(0.0, 1.0 - z / 0.9) ** 2) * (1.0 - 0.62 * s))
+    _tubo_uv(G, tr, rg, 5 if lontano else 8, 1.0)
+    capi = [(tr[-1], rg[-1], Vector((curva.x, curva.y, 0)) + Vector((0.01, 0, 0)))]
+    if forcella:   # due fusti dalla forcella, come i vecchi eucalipti dei frangivento
+        capi = []
+        for k in range(2):
+            d = Vector((math.cos(fase + k * math.pi), math.sin(fase + k * math.pi), 0))
+            p = _ramo_punti(tr[-1], d, H * 0.4, math.radians(72), 0.35, 3 if lontano else 5, rr)
+            _tubo_uv(G, p, [rg[-1] * (0.85 - 0.6 * j / (len(p) - 1)) for j in range(len(p))], 5 if lontano else 7, 1.0)
+            capi.append((p[-1], rg[-1] * 0.25, d))
+    # rami principali: dalla metà alta, salgono e poi pendono; due rametti ciascuno
+    cime = []
+    for i in range(rami):
+        s = rr.uniform(0.42, 0.95)
+        if forcella and s > 0.85:
+            s = 0.85
+        j = min(len(tr) - 2, int(s * ns))
+        o = tr[j].lerp(tr[j + 1], s * ns - j)
+        if forcella and rr.random() < 0.5:
+            cp = capi[i % 2]
+            o = o.lerp(cp[0], rr.uniform(0.3, 0.8))
+        an = fase + i * 2.39996 + rr.uniform(-0.4, 0.4)
+        d = Vector((math.cos(an), math.sin(an), 0))
+        L = H * rr.uniform(0.17, 0.28) * (1.15 - 0.4 * s)
+        p = _ramo_punti(o, d, L, math.radians(rr.uniform(35, 62)), rr.uniform(0.5, 1.0), 2 if lontano else 4, rr)
+        rb = r0 * rr.uniform(0.28, 0.4) * (1.1 - 0.5 * s)
+        secco = i < secchi
+        if not lontano:
+            _tubo_uv(G, p, [rb * (1.0 - 0.8 * k / (len(p) - 1)) for k in range(len(p))], 5, 0.5)
+            for k in range(2):
+                q = p[rr.randint(1, len(p) - 2)]
+                d2 = Matrix.Rotation(rr.choice((-1, 1)) * rr.uniform(0.5, 1.1), 3, "Z") @ d
+                p2 = _ramo_punti(q, d2, L * rr.uniform(0.35, 0.55), math.radians(rr.uniform(20, 45)), 0.8, 2, rr)
+                _tubo_uv(G, p2, [rb * 0.45, rb * 0.3, rb * 0.12], 4, 0.4)
+                if not secco:
+                    cime.append((p2[-1], d2, 0.8))
+        if not secco:
+            cime.append((p[-1], d, 1.0))
+            cime.append((p[len(p) // 2], d, 0.6))
+    for c in capi:
+        cime.append((c[0], c[2], 1.0))
+    # foglie: grappoli di piani pendenti attorno alle cime, i più grandi in fuori; la chioma resta rada
+    pesi = sum(w for _, _, w in cime)
+    for (c, d, w) in cime:
+        m = max(1, round(carte * w / pesi))
+        for k in range(m):
+            off = Vector((rr.gauss(0, 1), rr.gauss(0, 1), rr.gauss(0, 0.7))) * (H * 0.045 * (1.6 if lontano else 1.0))
+            fuori = d + Vector((off.x, off.y, 0)) * 0.6
+            sz = (rr.uniform(1.0, 1.5) if not lontano else rr.uniform(2.6, 3.4)) * (H / 18.0) ** 0.5
+            _carta(G, c + off, fuori, sz * 1.1, sz, rr.uniform(0.15, 0.6), rr.choice((0, 0, 1, 1, 2, 2, 3)), rr)
+    return G
+
+
+def _oggetto_eucalipto(nome, G, mats):
+    V, F, U, M = G
+    me = bpy.data.meshes.new(nome)
+    b = bmesh.new()
+    vv = [b.verts.new(v) for v in V]
+    lay = b.loops.layers.uv.new("UVMap")
+    for f, fu, mi in zip(F, U, M):
+        try:
+            g = b.faces.new([vv[i] for i in f])
+        except ValueError:
+            continue
+        g.material_index = mi
+        for l, uv in zip(g.loops, fu):
+            l[lay].uv = uv
+    b.normal_update()
+    b.to_mesh(me)
+    b.free()
+    for m in mats:
+        me.materials.append(m)
+    o = bpy.data.objects.new(nome, me)
+    o["origine_al_piede"] = 1   # costruisci_varianti non la ricentra: il piede del tronco resta in (0, 0)
+    bpy.context.collection.objects.link(o)
+    return o
+
+
+def eucalipto():
+    """Eucalipti dei frangivento (Eucalyptus camaldulensis): tronco alto e un po' storto, corteccia CC0 bark_bluegum,
+    rami che salgono e pendono in punta, chioma rada di foglie pendenti su piani. var0 dritto, var1 a forcella,
+    var2 più basso e storto con due rami secchi; var3 è la versione lontana (oltre ~120 m: tronco a 5 lati e pochi piani grandi)."""
+    corteccia = materiale("pbr_corteccia")
+    for n in corteccia.node_tree.nodes:   # nel GLB basta una miniatura: il gioco usa godot/assets/textures/bark_bluegum_*
+        if n.type == "TEX_IMAGE" and n.image and n.image.size[0] > 256:
+            n.image.scale(256, 256)
+    mats = [corteccia, _mat_foglie_eucalipto()]
+    out = []
+    for k, args in enumerate([dict(seme=41, H=19.0, r0=0.34, rami=7, carte=520),
+                              dict(seme=42, H=21.0, r0=0.38, rami=8, carte=560, forcella=True),
+                              dict(seme=43, H=16.0, r0=0.3, rami=6, carte=430, secchi=2),
+                              dict(seme=41, H=19.0, r0=0.34, rami=7, carte=34, lontano=True)]):
+        out.append(_oggetto_eucalipto(f"var{k}", _eucalipto(**args), mats))
+    return out
+
+
+# ---------------------------------------------------------------- moduli delle case di Bella Farnia (M2.1)
+# Convenzione: piano del muro y = 0, fuori verso -y (in Godot +z), x lungo il muro, origine al centro in basso
+# dell'apertura (finestre e porta) o sulla linea di gronda / di colmo. Le varianti tengono l'origine (origine_fissa).
+def box_m(M, s, mat):
+    tmp = bmesh.new()
+    bmesh.ops.create_cube(tmp, size=1.0)
+    bmesh.ops.scale(tmp, vec=s, verts=tmp.verts)
+    bmesh.ops.transform(tmp, matrix=M, verts=tmp.verts)
+    unisci(tmp, mat)
+
+
+def quad_m(M, w, h, mat):
+    """Un rettangolo w x h nel piano XZ locale (una faccia: in gioco il materiale è a due facce)."""
+    tmp = bmesh.new()
+    vs = [tmp.verts.new(M @ Vector(p)) for p in ((-w / 2, 0, -h / 2), (w / 2, 0, -h / 2), (w / 2, 0, h / 2), (-w / 2, 0, h / 2))]
+    tmp.faces.new(vs)
+    unisci(tmp, mat)
+
+
+def _anta(M, larg, alt):
+    """Anta di persiana alla romana: telaio, traverso e lamelle inclinate. M = cerniera, l'anta va verso +x locale."""
+    T = Matrix.Translation
+    leg = "pbr_persiana"
+    for x in (0.03, larg - 0.03):
+        box_m(M @ T((x, 0, alt / 2)), (0.06, 0.03, alt), leg)
+    for z, hz in ((0.04, 0.08), (alt - 0.04, 0.08), (alt * 0.5, 0.05)):
+        box_m(M @ T((larg / 2, 0, z)), (larg - 0.12, 0.03, hz), leg)
+    n = 12
+    for k in range(n):
+        z = 0.08 + (k + 0.5) * (alt - 0.16) / n
+        if abs(z - alt * 0.5) < 0.04:
+            continue
+        quad_m(M @ T((larg / 2, 0, z)) @ Matrix.Rotation(math.radians(40), 4, "X"), larg - 0.12, 0.1, leg)
+
+
+def _finestra(tipo):
+    """Finestra 1,1 x 1,4 m: vetro scuro, telaio a croce, riquadro d'intonaco in rilievo, davanzale, persiane.
+    tipo: aperta, chiusa, rotta (un'anta aperta e una storta, mezza staccata)."""
+    W, H = 1.1, 1.4
+    T = Matrix.Translation
+    leg, into = "pbr_persiana", "pbr_intonaco_bianco"
+    box((0, -0.012, H / 2), (W - 0.04, 0.004, H - 0.04), "vetro")
+    for x in (-W / 2 + 0.03, W / 2 - 0.03, 0.0):
+        box((x, -0.03, H / 2), (0.06 if x else 0.05, 0.05, H), leg)
+    for z in (0.03, H - 0.03, H * 0.68):
+        box((0, -0.03, z), (W, 0.05, 0.06 if z != H * 0.68 else 0.045), leg)
+    for x in (-W / 2 - 0.08, W / 2 + 0.08):   # riquadro (mazzette e architrave)
+        box((x, -0.015, H / 2 + 0.04), (0.16, 0.03, H + 0.08), into)
+    box((0, -0.015, H + 0.16), (W + 0.32, 0.03, 0.16), into)
+    box((0, -0.11, -0.03), (W + 0.36, 0.22, 0.06), into, smusso=0.01)   # davanzale
+    a = W / 2
+    if tipo == "aperta":
+        _anta(T((-a - 0.02, -0.05, -0.01)) @ Matrix.Rotation(math.pi, 4, "Z"), a, H + 0.02)
+        _anta(T((a + 0.02, -0.05, -0.01)), a, H + 0.02)
+    elif tipo == "chiusa":
+        _anta(T((-a, -0.075, -0.01)), a, H + 0.02)
+        _anta(T((a, -0.075, -0.01)) @ Matrix.Rotation(math.pi, 4, "Z"), a, H + 0.02)
+    else:   # rotta: la sinistra aperta, la destra storta fuori dal muro, appesa a un cardine solo
+        _anta(T((-a - 0.02, -0.05, -0.01)) @ Matrix.Rotation(math.pi, 4, "Z"), a, H + 0.02)
+        _anta(T((a + 0.02, -0.07, -0.09)) @ Matrix.Rotation(math.radians(-62), 4, "Z") @ Matrix.Rotation(math.radians(5), 4, "Y"), a, H + 0.02)
+
+
+def _porta():
+    """Porta d'ingresso 1,0 x 2,2 m a tavole con due traverse, stipiti, riquadro d'intonaco e gradino di 17 cm."""
+    W, H, z0 = 1.0, 2.2, 0.17
+    leg, into = "pbr_persiana", "pbr_intonaco_bianco"
+    box((0, -0.2, z0 / 2), (W + 0.5, 0.4, z0), into, smusso=0.015)
+    rr = random.Random(5)
+    n = 5
+    for k in range(n):
+        x = -W / 2 + (k + 0.5) * W / n
+        box((x, -0.03 - rr.uniform(0, 0.006), z0 + H / 2), (W / n - 0.008, 0.04, H), leg)
+    for z in (z0 + 0.35, z0 + H - 0.4):
+        box((0, -0.06, z), (W - 0.1, 0.025, 0.14), leg)
+    for x in (-W / 2 - 0.035, W / 2 + 0.035):
+        box((x, -0.04, z0 + H / 2 + 0.035), (0.07, 0.07, H + 0.07), leg)
+    box((0, -0.04, z0 + H + 0.035), (W + 0.14, 0.07, 0.07), leg)
+    for x in (-W / 2 - 0.16, W / 2 + 0.16):
+        box((x, -0.015, z0 + H / 2 + 0.06), (0.18, 0.03, H + 0.12), into)
+    box((0, -0.015, z0 + H + 0.2), (W + 0.5, 0.03, 0.2), into)
+    box((W / 2 - 0.12, -0.08, z0 + 1.05), (0.03, 0.04, 0.12), leg)   # maniglia
+
+
+def _colmo():
+    """Colmo: 1 m di coppi a canale rovesciati sulla linea di colmo, sovrapposti, sopra un letto di malta."""
+    box((0, 0, -0.03), (1.0, 0.2, 0.05), "pbr_intonaco_bianco")
+    for k in range(3):
+        x0 = -0.5 + k * 0.33
+        tmp = bmesh.new()
+        segs = 6
+        anelli = []
+        for e, (x, r) in enumerate(((x0, 0.105), (x0 + 0.42, 0.088))):
+            anelli.append([tmp.verts.new((x, math.cos(math.pi * i / segs) * r, -0.025 + math.sin(math.pi * i / segs) * r * 0.9 + 0.012 * e))
+                           for i in range(segs + 1)])
+        for i in range(segs):
+            tmp.faces.new([anelli[0][i], anelli[0][i + 1], anelli[1][i + 1], anelli[1][i]])
+        unisci(tmp, "pbr_coppi")
+
+
+def _cornicione():
+    """Cornicione sotto la gronda: tre fasce d'intonaco a gradini (1 m, origine sulla linea di gronda)."""
+    for y, z, s in ((-0.04, -0.29, (1.0, 0.08, 0.1)), (-0.075, -0.18, (1.0, 0.15, 0.12)), (-0.12, -0.06, (1.0, 0.24, 0.12))):
+        box((0, y, z), s, "pbr_intonaco_bianco")
+
+
+def _variante_moduli(fn, *a):
+    BM.clear()
+    COLL.clear()
+    fn(*a)
+    obs = crea_oggetti()
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in obs:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = obs[0]
+    if len(obs) > 1:
+        bpy.ops.object.join()
+    o = bpy.context.view_layer.objects.active
+    o["origine_fissa"] = 1
+    return o
+
+
+def _miniature():
+    """Nel GLB bastano miniature: il gioco usa le texture 1k di godot/assets/textures."""
+    for im in bpy.data.images:
+        if im.size[0] > 256:
+            im.scale(256, 256)
+
+
+def finestra_casa():
+    """Finestre e porta delle case di Bella Farnia: var0 persiane aperte, var1 chiuse, var2 rotta, var3 porta."""
+    out = [_variante_moduli(_finestra, t) for t in ("aperta", "chiusa", "rotta")] + [_variante_moduli(_porta)]
+    _miniature()
+    return out
+
+
+def gronda_casa():
+    """Moduli del tetto: var0 colmo di coppi (1 m), var1 cornicione (1 m)."""
+    out = [_variante_moduli(_colmo), _variante_moduli(_cornicione)]
+    _miniature()
+    return out
+
+
 def crea_oggetti():
     obs = []
     for mat, (b, _) in BM.items():
@@ -826,7 +1253,12 @@ def costruisci_varianti(obs, out, prev, ident, budget):
         bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
         lo = Vector([min(v.co[i] for v in o.data.vertices) for i in range(3)])
         hi = Vector([max(v.co[i] for v in o.data.vertices) for i in range(3)])
-        o.data.transform(Matrix.Translation(Vector((-(lo.x + hi.x) / 2, -(lo.y + hi.y) / 2, -lo.z))))
+        if o.get("origine_fissa"):      # moduli delle case: l'origine è sul piano del muro, non si sposta
+            pass
+        elif o.get("origine_al_piede"):   # alberi: il piede del tronco resta nell'origine (la chioma non è simmetrica)
+            o.data.transform(Matrix.Translation(Vector((0, 0, -lo.z))))
+        else:
+            o.data.transform(Matrix.Translation(Vector((-(lo.x + hi.x) / 2, -(lo.y + hi.y) / 2, -lo.z))))
         t0 = triangoli([o])
         if t0 > budget:
             raise RuntimeError(f"var{k}: {t0} triangoli oltre il budget {budget}")

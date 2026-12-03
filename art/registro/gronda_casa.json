@@ -1,0 +1,35 @@
+{
+ "autore": "Papyrus (ricetta in tools/blender/pipeline.py); texture Poly Haven",
+ "avvisi": [],
+ "categoria": "architettura",
+ "collisioni": "nessuna",
+ "costo_eur": 0,
+ "data": "2026-12-03",
+ "descrizione": "Moduli del tetto delle case di Bella Farnia, ripetuti dal gioco con MultiMesh lungo il colmo e sotto la gronda: var0 colmo di tre coppi rovesciati sovrapposti su un letto di malta, var1 cornicione a tre fasce d'intonaco. Origine sulla linea di colmo o di gronda, fuori verso +z.",
+ "dimensioni_m": [
+  1.08,
+  0.41,
+  0.345
+ ],
+ "errori": [],
+ "file": "godot/assets/props/gronda_casa.glb",
+ "id": "gronda_casa",
+ "licenza": "geometria opera originale del progetto; texture CC0 1.0 (Poly Haven)",
+ "lod": "nessuno: il gioco li mostra entro 120 m (stima 0 0 triangoli)",
+ "materiali": [
+  "pbr_intonaco_bianco",
+  "pbr_coppi"
+ ],
+ "modello_generativo": null,
+ "nome": "Colmo di coppi e cornicione (2 varianti da 1 m)",
+ "origine": "procedurale, Blender (tools/blender/pipeline.py, ricetta gronda_casa) con texture CC0",
+ "poligoni": 84,
+ "prompt": null,
+ "scene": [
+  "bella_farnia"
+ ],
+ "seed": 11,
+ "stato": "VALIDATO",
+ "texture": "PBR CC0 Poly Haven clay_roof_tiles_02, white_plaster_rough_02 (in gioco 1k da godot/assets/textures, nel GLB miniature 256 px)",
+ "versione": 1
+}

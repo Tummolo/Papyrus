@@ -1,0 +1,18 @@
+{
+ "id": "gronda_casa",
+ "nome": "Colmo di coppi e cornicione (2 varianti da 1 m)",
+ "categoria": "architettura",
+ "descrizione": "Moduli del tetto delle case di Bella Farnia, ripetuti dal gioco con MultiMesh lungo il colmo e sotto la gronda: var0 colmo di tre coppi rovesciati sovrapposti su un letto di malta, var1 cornicione a tre fasce d'intonaco. Origine sulla linea di colmo o di gronda, fuori verso +z.",
+ "pipeline": "costruisci",
+ "generatore": "gronda_casa",
+ "varianti": true,
+ "max_triangoli": 200,
+ "collisione": "nessuna",
+ "lod": "nessuno: il gioco li mostra entro 120 m",
+ "texture": "PBR CC0 Poly Haven clay_roof_tiles_02, white_plaster_rough_02 (in gioco 1k da godot/assets/textures, nel GLB miniature 256 px)",
+ "origine": "procedurale, Blender (tools/blender/pipeline.py, ricetta gronda_casa) con texture CC0",
+ "licenza": "geometria opera originale del progetto; texture CC0 1.0 (Poly Haven)",
+ "autore": "Papyrus (ricetta in tools/blender/pipeline.py); texture Poly Haven",
+ "seed": 11,
+ "scene": ["bella_farnia"]
+}

@@ -94,6 +94,7 @@ func build(id: String) -> void:
 	_build_props()
 	_build_details()
 	_build_bordi()
+	_euc_centro = Vector2(INF, INF)   # al primo fotogramma si riempiono alberi vicini e moduli delle case
 
 
 # ---------------------------------------------------------------- utilità
@@ -427,6 +428,12 @@ func _build_buildings() -> void:
 		var seed := rng.randf() * 10.0
 		var target := glass if greenhouse else walls
 		var per := 0.0
+		# tetto
+		var pitched := not town and not greenhouse and pts.size() == 4 and fp < 320.0
+		# Bella Farnia (M2.1): case coloniche con intonaco CC0, finestre e porta in 3D, gronda, colmo e cornicione
+		var casa := pitched and zone_id == "bella_farnia" and CASE_M21
+		var porta_i := _casa_porta(pts, poly) if casa else -1
+		var tinta_i := int(seed * 7.0) % 4
 		for i in pts.size():
 			var a: Vector2 = pts[i]
 			var c: Vector2 = pts[(i + 1) % pts.size()]
@@ -435,8 +442,14 @@ func _build_buildings() -> void:
 			var nrm := Vector3(e.y, 0, -e.x)
 			var q := [Vector3(a.x, 0, a.y), Vector3(c.x, 0, c.y), Vector3(c.x, h, c.y), Vector3(a.x, h, a.y)]
 			var uv := [Vector2(per, 0), Vector2(per + L, 0), Vector2(per + L, h), Vector2(per, h)]
-			_emit(target, [q[0], q[1], q[2]], [uv[0], uv[1], uv[2]], nrm, col, Vector2(style, seed))
-			_emit(target, [q[0], q[2], q[3]], [uv[0], uv[2], uv[3]], nrm, col, Vector2(style, seed))
+			var uv2 := Vector2(style, seed)
+			if casa:
+				var Lq := roundf(L * 10.0)
+				uv = [Vector2(0, 0), Vector2(L, 0), Vector2(L, h), Vector2(0, h)]
+				uv2 = Vector2(4.0 + (0.5 if i == porta_i else 0.0) + tinta_i * 0.1, Lq)
+				_moduli_muro(a, c, h, Lq, i == porta_i, tinta_i, poly)
+			_emit(target, [q[0], q[1], q[2]], [uv[0], uv[1], uv[2]], nrm, col, uv2)
+			_emit(target, [q[0], q[2], q[3]], [uv[0], uv[2], uv[3]], nrm, col, uv2)
 			for k in [0, 1, 2, 0, 2, 3]:
 				faces.append(q[k])
 			per += L
@@ -444,9 +457,10 @@ func _build_buildings() -> void:
 			n_glass += 1
 		else:
 			n_walls += 1
-		# tetto
-		var pitched := not town and not greenhouse and pts.size() == 4 and fp < 320.0
-		if pitched:
+		if casa:
+			_tetto_casa(pts, h, tiles, walls, col, seed, faces)
+			n_tiles += 1
+		elif pitched:
 			_gable_roof(pts, h, tiles, walls, col, seed, faces)
 			n_tiles += 1
 		else:
@@ -467,6 +481,9 @@ func _build_buildings() -> void:
 	wm.set_shader_parameter("slice", 1.0 if zone_id == "bella_farnia" else 0.0)
 	wm.set_shader_parameter("noise_tex", noise_t)
 	wm.set_shader_parameter("nrm_tex", nrm_t)
+	if zone_id == "bella_farnia":
+		wm.set_shader_parameter("plaster_tex", load("res://assets/textures/white_plaster_col.jpg"))
+		wm.set_shader_parameter("plaster_nrm", load("res://assets/textures/white_plaster_nor.jpg"))
 	if n_walls > 0:
 		walls.generate_tangents()
 		_add_mesh(walls.commit(), wm, true)
@@ -476,7 +493,14 @@ func _build_buildings() -> void:
 		fm.roughness = 0.95
 		fm.cull_mode = BaseMaterial3D.CULL_DISABLED
 		_add_mesh(flat.commit(), fm, true)
-	if n_tiles > 0:
+	if n_tiles > 0 and zone_id == "bella_farnia" and CASE_M21:
+		var tt := Gen.shader_mat(Shaders.TETTO)
+		tt.set_shader_parameter("tile_tex", load("res://assets/textures/clay_roof_tiles_col.jpg"))
+		tt.set_shader_parameter("tile_nrm", load("res://assets/textures/clay_roof_tiles_nor.jpg"))
+		tt.set_shader_parameter("noise_tex", noise_t)
+		_add_mesh(tiles.commit(), tt, true)
+		_moduli_casa_mm()
+	elif n_tiles > 0:
 		var tm := StandardMaterial3D.new()
 		tm.albedo_texture = Gen.noise_tex(0.08, 256, false, Gen.ramp([Color(0.3, 0.11, 0.07), Color(0.55, 0.24, 0.15), Color(0.42, 0.18, 0.11)], [0.0, 0.6, 1.0]))
 		tm.uv1_scale = Vector3(0.6, 0.6, 1)
@@ -700,6 +724,243 @@ func _gable_roof(pts: Array, h: float, tiles: SurfaceTool, walls: SurfaceTool, c
 		for v in tri:
 			tu2.append(Vector2(v.x + v.z, v.y))
 		_emit(walls, tri, tu2, n2, col, Vector2(9.0, seed))
+
+
+# ---------------------------------------------------------------- case coloniche di Bella Farnia (M2.1)
+## Moduli 3D della Asset Factory (finestra_casa: 0 aperta, 1 chiusa, 2 rotta, 3 porta; gronda_casa: 0 colmo, 1 cornicione)
+## in MultiMesh, una per modulo, riempite con quelli entro il loro raggio dalla camera (_aggiorna_vicini).
+## Regole inventate (OSM non ha finestre): una finestra ogni ~3,2 m, due piani, la porta sul muro di gronda verso la strada.
+## Spento finché le case non sono state guardate nel gioco: il 3/12 la finestra delle prove non veniva disegnata.
+const CASE_M21 := false
+const CASA_TINTE := [Color(0.27, 0.34, 0.26, 0.8), Color(0.34, 0.23, 0.15, 0.75), Color(0.36, 0.38, 0.37, 0.75), Color(1, 1, 1, 0.0)]
+var _mod_casa := [[], [], [], [], [], []]   # per modulo: [Transform3D, Color]
+
+
+## Il muro di gronda (lato lungo) più vicino a una strada: lì c'è la porta. -1 se la casa non è un rettangolo.
+func _casa_porta(pts: Array, poly: PackedVector2Array) -> int:
+	var l01: float = (pts[0] as Vector2).distance_to(pts[1])
+	var l12: float = (pts[1] as Vector2).distance_to(pts[2])
+	var o := 0 if l01 < l12 else 1
+	var best := -1
+	var bd := INF
+	for i in [(o + 1) % 4, (o + 3) % 4]:
+		var a: Vector2 = pts[i]
+		var c: Vector2 = pts[(i + 1) % 4]
+		var e := (c - a).normalized()
+		var fuori := Vector2(e.y, -e.x)
+		var mid := (a + c) * 0.5
+		if Geometry2D.is_point_in_polygon(mid + fuori * 0.3, poly):
+			fuori = -fuori
+		var d := road_dist(mid + fuori * 4.0)
+		if d < bd:
+			bd = d
+			best = i
+	return best
+
+
+func _variante_finestra(i: int, k: int, Lq: float) -> int:
+	var hv := int(fmod(i * 7.0 + k * 13.0 + Lq, 10.0))   # la stessa regola in Shaders.FACADE (casa_colonica)
+	if hv < 5:
+		return 0
+	return 2 if hv == 8 else 1
+
+
+func _moduli_muro(a: Vector2, c: Vector2, h: float, Lq: float, porta: bool, tinta_i: int, poly: PackedVector2Array) -> void:
+	var L := Lq * 0.1
+	var e := (c - a).normalized()
+	var fuori := Vector2(e.y, -e.x)
+	if Geometry2D.is_point_in_polygon((a + c) * 0.5 + fuori * 0.3, poly):
+		fuori = -fuori
+	var o3 := Vector3(fuori.x, 0, fuori.y)
+	var b := Basis(Vector3.UP.cross(o3), Vector3.UP, o3)
+	var n := int(maxf(1.0, floorf((L - 0.8) / 3.2)))
+	var sp := L / n
+	var tinta: Color = CASA_TINTE[tinta_i]
+	for k in 2:
+		if 1.0 + k * 3.2 + 1.4 > h - 0.4:
+			break
+		for i in n:
+			var p := a + e * ((i + 0.5) * sp)
+			var m := _variante_finestra(i, k, Lq)
+			var y := 1.0 + k * 3.2
+			if porta and k == 0 and i == floori(n * 0.5):
+				m = 3
+				y = 0.0
+			(_mod_casa[m] as Array).append([Transform3D(b, Vector3(p.x, y, p.y) + o3 * 0.004), tinta])
+
+
+## Tetto a due falde con la gronda che sporge 0,5 m e 0,35 m sui timpani, spessore di 14 cm (intradosso e testate scuri
+## nella facciata, stile 5), coppi a scala reale; colmo e cornicione come moduli.
+func _tetto_casa(pts: Array, h: float, tiles: SurfaceTool, walls: SurfaceTool, col: Color, seed: float, faces: PackedVector3Array) -> void:
+	const SPORTO := 0.5
+	const TESTA := 0.35
+	const SPESS := 0.14
+	var l01: float = (pts[0] as Vector2).distance_to(pts[1])
+	var l12: float = (pts[1] as Vector2).distance_to(pts[2])
+	var o := 0 if l01 < l12 else 1
+	var a: Vector2 = pts[o]
+	var b: Vector2 = pts[o + 1]
+	var c: Vector2 = pts[(o + 2) % 4]
+	var d: Vector2 = pts[(o + 3) % 4]
+	var half_w := minf(l01, l12) * 0.5
+	var rh := h + clampf(minf(l01, l12) * 0.32, 1.2, 3.0)
+	var m1 := (a + b) * 0.5
+	var m2 := (c + d) * 0.5
+	var ax := (m2 - m1).normalized()
+	var ax3 := Vector3(ax.x, 0, ax.y)
+	var tanp := (rh - h) / maxf(half_w, 0.5)
+	var R0 := Vector3(m1.x, rh, m1.y) - ax3 * TESTA
+	var R1 := Vector3(m2.x, rh, m2.y) + ax3 * TESTA
+	var tinta := Color(1, 1, 1).darkened(fmod(seed * 3.3, 1.0) * 0.25)
+	var dn := Vector3(0, -SPESS, 0)
+	var sty := Vector2(5.0, seed)
+	for side in [[b, c], [a, d]]:
+		var p0: Vector2 = side[0]
+		var p1: Vector2 = side[1]
+		var fuori := (p0 - m1).normalized()
+		var f3 := Vector3(fuori.x, 0, fuori.y)
+		var drop := Vector3(0, -SPORTO * tanp, 0)
+		var E0 := Vector3(p0.x, h, p0.y) + f3 * SPORTO + drop - ax3 * TESTA
+		var E1 := Vector3(p1.x, h, p1.y) + f3 * SPORTO + drop + ax3 * TESTA
+		var nrm := (E1 - E0).cross(R0 - E0).normalized()
+		if nrm.y < 0.0:
+			nrm = -nrm
+		var giu := (E0 - R0) - ax3 * (E0 - R0).dot(ax3)
+		giu = giu.normalized()
+		var tu := func(v: Vector3) -> Vector2:
+			return Vector2(v.dot(ax3), (v - R0).dot(giu)) / 3.5
+		for tri in [[R0, R1, E1], [R0, E1, E0]]:
+			_emit(tiles, tri, [tu.call(tri[0]), tu.call(tri[1]), tu.call(tri[2])], nrm, tinta)
+			for v in tri:
+				faces.append(v)
+		var z2 := [Vector2.ZERO, Vector2(1, 0), Vector2(1, 1)]
+		_emit(walls, [R0 + dn, R1 + dn, E1 + dn], z2, -nrm, col, sty)
+		_emit(walls, [R0 + dn, E1 + dn, E0 + dn], z2, -nrm, col, sty)
+		for q in [[E0, E1, f3], [R0, E0, -ax3], [R1, E1, ax3]]:
+			var A: Vector3 = q[0]
+			var B: Vector3 = q[1]
+			_emit(walls, [A, B, B + dn], z2, q[2] as Vector3, col, sty)
+			_emit(walls, [A, B + dn, A + dn], z2, q[2] as Vector3, col, sty)
+		# cornicione sotto la gronda, a moduli di circa 1 m
+		var Lw := p0.distance_to(p1)
+		var ns := maxi(1, roundi(Lw))
+		var ew := (p1 - p0) / Lw
+		var bc := Basis(Vector3.UP.cross(f3) * (Lw / ns), Vector3.UP, f3)
+		for j in ns:
+			var pp := p0 + ew * ((j + 0.5) * Lw / ns)
+			(_mod_casa[5] as Array).append([Transform3D(bc, Vector3(pp.x, h, pp.y) + f3 * 0.004), Color(1, 1, 1, 0)])
+	# colmo
+	var Lr := R0.distance_to(R1)
+	var nr := maxi(1, roundi(Lr))
+	var br := Basis(ax3 * (Lr / nr), Vector3.UP, ax3.cross(Vector3.UP))
+	for j in nr:
+		(_mod_casa[4] as Array).append([Transform3D(br, R0 + ax3 * ((j + 0.5) * Lr / nr)), Color(1, 1, 1, 0)])
+	for tri in [[Vector3(a.x, h, a.y), Vector3(b.x, h, b.y), Vector3(m1.x, rh, m1.y)], [Vector3(c.x, h, c.y), Vector3(d.x, h, d.y), Vector3(m2.x, rh, m2.y)]]:
+		var e3: Vector3 = (tri[1] - tri[0]).normalized()
+		var n2 := Vector3(e3.z, 0, -e3.x)
+		var tu2 := []
+		for v in tri:
+			tu2.append(Vector2(v.x + v.z, v.y))
+		_emit(walls, tri, tu2, n2, col, Vector2(9.0, seed))
+
+
+## Le varianti di un GLB della Asset Factory in una superficie sola per variante, con il materiale nel colore (COLOR.r)
+## e le tangenti per le normal map. Per Shaders.MODULO_CASA.
+func _moduli_mesh(id: String) -> Array:
+	var out := []
+	if not Props.has(id):
+		return out
+	var inst: Node = (load("res://assets/props/%s.glb" % id) as PackedScene).instantiate()
+	var per_nome := {}
+	for nd in inst.find_children("*", "MeshInstance3D", true, false):
+		per_nome[String(nd.name)] = (nd as MeshInstance3D).mesh
+	inst.free()
+	var k := 0
+	while per_nome.has("var%d" % k):
+		var src: Mesh = per_nome["var%d" % k]
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for s in src.get_surface_count():
+			var nome := String(src.surface_get_material(s).resource_name) if src.surface_get_material(s) != null else ""
+			var band := 0.0
+			if nome.contains("intonaco"):
+				band = 0.33
+			elif nome.contains("coppi"):
+				band = 0.66
+			elif nome.contains("vetro"):
+				band = 1.0
+			var arr := src.surface_get_arrays(s)
+			var vv: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var nn: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+			var uu: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]
+			var ii: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+			for i in ii:
+				st.set_color(Color(band, 1.0, 0.0, 1.0))
+				st.set_normal(nn[i])
+				st.set_uv(uu[i])
+				st.add_vertex(vv[i])
+		st.generate_tangents()
+		out.append(st.commit())
+		k += 1
+	return out
+
+
+func _moduli_casa_mm() -> void:
+	var meshes := _moduli_mesh("finestra_casa") + _moduli_mesh("gronda_casa")
+	if meshes.size() < 6:
+		return
+	var mat := Gen.shader_mat(Shaders.MODULO_CASA)
+	for u in [["wood_tex", "wood_shutter_col"], ["wood_nrm", "wood_shutter_nor"], ["plaster_tex", "white_plaster_col"], ["plaster_nrm", "white_plaster_nor"], ["tile_tex", "clay_roof_tiles_col"]]:
+		mat.set_shader_parameter(String(u[0]), load("res://assets/textures/%s.jpg" % String(u[1])))
+	for m in 6:
+		var items: Array = _mod_casa[m]
+		if items.is_empty():
+			continue
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_custom_data = true
+		mm.mesh = meshes[m]
+		mm.instance_count = items.size()
+		mm.visible_instance_count = 0
+		var mi := MultiMeshInstance3D.new()
+		mi.multimesh = mm
+		mi.material_override = mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mi)
+		var celle := {}
+		for it in items:
+			var o: Vector3 = (it[0] as Transform3D).origin
+			var ck := Vector2i(floori(o.x / CELLA_VICINI), floori(o.z / CELLA_VICINI))
+			if not celle.has(ck):
+				celle[ck] = []
+			(celle[ck] as Array).append(it)
+		_vicini.append([mm, celle, 70.0 if m < 4 else 120.0])
+
+
+## Gruppi che si riempiono solo vicino alla camera: [MultiMesh, celle {Vector2i: [[Transform3D, Color]]}, raggio].
+const CELLA_VICINI := 40.0
+var _vicini := []
+
+
+func _aggiorna_vicini(c: Vector2) -> void:
+	for g in _vicini:
+		var mm: MultiMesh = g[0]
+		var celle: Dictionary = g[1]
+		var r: float = g[2]
+		var r2 := r * r
+		var n := 0
+		var k0 := Vector2i(floori((c.x - r) / CELLA_VICINI), floori((c.y - r) / CELLA_VICINI))
+		var k1 := Vector2i(floori((c.x + r) / CELLA_VICINI), floori((c.y + r) / CELLA_VICINI))
+		for cx in range(k0.x, k1.x + 1):
+			for cz in range(k0.y, k1.y + 1):
+				var lista: Array = celle.get(Vector2i(cx, cz), [])
+				for it in lista:
+					var xf: Transform3D = it[0]
+					if Vector2(xf.origin.x, xf.origin.z).distance_squared_to(c) < r2:
+						mm.set_instance_transform(n, xf)
+						mm.set_instance_custom_data(n, it[1] as Color)
+						n += 1
+		mm.visible_instance_count = n
 
 
 ## Aggiunge un triangolo con la faccia anteriore rivolta verso n
@@ -1094,6 +1355,8 @@ func _build_trees() -> void:
 			var a := rng.randf() * TAU
 			var p := Vector2(cos(a), sin(a)) * (half + rng.randf_range(15.0, 55.0))
 			add_tree.call(p, false)
+	# Bella Farnia: eucalipti veri della Asset Factory (le altre zone restano come prima, stesso consumo di rng)
+	var veri := zone_id == "bella_farnia" and _eucalipti(trunks)
 	# tronchi
 	var pine_t := []
 	var euc_t := []
@@ -1106,7 +1369,7 @@ func _build_trees() -> void:
 	cyl.radial_segments = 8
 	cyl.rings = 2
 	var trunk_mesh := _shift_mesh(cyl, 0.5)
-	if euc_t.size() > 0:
+	if euc_t.size() > 0 and not veri:
 		var bm := StandardMaterial3D.new()
 		bm.albedo_texture = Gen.noise_tex(0.06, 128, false, Gen.ramp([Color(0.55, 0.53, 0.47), Color(0.78, 0.75, 0.68), Color(0.62, 0.55, 0.45)], [0.0, 0.5, 1.0]))
 		bm.uv1_scale = Vector3(1, 4, 1)
@@ -1131,7 +1394,7 @@ func _build_trees() -> void:
 			euc_c.append(crowns[i][0])
 			euc_col.append(crown_cols[i])
 	var cluster := Gen.crossed_quads(1.5, 1.4, 3, -0.7)
-	if euc_c.size() > 0:
+	if euc_c.size() > 0 and not veri:
 		var lm := Gen.shader_mat(Shaders.LEAVES)
 		lm.set_shader_parameter("leaf_tex", Gen.leaf_texture([Color(0.33, 0.42, 0.37), Color(0.4, 0.48, 0.42), Color(0.26, 0.34, 0.3), Color(0.47, 0.54, 0.47)], 80, 7))
 		_multimesh(cluster, lm, euc_c, true, euc_col)
@@ -1148,6 +1411,175 @@ func _build_trees() -> void:
 		cs.shape = cy
 		cs.position = s[0]
 		statics.add_child(cs)
+
+
+## Eucalipti di Bella Farnia (asset eucalipto, M2.1): var0..var2 vicini, l'ultima variante è quella lontana.
+## Una MultiMesh per variante, riempita con gli alberi entro EUC_VICINO dalla camera (si rifà quando la camera si sposta
+## di 10 m); gli altri vanno nella MultiMesh lontana. Ombre solo dai vicini.
+const EUC_VICINO := 120.0
+var _euc_alberi := []    # [Transform3D, variante, Color]
+var _euc_mm := []        # MultiMesh: vicine per variante, poi la lontana
+var _euc_centro := Vector2(INF, INF)
+
+
+func _eucalipti(trunks: Array) -> bool:
+	var parti := _eucalipto_mesh()
+	if parti.is_empty():
+		return false
+	var meshes: Array = parti[0]
+	var nvar := meshes.size() - 1
+	var mat := Gen.shader_mat(Shaders.EUCALIPTO)
+	mat.set_shader_parameter("bark_tex", load("res://assets/textures/bark_bluegum_col.jpg"))
+	mat.set_shader_parameter("bark_nrm", load("res://assets/textures/bark_bluegum_nor.jpg"))
+	mat.set_shader_parameter("leaf_tex", parti[1])
+	var conta := []
+	conta.resize(nvar)
+	conta.fill(0)
+	for t in trunks:
+		var xf: Transform3D = t[0]
+		var hgt := xf.basis.y.length()
+		var o := xf.origin
+		var hs := absi(hash(Vector2i(roundi(o.x * 10.0), roundi(o.z * 10.0))))
+		var k := hs % nvar
+		var yaw := float(hs % 6283) / 1000.0
+		var sc := hgt / 17.0 * 1.15   # modelli di 16-21 m: alberi di 14-28 m, come i frangivento veri
+		var asse := xf.basis.y.normalized()   # l'inclinazione del tronco (la base è scalata in modo non uniforme: niente orthonormalized)
+		var b := Basis(Quaternion(Vector3.UP, asse)) * Basis(Vector3.UP, yaw).scaled(Vector3.ONE * sc)
+		var tinta := Color(1, 1, 1).darkened(float(hs % 97) / 97.0 * 0.18).lerp(Color(1.05, 1.0, 0.85), float(hs % 13) / 13.0 * 0.3)
+		_euc_alberi.append([Transform3D(b, o + Vector3(0, -0.1, 0)), k, tinta])
+		conta[k] += 1
+	for k in nvar + 1:
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.mesh = meshes[k]
+		mm.instance_count = _euc_alberi.size() if k == nvar else int(conta[k])
+		mm.visible_instance_count = 0
+		var mi := MultiMeshInstance3D.new()
+		mi.multimesh = mm
+		mi.material_override = mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mi)
+		_euc_mm.append(mm)
+	_aggiorna_eucalipti(Vector2(start_pos.x, start_pos.z))
+	return true
+
+
+## Le varianti del GLB in una superficie sola (un disegno per variante): normali delle foglie tirate fuori dal centro
+## della chioma (i piani non si leggono come piani) e occlusione cotta nel colore (dentro e sotto la chioma più scuro).
+func _eucalipto_mesh() -> Array:
+	if not Props.has("eucalipto"):
+		return []
+	var inst: Node = (load("res://assets/props/eucalipto.glb") as PackedScene).instantiate()
+	var per_nome := {}
+	var leaf_tex: Texture2D = null
+	for n in inst.find_children("*", "MeshInstance3D", true, false):
+		var mesh: Mesh = (n as MeshInstance3D).mesh
+		per_nome[String(n.name)] = mesh
+		for s in mesh.get_surface_count():
+			var sm := mesh.surface_get_material(s)
+			if sm is BaseMaterial3D and String(sm.resource_name).begins_with("foglie"):
+				leaf_tex = (sm as BaseMaterial3D).albedo_texture
+	inst.free()
+	if leaf_tex == null or not per_nome.has("var0"):
+		return []
+	var out := []
+	var k := 0
+	while per_nome.has("var%d" % k):
+		var src: Mesh = per_nome["var%d" % k]
+		var verts := PackedVector3Array()
+		var uvs := PackedVector2Array()
+		var idx := PackedInt32Array()
+		for s in src.get_surface_count():
+			var a := src.surface_get_arrays(s)
+			var base := verts.size()
+			verts.append_array(a[Mesh.ARRAY_VERTEX] as PackedVector3Array)
+			uvs.append_array(a[Mesh.ARRAY_TEX_UV] as PackedVector2Array)
+			var ii: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+			for i in ii:
+				idx.append(base + i)
+		var cc := Vector3.ZERO
+		var nf := 0
+		var lo := Vector3.INF
+		var hi := -Vector3.INF
+		for i in verts.size():
+			if uvs[i].x > 1.5:
+				cc += verts[i]
+				nf += 1
+				lo = lo.min(verts[i])
+				hi = hi.max(verts[i])
+		cc /= maxf(nf, 1)
+		var ext := ((hi - lo) * 0.5).max(Vector3.ONE)
+		var norms := PackedVector3Array()
+		var cols := PackedColorArray()
+		norms.resize(verts.size())
+		cols.resize(verts.size())
+		var nsrc: PackedVector3Array = PackedVector3Array()
+		for s in src.get_surface_count():
+			nsrc.append_array(src.surface_get_arrays(s)[Mesh.ARRAY_NORMAL] as PackedVector3Array)
+		for i in verts.size():
+			var v := verts[i]
+			if uvs[i].x > 1.5:
+				var d := (v - cc) / ext
+				norms[i] = (Vector3(d.x, d.y * 0.7, d.z).normalized() + Vector3(0, 0.55, 0)).normalized()
+				var ao := clampf(d.length(), 0.0, 1.0)
+				var sotto := clampf((v.y - lo.y) / maxf(hi.y - lo.y, 0.1), 0.0, 1.0)
+				var g := lerpf(0.5, 1.05, ao) * lerpf(0.75, 1.0, sotto)
+				cols[i] = Color(g, g, g)
+			else:
+				norms[i] = nsrc[i]
+				var g2 := 0.82 if v.y > lo.y else 1.0   # rami dentro la chioma un po' in ombra
+				cols[i] = Color(g2, g2, g2)
+		var arr := []
+		arr.resize(Mesh.ARRAY_MAX)
+		arr[Mesh.ARRAY_VERTEX] = verts
+		arr[Mesh.ARRAY_NORMAL] = norms
+		arr[Mesh.ARRAY_TEX_UV] = uvs
+		arr[Mesh.ARRAY_COLOR] = cols
+		arr[Mesh.ARRAY_INDEX] = idx
+		var am := ArrayMesh.new()
+		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		var stt := SurfaceTool.new()   # tangenti per la normal map della corteccia
+		stt.create_from(am, 0)
+		stt.generate_tangents()
+		out.append(stt.commit())
+		k += 1
+	return [out, leaf_tex]
+
+
+func _aggiorna_eucalipti(c: Vector2) -> void:
+	_euc_centro = c
+	var nvar := _euc_mm.size() - 1
+	var n := []
+	n.resize(nvar + 1)
+	n.fill(0)
+	var r2 := EUC_VICINO * EUC_VICINO
+	for t in _euc_alberi:
+		var xf: Transform3D = t[0]
+		var k: int = t[1]
+		if Vector2(xf.origin.x, xf.origin.z).distance_squared_to(c) > r2:
+			k = nvar
+		var mm: MultiMesh = _euc_mm[k]
+		var j: int = n[k]
+		mm.set_instance_transform(j, xf)
+		mm.set_instance_color(j, t[2] as Color)
+		n[k] = j + 1
+	for k in nvar + 1:
+		(_euc_mm[k] as MultiMesh).visible_instance_count = int(n[k])
+
+
+func _process(_d: float) -> void:
+	if _euc_mm.is_empty() and _vicini.is_empty():
+		return
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var p := Vector2(cam.global_position.x, cam.global_position.z)
+	if p.distance_to(_euc_centro) > 10.0:
+		_euc_centro = p
+		if not _euc_mm.is_empty():
+			_aggiorna_eucalipti(p)
+		_aggiorna_vicini(p)
 
 
 func _along(line: Array, step: float, offset: float, left: bool, fn: Callable) -> void:

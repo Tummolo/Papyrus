@@ -77,7 +77,10 @@ Generato da `tools/asset_factory/fabbrica.py report` il 2026-12-03. Le schede co
 | erba_ciuffo_a | vegetazione | 2962 | 0.317 × 0.323 × 0.317 | CC0 1.0 (Poly Haven) | 4 | VALIDATO | 0 € |
 | erba_ciuffo_b | vegetazione | 1206 | 0.342 × 0.402 × 0.383 | CC0 1.0 (Poly Haven) | 4 | VALIDATO | 0 € |
 | erbaccia | vegetazione | 1937 | 0.22 × 0.072 × 0.291 | CC0 1.0 (Poly Haven) | 4 | VALIDATO | 0 € |
+| eucalipto | vegetazione | 5252 | 16.409 × 22.423 × 16.381 | geometria e foglie opera originale del progetto; corteccia CC0 1.0 (Poly Haven) | 1 | VALIDATO | 0 € |
+| finestra_casa | architettura | 1206 | 2.24 × 2.808 × 0.67 | geometria opera originale del progetto; texture CC0 1.0 (Poly Haven) | 1 | VALIDATO | 0 € |
 | gonfio | mostri | 3500 | 0.449 × 1.041 × 0.514 | CC0 (MPFB/MakeHuman) + opera originale | 1 | VALIDATO | 0 € |
+| gronda_casa | architettura | 84 | 1.08 × 0.41 × 0.345 | geometria opera originale del progetto; texture CC0 1.0 (Poly Haven) | 1 | VALIDATO | 0 € |
 | idrovora | narrativo | 2020 | 14.7 × 7.63 × 13.5 | geometria opera originale; texture CC0 1.0 (Poly Haven) | 4 | VALIDATO | 0 € |
 | lanciafiamme | chela | 18792 | 0.229 × 0.21 × 0.605 | opera originale del progetto | 1 | VALIDATO (40 triangoli degeneri) | 0 € |
 | lume_petrolio | arredo | 1454 | 0.22 × 0.802 × 0.22 | CC0 1.0 (Poly Haven) | 3 | VALIDATO | 0 € |

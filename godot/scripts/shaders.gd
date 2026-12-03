@@ -195,6 +195,51 @@ void fragment() {
 }
 """
 
+## Eucalipti di Bella Farnia (asset eucalipto): legno e foglie nella stessa superficie, UV.x >= 1,5 sono le foglie
+## (atlante con alfa a ritaglio), il resto la corteccia CC0 ripetuta. COLOR = occlusione cotta (world.gd) per la tinta dell'istanza.
+const EUCALIPTO := """
+shader_type spatial;
+render_mode cull_disabled;
+uniform sampler2D bark_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D bark_nrm : hint_normal, filter_linear_mipmap, repeat_enable;
+uniform sampler2D leaf_tex : source_color, filter_linear_mipmap;
+uniform float vento = 1.0;
+varying float foglia;
+varying float quota;
+void vertex() {
+	foglia = step(1.5, UV.x);
+	vec3 o = MODEL_MATRIX[3].xyz;
+	float ph = o.x * 0.13 + o.z * 0.17;
+	float h = max(VERTEX.y - 2.5, 0.0);
+	VERTEX.xz += vec2(sin(TIME * 0.6 + ph), cos(TIME * 0.47 + ph * 1.3)) * 0.0007 * h * h * vento;
+	VERTEX += foglia * vec3(sin(TIME * 2.1 + VERTEX.y * 1.7 + ph * 5.0), 0.0, cos(TIME * 1.7 + VERTEX.x * 1.3 + ph)) * 0.05 * vento;
+	quota = VERTEX.y;
+}
+void fragment() {
+	if (foglia > 0.5) {
+		vec4 t = texture(leaf_tex, UV - vec2(2.0, 0.0));
+		ALBEDO = t.rgb * COLOR.rgb;
+		ALPHA = t.a;
+		ROUGHNESS = 0.8;
+		BACKLIGHT = vec3(0.1, 0.11, 0.07);
+	} else {
+		vec3 b = texture(bark_tex, UV).rgb;
+		// camaldulensis: in alto la corteccia liscia grigio-crema a chiazze, al piede quella vecchia bruna e scura
+		float l = dot(b, vec3(0.3, 0.59, 0.11));
+		vec3 liscia = vec3(0.6, 0.58, 0.53) * (0.55 + l * 1.6);
+		b = mix(b * 1.1, liscia, smoothstep(1.2, 4.5, quota) * 0.75);
+		b *= mix(0.55, 1.0, smoothstep(0.1, 2.0, quota));   // terra e umido al piede
+		ALBEDO = b * COLOR.rgb;
+		NORMAL_MAP = texture(bark_nrm, UV).rgb;
+		NORMAL_MAP_DEPTH = 1.2;
+		ROUGHNESS = 0.9;
+		ALPHA = 1.0;
+	}
+	// da lontano i mipmap mangiano le foglie piccole: soglia più bassa, la chioma non si svuota
+	ALPHA_SCISSOR_THRESHOLD = mix(0.5, 0.28, smoothstep(20.0, 90.0, length(VERTEX)));
+}
+"""
+
 const WATER := """
 shader_type spatial;
 uniform sampler2D nrm1 : hint_normal, repeat_enable, filter_linear_mipmap;
@@ -223,13 +268,89 @@ shader_type spatial;
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 uniform sampler2D nrm_tex : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform float slice = 0.0;
+uniform sampler2D plaster_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D plaster_nrm : hint_normal, filter_linear_mipmap, repeat_enable;
+varying vec3 wpos;
 float h21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+// Case coloniche di Bella Farnia (stile 4.x): UV.x = metri dall'inizio del muro, UV2.y = lunghezza del muro in decimetri,
+// UV2.x = 4 + 0,5 se c'è la porta + 0,1 * tinta delle persiane. Le finestre sono negli stessi punti dei moduli 3D
+// (world.gd, _moduli_muro): da vicino li coprono i modelli, da lontano restano queste dipinte.
+void casa_colonica(float u, float v, float style, float Lq, vec3 base, out vec3 col, out vec3 nm, out float rough) {
+	float f = style - 4.0;
+	float door = step(0.45, f);
+	float tinta = floor(mod(f, 0.5) * 10.0 + 0.5);
+	vec2 wo = vec2(wpos.x + wpos.z, 0.0) * 0.37;
+	vec2 puv = vec2(u, v) / 2.5 + wo;
+	vec3 p = texture(plaster_tex, puv).rgb;
+	float l = dot(p, vec3(0.3, 0.59, 0.11));
+	float sporco = clamp((p.g - p.b) * 3.0 - 0.3, 0.0, 1.0);   // la muffa verde della texture diventa sporco grigio
+	col = base * (0.5 + l * 1.2);
+	col = mix(col, col * vec3(0.7, 0.7, 0.63), sporco * 0.65);
+	float n1 = texture(noise_tex, vec2(u * 0.35, 0.37) + wo).r;
+	float zh = 0.5 + 0.35 * n1;                                   // zoccolo umido, bordo irregolare
+	float zoc = 1.0 - smoothstep(zh - 0.04, zh + 0.12, v);
+	col *= mix(1.0, 0.55, zoc) * (1.0 - (1.0 - smoothstep(0.0, 0.25, v)) * 0.2);
+	col *= 1.0 - smoothstep(0.62, 0.85, texture(noise_tex, vec2(u * 0.5, v * 0.05) + wo * 2.0).r) * 0.25 * smoothstep(2.0, 5.5, v);   // colature
+	nm = texture(plaster_nrm, puv).rgb;
+	rough = 0.93;
+	float L = Lq * 0.1;
+	float n = max(1.0, floor((L - 0.8) / 3.2));
+	float sp = L / n;
+	float i = floor(u / sp);
+	float x = u - (i + 0.5) * sp;
+	float ax = abs(x);
+	float k = floor((v - 1.0) / 3.2);
+	if (k < 0.0) { k = 0.0; }
+	float z = v - (1.0 + k * 3.2);
+	if (k > 1.0) { return; }
+	vec3 pcol = vec3(0.27, 0.34, 0.26);
+	if (tinta > 0.5) { pcol = vec3(0.34, 0.23, 0.15); }
+	if (tinta > 1.5) { pcol = vec3(0.36, 0.38, 0.37); }
+	if (tinta > 2.5) { pcol = vec3(0.33, 0.22, 0.13); }
+	vec3 lc = vec3(0.74, 0.71, 0.64) * (0.5 + l * 1.15);
+	if (door > 0.5 && k < 0.5 && i == floor(n * 0.5)) {
+		if (ax < 0.68 && v < 2.57) { col = lc; }
+		if (ax < 0.57 && v < 2.44 && v > 0.17) { col = vec3(0.2, 0.14, 0.09) * (0.8 + 0.4 * step(0.5, fract(u * 5.0))); nm = vec3(0.5, 0.5, 1.0); }
+		if (ax < 0.75 && v < 0.17) { col = lc * 0.9; }
+		return;
+	}
+	float hv = mod(i * 7.0 + k * 13.0 + Lq, 10.0);
+	float vt = hv < 5.0 ? 0.0 : (hv > 7.5 && hv < 8.5 ? 2.0 : 1.0);
+	if (z > -0.06 && z < 1.64 && ax < 0.71) { col = lc; nm = vec3(0.5, 0.5, 1.0); }
+	if (z > 0.0 && z < 1.4 && ax < 0.55) {
+		if (vt > 0.5 && vt < 1.5) {
+			col = pcol * (0.7 + 0.5 * fract(z * 9.0));
+		} else {
+			col = vec3(0.02, 0.022, 0.025);
+			rough = 0.15;
+			if (ax < 0.03 || ax > 0.49 || abs(z - 0.95) < 0.025 || z < 0.06 || z > 1.34) { col = pcol * 0.8; rough = 0.85; }
+		}
+	}
+	bool anta = ax > 0.57 && ax < 1.12 && z > -0.01 && z < 1.41;
+	if (anta && (vt < 0.5 || (vt > 1.5 && x < 0.0))) { col = pcol * (0.7 + 0.5 * fract(z * 9.0)); }
+}
 void fragment() {
 	float u = UV.x;
 	float v = UV.y;
 	float style = UV2.x;
 	float seed = UV2.y;
 	vec3 base = COLOR.rgb;
+	if (slice > 0.5 && style > 3.9 && style < 5.9) {
+		vec3 c; vec3 nm; float r;
+		if (style > 4.9) {   // intradosso e testate della gronda: sempre in ombra
+			c = vec3(0.13, 0.12, 0.105) * (0.8 + 0.4 * texture(noise_tex, vec2(u, v) * 0.3).r);
+			nm = vec3(0.5, 0.5, 1.0);
+			r = 0.95;
+		} else {
+			casa_colonica(u, v, style, seed, base, c, nm, r);
+		}
+		ALBEDO = c;
+		ROUGHNESS = r;
+		SPECULAR = 0.3;
+		NORMAL_MAP = nm;
+		NORMAL_MAP_DEPTH = 0.9;
+	} else {
 	float n = texture(noise_tex, vec2(u, v) * 0.12).r;
 	float n2 = texture(noise_tex, vec2(u * 0.6, v * 0.25) + seed).r;
 	vec3 col = base * (0.8 + n * 0.32);
@@ -274,6 +395,78 @@ void fragment() {
 	SPECULAR = mix(0.3, 0.8, win);
 	NORMAL_MAP = texture(nrm_tex, vec2(u, v) * 0.45).rgb;
 	NORMAL_MAP_DEPTH = 0.6 * (1.0 - win * 0.96);   // sul vetro la grana del muro faceva scintille bianche
+	}
+}
+"""
+
+## Tetti a coppi delle case di Bella Farnia: texture CC0 clay_roof_tiles a scala reale (UV in metri / 3,5 lungo la gronda
+## e giù per la falda), arancio spento dagli anni, licheni e sporco scuro; COLOR = tinta del tetto.
+const TETTO := """
+shader_type spatial;
+uniform sampler2D tile_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D tile_nrm : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
+varying vec3 wpos;
+void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void fragment() {
+	vec3 t = texture(tile_tex, UV).rgb;
+	float l = dot(t, vec3(0.3, 0.59, 0.11));
+	t = mix(vec3(l), t, 0.6) * vec3(0.9, 0.84, 0.78);
+	float n = texture(noise_tex, wpos.xz * 0.05).r;
+	float n2 = texture(noise_tex, wpos.xz * 0.19 + vec2(3.1, 1.7)).r;
+	t *= 0.72 + n * 0.42;
+	t = mix(t, vec3(0.15, 0.14, 0.11), smoothstep(0.55, 0.82, n2) * 0.6);
+	ALBEDO = t * COLOR.rgb;
+	NORMAL_MAP = texture(tile_nrm, UV).rgb;
+	NORMAL_MAP_DEPTH = 1.1;
+	ROUGHNESS = 0.86;
+}
+"""
+
+## Moduli delle case (finestra_casa, gronda_casa): una superficie, COLOR.r = materiale (0 legno, 0,33 intonaco,
+## 0,66 coppi, 1 vetro), COLOR.g = occlusione; INSTANCE_CUSTOM = vernice delle persiane (alfa = quanta ne resta).
+const MODULO_CASA := """
+shader_type spatial;
+render_mode cull_disabled;
+uniform sampler2D wood_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D wood_nrm : hint_normal, filter_linear_mipmap, repeat_enable;
+uniform sampler2D plaster_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D plaster_nrm : hint_normal, filter_linear_mipmap, repeat_enable;
+uniform sampler2D tile_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+varying vec4 tinta;
+void vertex() { tinta = INSTANCE_CUSTOM; }
+void fragment() {
+	float m = COLOR.r;
+	vec3 c;
+	vec3 nm = vec3(0.5, 0.5, 1.0);
+	float r = 0.88;
+	float sp = 0.4;
+	if (m < 0.16) {
+		vec3 w = texture(wood_tex, UV).rgb;
+		float l = dot(w, vec3(0.3, 0.59, 0.11));
+		vec3 dip = tinta.rgb * (0.55 + l * 1.3);   // vernice consumata: le venature passano
+		c = mix(w * 0.75, dip, tinta.a * smoothstep(0.1, 0.32, l));
+		nm = texture(wood_nrm, UV).rgb;
+	} else if (m < 0.5) {
+		vec3 p = texture(plaster_tex, UV).rgb;
+		float l = dot(p, vec3(0.3, 0.59, 0.11));
+		float sporco = clamp((p.g - p.b) * 3.0 - 0.3, 0.0, 1.0);
+		c = vec3(0.74, 0.71, 0.64) * (0.5 + l * 1.15);
+		c = mix(c, c * vec3(0.7, 0.7, 0.62), sporco * 0.6);
+		nm = texture(plaster_nrm, UV).rgb;
+	} else if (m < 0.83) {
+		vec3 t = texture(tile_tex, UV).rgb;
+		float l = dot(t, vec3(0.3, 0.59, 0.11));
+		c = mix(vec3(l), t, 0.6) * vec3(0.8, 0.75, 0.7);
+	} else {
+		c = vec3(0.02, 0.022, 0.025);
+		r = 0.12;
+		sp = 0.8;
+	}
+	ALBEDO = c * COLOR.g;
+	NORMAL_MAP = nm;
+	ROUGHNESS = r;
+	SPECULAR = sp;
 }
 """
 

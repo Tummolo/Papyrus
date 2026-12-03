@@ -1,0 +1,35 @@
+{
+ "autore": "Papyrus (ricetta in tools/blender/pipeline.py); corteccia Poly Haven",
+ "avvisi": [],
+ "categoria": "vegetazione",
+ "collisioni": "nel codice",
+ "costo_eur": 0,
+ "data": "2026-12-03",
+ "descrizione": "Eucalyptus camaldulensis dei frangivento della bonifica: tronco alto e un po' storto con il piede allargato, corteccia CC0 bark_bluegum, rami che salgono e pendono in punta, chioma rada di foglie lanceolate pendenti su piani con alpha a ritaglio (texture dipinta nella ricetta, verde-grigio oliva). var0 dritto 19 m, var1 a forcella 21 m, var2 basso e storto 16 m con rami secchi, var3 versione lontana (oltre ~120 m). Piede del tronco nell'origine. Foglie con u spostato di +2: in gioco un solo materiale (Shaders.EUCALIPTO).",
+ "dimensioni_m": [
+  16.409,
+  22.423,
+  16.381
+ ],
+ "errori": [],
+ "file": "godot/assets/props/eucalipto.glb",
+ "id": "eucalipto",
+ "licenza": "geometria e foglie opera originale del progetto; corteccia CC0 1.0 (Poly Haven)",
+ "lod": "var3 lontana, scelta dal gioco (stima 0 0 triangoli)",
+ "materiali": [
+  "pbr_corteccia",
+  "foglie_eucalipto"
+ ],
+ "modello_generativo": null,
+ "nome": "Eucalipti dei frangivento (3 varianti vicine + 1 lontana)",
+ "origine": "procedurale, Blender (tools/blender/pipeline.py, ricetta eucalipto) con texture CC0",
+ "poligoni": 5252,
+ "prompt": null,
+ "scene": [
+  "bella_farnia"
+ ],
+ "seed": 41,
+ "stato": "VALIDATO",
+ "texture": "corteccia CC0 bark_bluegum (in gioco 1k da godot/assets/textures, nel GLB miniatura 256 px); foglie: atlante 512 px dipinto nella ricetta, PNG con alfa",
+ "versione": 1
+}

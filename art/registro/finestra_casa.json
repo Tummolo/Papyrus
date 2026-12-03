@@ -1,0 +1,36 @@
+{
+ "autore": "Papyrus (ricetta in tools/blender/pipeline.py); texture Poly Haven",
+ "avvisi": [],
+ "categoria": "architettura",
+ "collisioni": "nessuna (il muro ha la sua)",
+ "costo_eur": 0,
+ "data": "2026-12-03",
+ "descrizione": "Moduli delle case di Bella Farnia, piazzati dal gioco con MultiMesh: finestra 1,1 x 1,4 m con vetro scuro, telaio a croce, riquadro d'intonaco in rilievo, davanzale e persiane alla romana a lamelle (var0 aperte, var1 chiuse, var2 un'anta storta mezza staccata); var3 porta a tavole 1,0 x 2,2 m con stipiti, riquadro e gradino di 17 cm. Origine al centro in basso dell'apertura sul piano del muro, fuori verso +z.",
+ "dimensioni_m": [
+  2.24,
+  2.808,
+  0.67
+ ],
+ "errori": [],
+ "file": "godot/assets/props/finestra_casa.glb",
+ "id": "finestra_casa",
+ "licenza": "geometria opera originale del progetto; texture CC0 1.0 (Poly Haven)",
+ "lod": "nessuno: il gioco li mostra entro 70 m, oltre restano le finestre dipinte dalla facciata (stima 0 0 triangoli)",
+ "materiali": [
+  "vetro",
+  "pbr_persiana",
+  "pbr_intonaco_bianco"
+ ],
+ "modello_generativo": null,
+ "nome": "Finestre con persiane e porta delle case coloniche (4 varianti)",
+ "origine": "procedurale, Blender (tools/blender/pipeline.py, ricetta finestra_casa) con texture CC0",
+ "poligoni": 1206,
+ "prompt": null,
+ "scene": [
+  "bella_farnia"
+ ],
+ "seed": 5,
+ "stato": "VALIDATO",
+ "texture": "PBR CC0 Poly Haven wood_shutter, white_plaster_rough_02 (in gioco 1k da godot/assets/textures, nel GLB miniature 256 px)",
+ "versione": 1
+}

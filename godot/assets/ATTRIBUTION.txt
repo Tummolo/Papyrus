@@ -45,3 +45,10 @@ Capelli degli zombie (pacchetto makehuman_system_assets, cotti nei modelli): sho
 Oggetti di scena, cartella assets/props (rimessa, radio_valvole, edicola, seminatrice, cassette,
 muretto, pilastro, cancello, siepe): opera originale del progetto, generati da
 tools/blender/props.py con Blender. Nessun materiale di terzi. Schede in art/registro/.
+
+## CC0 da Poly Haven (cc0.py)
+- rough_plaster_brick_04 (texture): CC0 1.0 (Poly Haven, https://polyhaven.com/license), autori Rob Tuytel, https://polyhaven.com/a/rough_plaster_brick_04
+- rusty_metal_02 (texture): CC0 1.0 (Poly Haven, https://polyhaven.com/license), autori Rob Tuytel, https://polyhaven.com/a/rusty_metal_02
+- rusted_shutter (texture): CC0 1.0 (Poly Haven, https://polyhaven.com/license), autori Dimitrios Savva, https://polyhaven.com/a/rusted_shutter
+- concrete_layers (texture): CC0 1.0 (Poly Haven, https://polyhaven.com/license), autori Amal Kumar, https://polyhaven.com/a/concrete_layers
+- Barrel_02 (modello): CC0 1.0 (Poly Haven, https://polyhaven.com/license), autori Jorge Camacho, https://polyhaven.com/a/Barrel_02

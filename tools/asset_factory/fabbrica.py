@@ -16,6 +16,7 @@ RADICE = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 P = lambda *a: os.path.join(RADICE, *a)
 SPEC, REG, PROPS, PREV, BACK = P("art", "specifiche"), P("art", "registro"), P("godot", "assets", "props"), P("art", "previews"), P("art", ".backup")
 RICETTE = P("tools", "blender", "props.py")
+PIPELINE = P("tools", "blender", "pipeline.py")
 
 
 def leggi_glb(f):
@@ -47,7 +48,11 @@ def leggi_glb(f):
     tri = deg = 0
     lo, hi = np.full(3, 1e9), np.full(3, -1e9)
     senza_uv, senza_norm, colori, vert = [], [], False, 0
-    for me in js.get("meshes", []):
+    # le mesh di collisione ("-colonly", "-convcolonly": Godot ne fa solo forme fisiche) non contano come geometria visibile
+    coll = {x["mesh"] for x in js.get("nodes", []) if "mesh" in x and "colonly" in x.get("name", "")}
+    for mi, me in enumerate(js.get("meshes", [])):
+        if mi in coll:
+            continue
         for p in me["primitives"]:
             at = p["attributes"]
             pos = acc(at["POSITION"]).astype(np.float64)
@@ -65,7 +70,7 @@ def leggi_glb(f):
     return {"triangoli": tri, "vertici": vert, "degeneri": deg, "min": [round(float(x), 3) for x in lo], "max": [round(float(x), 3) for x in hi],
             "dimensioni_m": [round(float(x), 3) for x in hi - lo], "materiali": [m.get("name", "?") for m in js.get("materials", [])],
             "mesh": [m.get("name", "?") for m in js.get("meshes", [])], "colori_vertici": colori, "senza_uv": senza_uv, "senza_normali": senza_norm,
-            "immagini": len(js.get("images", [])), "nodi": [x.get("name", "") for x in js.get("nodes", [])], "kb": round(n / 1024, 1)}
+            "immagini": len(js.get("images", [])), "collisioni": len(coll), "nodi": [x.get("name", "") for x in js.get("nodes", [])], "kb": round(n / 1024, 1)}
 
 
 def spec_di(i):
@@ -107,7 +112,7 @@ def controlla(f, sp):
                 err.append(f"dimensione {'xyz'[k]} {a} m, attesa {b} m (±25%)")
         if abs(m["min"][1]) > 0.06:
             err.append(f"la base non è a terra (y minima {m['min'][1]})")
-    if sp and not any("-col" in x for x in m["nodi"]) and sp.get("collisione", "nel codice") == "nel modello":
+    if sp and not m["collisioni"] and sp.get("collisione", "nel codice") == "nel modello":
         err.append("manca la collisione nel modello")
     return m, err, avv
 
@@ -117,8 +122,8 @@ def percorso(i):
     return next((x for x in c if os.path.exists(x)), None)
 
 
-def blender(*a):
-    r = subprocess.run(["blender", "-b", "--factory-startup", "--python", RICETTE, "--", *a], capture_output=True, text=True, timeout=900)
+def blender(*a, script=RICETTE):
+    r = subprocess.run(["blender", "-b", "--factory-startup", "--python", script, "--", *a], capture_output=True, text=True, timeout=900)
     out = r.stdout + r.stderr
     if "FATTO" not in r.stdout or "Traceback" in out:
         coda = [x for x in out.splitlines() if x.strip()][-12:]
@@ -137,17 +142,24 @@ def genera(ids):
         vecchio = os.path.exists(dst)
         if vecchio:
             shutil.copy2(dst, os.path.join(BACK, i + ".glb"))
+        pv = os.path.join(PREV, i + ".png")
         try:
-            print(*blender(sp["generatore"], dst, os.path.join(PREV, i + ".png")))
+            if sp.get("pipeline") == "costruisci":      # Asset Factory 2.0: PBR CC0, collisioni, LOD (tools/blender/pipeline.py)
+                fatto = blender("costruisci", sp["generatore"], dst, pv, i, str(sp["max_triangoli"]), script=PIPELINE)
+            elif sp.get("pipeline") == "importa":       # modello esterno (CC0 o, con budget, Meshy) da art/source/
+                fatto = blender("importa", P(sp["sorgente"]), dst, pv, i, str(sp["max_triangoli"]), *([str(sp["altezza_m"])] if sp.get("altezza_m") else []), script=PIPELINE)
+            else:
+                fatto = blender(sp["generatore"], dst, pv)
+            print(*fatto)
         except Exception as e:
             print("ERRORE", i, e); ko += 1; continue
         m, err, avv = controlla(dst, sp)
         old = scheda_di(i)
-        salva_scheda({"id": i, "nome": sp["nome"], "categoria": sp["categoria"], "descrizione": sp["descrizione"], "origine": "procedurale, Blender",
-                      "licenza": "opera originale del progetto", "autore": "Papyrus (ricetta in tools/blender/props.py)", "prompt": None, "seed": sp.get("seed", 1),
+        salva_scheda({"id": i, "nome": sp["nome"], "categoria": sp["categoria"], "descrizione": sp["descrizione"], "origine": sp.get("origine", "procedurale, Blender"),
+                      "licenza": sp.get("licenza", "opera originale del progetto"), "autore": sp.get("autore", "Papyrus (ricetta in tools/blender/props.py)"), "prompt": None, "seed": sp.get("seed", 1),
                       "modello_generativo": None, "versione": old.get("versione", 0) + 1, "data": datetime.date.today().isoformat(), "file": os.path.relpath(dst, RADICE),
-                      "poligoni": m["triangoli"] if m else None, "texture": "colori nei vertici con occlusione cotta", "materiali": m["materiali"] if m else [],
-                      "dimensioni_m": m["dimensioni_m"] if m else None, "collisioni": sp.get("collisione", "nel codice"), "lod": sp.get("lod", "nessuno"),
+                      "poligoni": m["triangoli"] if m else None, "texture": sp.get("texture", "colori nei vertici con occlusione cotta"), "materiali": m["materiali"] if m else [],
+                      "dimensioni_m": m["dimensioni_m"] if m else None, "collisioni": sp.get("collisione", "nel codice"), "lod": sp.get("lod", "nessuno") + (f" (stima {fatto[0].split('lod ')[1].split(' coll')[0]} triangoli)" if sp.get("pipeline") and "lod " in fatto[0] else ""),
                       "scene": sp.get("scene", []), "stato": "VALIDATO" if not err else "ERRORE", "errori": err, "avvisi": avv, "costo_eur": 0})
         print(f"{'OK ' if not err else 'KO '} {i}: {m['triangoli'] if m else '?'} triangoli, {m['dimensioni_m'] if m else '?'} m", *err, *avv)
         ko += bool(err)
@@ -208,7 +220,7 @@ def report():
 
 def lotto():
     m = [os.path.basename(f)[:-5] for f in sorted(glob.glob(os.path.join(SPEC, "*.json")))]
-    da = [i for i in m if not os.path.exists(os.path.join(PROPS, i + ".glb")) or os.path.getmtime(os.path.join(PROPS, i + ".glb")) < max(os.path.getmtime(RICETTE), os.path.getmtime(os.path.join(SPEC, i + ".json")))]
+    da = [i for i in m if not os.path.exists(os.path.join(PROPS, i + ".glb")) or os.path.getmtime(os.path.join(PROPS, i + ".glb")) < max(os.path.getmtime(PIPELINE if spec_di(i).get("pipeline") else RICETTE), os.path.getmtime(os.path.join(SPEC, i + ".json")))]
     print("da generare:", da or "niente (cache valida)")
     return genera(da)
 

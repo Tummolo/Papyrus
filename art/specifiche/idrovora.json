@@ -1,0 +1,24 @@
+{
+ "id": "idrovora",
+ "nome": "Idrovora della bonifica",
+ "categoria": "narrativo",
+ "descrizione": "Sala delle pompe anni Trenta in mattoni intonacati, cabina elettrica, tre condotte arrugginite che scendono in una vasca d'acqua verde (le pompe girano al contrario, storia.md).",
+ "pipeline": "costruisci",
+ "generatore": "idrovora",
+ "max_triangoli": 9000,
+ "dimensioni_m": [
+  9.6,
+  7.6,
+  10.0
+ ],
+ "collisione": "nel modello",
+ "lod": "automatico di Godot",
+ "texture": "PBR 1k CC0 Poly Haven: rough_plaster_brick_04, rusty_metal_02, concrete_layers, rusted_shutter",
+ "origine": "procedurale, Blender (tools/blender/pipeline.py) con texture CC0",
+ "licenza": "geometria opera originale; texture CC0 1.0 (Poly Haven)",
+ "autore": "Papyrus; texture di Rob Tuytel, Amal Kumar, Dimitrios Savva (Poly Haven)",
+ "seed": 11,
+ "scene": [
+  "bella_farnia"
+ ]
+}

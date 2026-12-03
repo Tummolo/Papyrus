@@ -1,0 +1,25 @@
+{
+ "id": "barile",
+ "nome": "Barile di plastica (CC0)",
+ "categoria": "attrezzo",
+ "descrizione": "Barile Poly Haven Barrel_02 portato dalla pipeline 2.0: importato, ridotto al budget, collisione convessa, GLB con texture PBR.",
+ "pipeline": "importa",
+ "sorgente": "art/source/cc0/Barrel_02/Barrel_02_1k.gltf",
+ "max_triangoli": 1200,
+ "altezza_m": 0.9,
+ "dimensioni_m": [
+  0.6,
+  0.9,
+  0.6
+ ],
+ "collisione": "nel modello",
+ "lod": "automatico di Godot",
+ "texture": "PBR 1k del modello (CC0)",
+ "origine": "https://polyhaven.com/a/Barrel_02",
+ "licenza": "CC0 1.0 (Poly Haven)",
+ "autore": "Jorge Camacho (Poly Haven)",
+ "seed": null,
+ "scene": [
+  "vetrina"
+ ]
+}

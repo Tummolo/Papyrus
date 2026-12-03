@@ -135,6 +135,34 @@
      1.4,
      0
     ]
+   },
+   {
+    "id": "idrovora",
+    "ancora": "luogo:idrovora",
+    "scarto": [
+     9,
+     13
+    ],
+    "verso": "luogo:idrovora",
+    "verso_scarto": [
+     0,
+     3,
+     0
+    ]
+   },
+   {
+    "id": "idrovora_retro",
+    "ancora": "luogo:idrovora",
+    "scarto": [
+     -11,
+     -10
+    ],
+    "verso": "luogo:idrovora",
+    "verso_scarto": [
+     0,
+     2,
+     0
+    ]
    }
   ],
   "colle_piuccio": [

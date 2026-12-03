@@ -1,0 +1,23 @@
+{
+ "autore": "Amal Kumar",
+ "categoria": "texture",
+ "costo_eur": 0,
+ "data": "2026-12-03",
+ "descrizione": "Asset CC0 scaricato da Poly Haven",
+ "file": [
+  "art/source/cc0/texture/concrete_layers/colore.jpg",
+  "art/source/cc0/texture/concrete_layers/normale.jpg",
+  "art/source/cc0/texture/concrete_layers/rugosita.jpg",
+  "art/source/cc0/texture/concrete_layers/occlusione.jpg"
+ ],
+ "id": "cc0_concrete_layers",
+ "kb": 2480.0,
+ "licenza": "CC0 1.0 (Poly Haven, https://polyhaven.com/license)",
+ "modello_generativo": null,
+ "nome": "Concrete Layers",
+ "origine": "https://polyhaven.com/a/concrete_layers",
+ "prompt": null,
+ "seed": null,
+ "stato": "SCARICATO",
+ "versione": 1
+}

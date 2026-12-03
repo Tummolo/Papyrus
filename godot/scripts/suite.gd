@@ -1531,6 +1531,72 @@ func t_galleria() -> void:
 	_check(true, "galleria di %d creature" % kinds.size())
 
 
+## Asset Factory 2.0: ogni GLB di assets/props importato da Godot, fotografato nel gioco da due lati,
+## con triangoli, LOD generati all'importazione e forme di collisione contati sul modello vero.
+func t_vetrina() -> void:
+	const Props = preload("res://scripts/props.gd")
+	m.start_zone("bella_farnia", false)
+	await _wait(1.5)
+	_god()
+	for z in m.zombies:
+		(z["body"] as Node3D).visible = false
+		z["dead"] = true
+	m.esplora.freed.append("bella_farnia")
+	m.ui.hud.visible = false
+	(m.hands_vp.get_parent() as CanvasItem).visible = false
+	m.env.fog_density = 0.004
+	m.phase = "pose"
+	m.ui.area_t = 0.0
+	m.ui.caption("")
+	var ids := []
+	for f in DirAccess.get_files_at("res://assets/props"):
+		if f.ends_with(".glb"):
+			ids.append(f.get_basename())
+	ids.sort()
+	var base: Vector3 = m.player.global_position
+	var fwd: Vector3 = -m.player.global_transform.basis.z
+	fwd.y = 0
+	fwd = fwd.normalized()
+	for id in ids:
+		var n := Node3D.new()
+		m.add_child(n)
+		Props.place(n, id)
+		var box := AABB()
+		var tri := 0
+		var lods := 0
+		var first := true
+		for c in n.get_children():
+			if c is MeshInstance3D:
+				var mi := c as MeshInstance3D
+				box = mi.get_aabb() if first else box.merge(mi.get_aabb())
+				first = false
+				for si in mi.mesh.get_surface_count():
+					var sd: Dictionary = RenderingServer.mesh_get_surface(mi.mesh.get_rid(), si)
+					var la: Array = sd.get("lods", [])
+					lods = maxi(lods, la.size())
+					tri += mi.mesh.surface_get_array_index_len(si) / 3 if mi.mesh.surface_get_array_index_len(si) > 0 else mi.mesh.surface_get_array_len(si) / 3
+		var forme := 0
+		for c in n.get_children():
+			if c is StaticBody3D:
+				forme += c.get_child_count()
+		var size := box.size.length()
+		var dist := maxf(size * 1.1, 2.0)
+		n.global_position = base + fwd * dist
+		var ctr: Vector3 = n.global_position + box.get_center()
+		_info("%s: %d triangoli, %d LOD, %d forme di collisione, %.1f m" % [id, tri, lods, forme, size])
+		_teleport(base + Vector3(0, maxf(0.0, box.size.y * 0.35 - 1.0), 0))
+		_look_at(ctr)
+		await _render_frames(5)
+		await _shot("%s_fronte" % id)
+		n.rotate_y(PI * 0.8)
+		await _render_frames(3)
+		await _shot("%s_retro" % id)
+		n.queue_free()
+		await _render_frames(2)
+	m.phase = "play"
+	_check(ids.size() > 0, "vetrina di %d asset" % ids.size())
+
+
 ## Esporta in WAV i suoni generati dal gioco, per ascoltarli fuori (cartella delle prove).
 func t_suoni() -> void:
 	var n := 0

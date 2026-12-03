@@ -241,7 +241,9 @@ func _build_place(kind: String, pos: Vector3, id: String) -> void:
 			lamp.position = Vector3(0, 1.2, 0.6)
 			n.add_child(lamp)
 			m._mesh(n, _sphere(0.04), Gen.glow(Color(1.0, 0.6, 0.2), 3.0), Vector3(0, 1.1, 0.45))
-		"idrovora":   # casotto della bonifica con tubi arrugginiti
+		"idrovora":   # sala delle pompe della bonifica (Asset Factory 2.0, texture CC0); ripiego: casotto a scatole
+			if Props.place(n, "idrovora"):
+				return
 			_box(n, Vector3(4.0, 3.2, 3.0), Color(0.72, 0.6, 0.45), Vector3(0, 1.6, 0))
 			_box(n, Vector3(4.4, 0.25, 3.4), Color(0.45, 0.2, 0.14), Vector3(0, 3.3, 0), Vector3.ZERO, false)
 			for k in 3:

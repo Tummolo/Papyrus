@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "papyrus": {
+      "command": "python3",
+      "args": ["tools/integrations/papyrus_mcp.py"]
+    }
+  }
+}

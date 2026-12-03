@@ -93,6 +93,7 @@ func build(id: String) -> void:
 	_build_lots()
 	_build_props()
 	_build_details()
+	_build_bordi()
 
 
 # ---------------------------------------------------------------- utilità
@@ -359,6 +360,11 @@ func _build_ground() -> void:
 	mat.set_shader_parameter("nrm_tex", nrm_t)
 	mat.set_shader_parameter("half_size", half)
 	mat.set_shader_parameter("slice", 1.0 if zone_id == "bella_farnia" else 0.0)   # le altre zone aspettano l'approvazione
+	if zone_id == "bella_farnia":
+		for u in [["soil_tex", "farm_soil_col"], ["soil_nrm", "farm_soil_nor"], ["mud_tex", "brown_mud_dry_col"], ["dry_tex", "dry_mud_field_col"], ["gravel_tex", "bicolour_gravel_col"]]:
+			mat.set_shader_parameter(String(u[0]), load("res://assets/textures/%s.jpg" % String(u[1])))
+		mat.set_shader_parameter("field_box", Vector4(field_rect.position.x, field_rect.position.y, field_rect.end.x, field_rect.end.y))
+		mat.set_shader_parameter("field_step", FILARI if Props.has("cocomero") else 1.25)
 	m.material_override = mat
 	add_child(m)
 	var cs := CollisionShape3D.new()
@@ -1415,31 +1421,10 @@ func _build_props() -> void:
 			placed += 1
 	# cocomeri
 	if field_rect.size.x > 0.0:
-		var melons := []
-		var leaves := []
-		var y := field_rect.position.y + 0.6
-		while y < field_rect.end.y:
-			var x := field_rect.position.x + rng.randf() * 0.5
-			while x < field_rect.end.x:
-				if rng.randf() < 0.55 and Vector2(x, y).distance_to(Vector2(start_pos.x, start_pos.z)) > 1.2:
-					var s := rng.randf_range(0.8, 1.2)
-					melons.append(Transform3D(Basis.from_euler(Vector3(0, rng.randf() * TAU, 0)).scaled(Vector3(1.3, 0.95, 1.0) * s), Vector3(x, 0.17 * s, y + rng.randf_range(-0.2, 0.2))))
-				for k in 2:
-					leaves.append(Transform3D(Basis.from_euler(Vector3(0, rng.randf() * TAU, 0)).scaled(Vector3(rng.randf_range(0.18, 0.3), 0.04, rng.randf_range(0.14, 0.24))), Vector3(x + rng.randf_range(-0.4, 0.4), 0.03, y + rng.randf_range(-0.3, 0.3))))
-				x += rng.randf_range(0.7, 1.1)
-			y += 1.25
-		var sm := SphereMesh.new()
-		sm.radius = 0.2
-		sm.height = 0.4
-		sm.radial_segments = 14
-		sm.rings = 7
-		_multimesh(sm, Gen.shader_mat(Shaders.MELON), melons, true)
-		var lm := SphereMesh.new()
-		lm.radius = 1.0
-		lm.height = 2.0
-		lm.radial_segments = 6
-		lm.rings = 2
-		_multimesh(lm, Gen.mat(Color(0.18, 0.3, 0.12), 0.7), leaves, false)
+		if Props.has("cocomero") and Props.has("pianta_cocomero"):
+			_build_melons()
+		else:
+			_melons_old()
 	# cartelli
 	if has_exit:
 		_sign(exit_pos + Vector3(0, 2.2, 0), exit_label.to_upper() + "  →")
@@ -1451,6 +1436,297 @@ func _build_props() -> void:
 				c += _v2(p)
 			c /= b["p"].size()
 			_sign(Vector3(c.x, float(b["h"]) + 0.8, c.y), nm.to_upper())
+
+
+## Campo di cocomeri di Bella Farnia (M2.1): filari ogni FILARI metri su aiuole rialzate (il suolo li disegna in GROUND),
+## piante sdraiate con i tralci e cocomeri di cinque varianti (Asset Factory: cocomero, pianta_cocomero), tutto in MultiMesh e senza ombre.
+## OSM non ha le colture: sesto d'impianto e varietà sono inventati (in Agro Pontino il cocomero si pianta a file larghe, su telo nero).
+const FILARI := 1.8
+
+
+func _build_melons() -> void:
+	var frng := RandomNumberGenerator.new()
+	frng.seed = hash("cocomeri") + 3
+	var start2 := Vector2(start_pos.x, start_pos.z)
+	var piante := [[], [], []]
+	var frutti := [[], [], [], [], []]
+	var pesi_p := [0.45, 0.4, 0.15]                    # rigogliosa, media, sofferente
+	var pesi_f := [0.3, 0.34, 0.24, 0.04, 0.08]       # tondo scuro, a strisce, lungo, spaccato, marcio
+	var y := field_rect.position.y + 0.6
+	while y < field_rect.end.y - 0.3:
+		var x := field_rect.position.x + frng.randf_range(0.2, 1.0)
+		while x < field_rect.end.x - 0.4:
+			var c := Vector2(x, y + frng.randf_range(-0.12, 0.12))
+			var k := _pesca(frng, pesi_p)
+			# a fine campo e lungo i bordi le piante soffrono di più
+			if frng.randf() < 0.25 and (c.x - field_rect.position.x < 3.0 or field_rect.end.x - c.x < 3.0):
+				k = 2
+			var sc := frng.randf_range(0.75, 1.0)
+			(piante[k] as Array).append(Transform3D(Basis(Vector3.UP, frng.randf() * TAU).scaled(Vector3(sc, sc * frng.randf_range(0.85, 1.15), sc)), Vector3(c.x, 0.0, c.y)))
+			for n in _pesca(frng, [0.25, 0.5, 0.25]):
+				var p := c + Vector2(frng.randf_range(-0.75, 0.75), frng.randf_range(-0.55, 0.55))
+				if p.distance_to(start2) < 1.2:
+					continue
+				var f := _pesca(frng, pesi_f)
+				var fs := frng.randf_range(0.82, 1.22) * (0.8 if f == 0 else 1.0)
+				var b := Basis(Vector3.UP, frng.randf() * TAU) * Basis(Vector3.RIGHT, frng.randf_range(-0.1, 0.1))
+				(frutti[f] as Array).append(Transform3D(b.scaled(Vector3.ONE * fs), Vector3(p.x, -0.015, p.y)))
+			x += frng.randf_range(1.5, 2.0)
+		y += FILARI
+	var pp := Props.parti("pianta_cocomero")
+	var fm: Material = null
+	for k in mini(pp.size(), 3):
+		if fm == null:
+			var src: Material = pp[k][1]
+			fm = src
+			if src is BaseMaterial3D and (src as BaseMaterial3D).albedo_texture != null:
+				var sm := Gen.shader_mat(Shaders.FOGLIE_CAMPO)
+				sm.set_shader_parameter("tex", (src as BaseMaterial3D).albedo_texture)
+				sm.set_shader_parameter("lum", 1.15)
+				fm = sm
+		_multimesh_cella(pp[k][0], fm, piante[k], false, [], 95.0)   # un disegno per variante; dal centro del campo: oltre la nebbia si spegne
+	var pf := Props.parti("cocomero")
+	for k in mini(pf.size(), 5):
+		_multimesh_cella(pf[k][0], _mat_bordi(pf[k][1]), frutti[k], false, [], 75.0)
+
+
+func _pesca(r: RandomNumberGenerator, pesi: Array) -> int:
+	var t := r.randf()
+	for i in pesi.size():
+		t -= float(pesi[i])
+		if t <= 0.0:
+			return i
+	return pesi.size() - 1
+
+
+# ---------------------------------------------------------------- bordi di Bella Farnia (M2.1)
+## Erbacce, ortiche, tarassaco e arbusti CC0 lungo i cigli delle strade, i fossi e attorno al campo.
+## Solo Bella Farnia, mai sulla carreggiata (distanza dal bordo misurata sui segmenti vicini), nessuna collisione,
+## celle con visibility_range: le erbe piccole spariscono a 28 m, gli arbusti a 60 m. Un tipo, una variante: ogni variante
+## in più era un disegno in più per cella (budget delle draw call di M2.1). L'erba alta la fa già GRASS. Posizioni inventate (OSM non le ha).
+func _build_bordi() -> void:
+	if zone_id != "bella_farnia" or not Props.has("erba_ciuffo_a"):
+		return
+	var brng := RandomNumberGenerator.new()
+	brng.seed = hash("bordi") + 11
+	var griglia := _griglia_strade(16.0)
+	var case := {}   # edifici per cella da 16 m (near_building li scorre tutti: troppo lento per migliaia di punti)
+	for i in bcent.size():
+		var c: Vector2 = bcent[i][0]
+		var r: float = float(bcent[i][1]) + 0.4
+		for cx in range(floori((c.x - r) / 16.0), floori((c.x + r) / 16.0) + 1):
+			for cy in range(floori((c.y - r) / 16.0), floori((c.y + r) / 16.0) + 1):
+				var k := Vector2i(cx, cy)
+				if not case.has(k):
+					case[k] = []
+				(case[k] as Array).append(i)
+	var t0 := Time.get_ticks_msec()
+	# tipi: [id, varianti usate, scala min, scala max]; un MultiMesh per variante e per cella
+	var tipi := {
+		"erbaccia": ["erbaccia", [0], 2.4, 3.8],
+		"ortica": ["ortica", [4], 3.2, 4.8],
+		"tarassaco": ["tarassaco", [0], 1.3, 2.0],
+		"arbusto": ["arbusto_b", [0], 0.7, 1.05],
+	}
+	var xf := {}
+	for t in tipi:
+		xf[t] = []
+	var metti := func(t: String, p: Vector2, yaw: float, inclina: float) -> void:
+		var d: Array = tipi[t]
+		var sc := brng.randf_range(float(d[2]), float(d[3]))
+		var b := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, inclina)
+		(xf[t] as Array).append([Transform3D(b.scaled(Vector3(sc, sc * brng.randf_range(0.8, 1.25), sc)), Vector3(p.x, 0.0, p.y)), brng.randi_range(0, (d[1] as Array).size() - 1)])
+	var centro := Vector2(start_pos.x, start_pos.z)
+	var libero := func(p: Vector2, margine: float) -> bool:
+		# solo attorno alla scena campione e al tragitto del prologo (M2.1): il resto aspetta l'approvazione
+		if p.distance_to(centro) > 240.0 or maxf(absf(p.x), absf(p.y)) > half - 4.0 or p.distance_to(lake_c) < lake_r + 1.5 or field_rect.has_point(p):
+			return false
+		if _bordo_dist(griglia, p) <= margine:
+			return false
+		for i in case.get(Vector2i(floori(p.x / 16.0), floori(p.y / 16.0)), []):
+			if p.distance_to(bcent[i][0]) < float(bcent[i][1]) + 0.4:
+				return false
+		return true
+	# cigli delle strade: fascia calpestata (erbacce, tarassaco, sassi) e più in là erba alta, ortiche a gruppi, arbusti
+	for r in data["roads"]:
+		var pts: Array = r["p"]
+		var hw := float(r["w"]) * 0.5
+		for i in pts.size() - 1:
+			var a := _v2(pts[i])
+			var b := _v2(pts[i + 1])
+			var L := a.distance_to(b)
+			if L < 0.5:
+				continue
+			var e := (b - a) / L
+			var n := Vector2(-e.y, e.x)
+			var d := brng.randf_range(0.0, 1.5)
+			while d < L:
+				for lato in [-1.0, 1.0]:
+					var off := hw + brng.randf_range(0.25, 0.9)
+					var p: Vector2 = a + e * (d + brng.randf_range(-0.6, 0.6)) + n * lato * off
+					if libero.call(p, 0.2):
+						var q := brng.randf()
+						metti.call("erbaccia" if q < 0.55 else "tarassaco", p, brng.randf() * TAU, brng.randf_range(-0.12, 0.12))
+					if brng.randf() < 0.75:
+						var p2: Vector2 = a + e * (d + brng.randf_range(-0.8, 0.8)) + n * lato * (hw + brng.randf_range(0.9, 2.6))
+						if libero.call(p2, 0.6):
+							var q2 := brng.randf()
+							if q2 < 0.2:
+								for g in brng.randi_range(2, 4):   # le ortiche crescono a macchie
+									metti.call("ortica", p2 + Vector2(brng.randf_range(-0.5, 0.5), brng.randf_range(-0.5, 0.5)), brng.randf() * TAU, brng.randf_range(-0.15, 0.15))
+							elif q2 < 0.55:
+								metti.call("erbaccia", p2, brng.randf() * TAU, brng.randf_range(-0.1, 0.1))
+					if brng.randf() < 0.05:
+						var p3: Vector2 = a + e * d + n * lato * (hw + brng.randf_range(2.6, 4.5))
+						if libero.call(p3, 2.0):
+							metti.call("arbusto", p3, brng.randf() * TAU, 0.0)
+				d += brng.randf_range(1.3, 2.0)
+	# fossi: sponde con erba alta e ortiche fitte, qualche arbusto
+	for ww in data["waterways"]:
+		var wp: Array = ww["p"]
+		var whw := float(ww["w"]) * 0.5
+		for i in wp.size() - 1:
+			var a := _v2(wp[i])
+			var b := _v2(wp[i + 1])
+			var L := a.distance_to(b)
+			if L < 0.5:
+				continue
+			var e := (b - a) / L
+			var n := Vector2(-e.y, e.x)
+			var d := 0.0
+			while d < L:
+				for lato in [-1.0, 1.0]:
+					var p: Vector2 = a + e * (d + brng.randf_range(-0.4, 0.4)) + n * lato * (whw + brng.randf_range(0.2, 1.4))
+					if libero.call(p, 0.5):
+						metti.call("ortica" if brng.randf() < 0.6 else "erbaccia", p, brng.randf() * TAU, brng.randf_range(-0.2, 0.2))
+					if brng.randf() < 0.1:
+						var p3: Vector2 = a + e * d + n * lato * (whw + brng.randf_range(2.0, 3.5))
+						if libero.call(p3, 2.0):
+							metti.call("arbusto", p3, brng.randf() * TAU, 0.0)
+				d += brng.randf_range(0.8, 1.3)
+	# attorno al campo: capezzagna con erbacce, ortiche agli angoli, tarassaco
+	var fr := field_rect.grow(1.2)
+	var per := [fr.position, Vector2(fr.end.x, fr.position.y), fr.end, Vector2(fr.position.x, fr.end.y)]
+	for k in 4:
+		var a2: Vector2 = per[k]
+		var b2: Vector2 = per[(k + 1) % 4]
+		var t := 0.0
+		var lk := a2.distance_to(b2)
+		while t < lk:
+			var p := a2.lerp(b2, t / lk) + Vector2(brng.randf_range(-0.9, 0.9), brng.randf_range(-0.9, 0.9))
+			if libero.call(p, 0.3) and p.distance_to(Vector2(start_pos.x, start_pos.z)) > 3.0:
+				var q := brng.randf()
+				metti.call("erbaccia" if q < 0.5 else ("ortica" if q < 0.7 else "tarassaco"), p, brng.randf() * TAU, brng.randf_range(-0.15, 0.15))
+			t += brng.randf_range(0.6, 1.1)
+	for t in tipi:
+		var d: Array = tipi[t]
+		var parti := Props.parti(String(d[0]))
+		var usate: Array = d[1]
+		var vista := 60.0 if t == "arbusto" else 28.0
+		for j in usate.size():
+			var v: int = usate[j]
+			if v >= parti.size():
+				continue
+			var m: Mesh = parti[v][0]
+			var cen := m.get_aabb().get_center()
+			var spost := Transform3D(Basis.IDENTITY, Vector3(-cen.x, -m.get_aabb().position.y, -cen.z))   # varianti non centrate (arbusto_b)
+			var lista := []
+			for x in xf[t]:
+				if int(x[1]) == j:
+					lista.append((x[0] as Transform3D) * spost)
+			_multimesh(m, _mat_bordi(parti[v][1]), lista, false, [], vista, 32.0 if t != "arbusto" else 60.0)   # la distanza si misura dal centro della cella
+	var tot := 0
+	for t in xf:
+		tot += (xf[t] as Array).size()
+	print("bordi di Bella Farnia: %d piante e sassi in %d ms" % [tot, Time.get_ticks_msec() - t0])
+
+
+## Materiali dei piccoli (erbe CC0, cocomeri): le erbe arrivano con alpha a pre-passo di profondità (costoso e ordinato male),
+## qui a ritaglio e a due facce; niente filtro anisotropo né mappa delle normali (sull'Iris costavano 2 ms lungo la strada).
+var _mat_piccoli := {}
+
+
+func _mat_bordi(src: Material) -> Material:
+	if not (src is BaseMaterial3D):
+		return src
+	if _mat_piccoli.has(src):
+		return _mat_piccoli[src]
+	var b := (src as BaseMaterial3D).duplicate() as BaseMaterial3D
+	if b.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
+		b.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		b.alpha_scissor_threshold = 0.5
+		b.cull_mode = BaseMaterial3D.CULL_DISABLED
+	b.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	b.normal_enabled = false
+	_mat_piccoli[src] = b
+	return b
+
+
+## Segmenti delle strade per cella: la distanza dal bordo si misura solo sui vicini.
+func _griglia_strade(cella: float) -> Dictionary:
+	var g := {"cella": cella}
+	for r in data["roads"]:
+		var pts: Array = r["p"]
+		var hw := float(r["w"]) * 0.5
+		for i in pts.size() - 1:
+			var a := _v2(pts[i])
+			var b := _v2(pts[i + 1])
+			var lo := Vector2i(floori((minf(a.x, b.x) - hw) / cella), floori((minf(a.y, b.y) - hw) / cella))
+			var hi := Vector2i(floori((maxf(a.x, b.x) + hw) / cella), floori((maxf(a.y, b.y) + hw) / cella))
+			for cx in range(lo.x, hi.x + 1):
+				for cy in range(lo.y, hi.y + 1):
+					var k := Vector2i(cx, cy)
+					if not g.has(k):
+						g[k] = []
+					(g[k] as Array).append([a, b, hw])
+	return g
+
+
+## Distanza dal bordo della strada più vicina (fino a una cella di distanza; oltre: una cella).
+func _bordo_dist(g: Dictionary, p: Vector2) -> float:
+	var cella: float = g["cella"]
+	var c := Vector2i(floori(p.x / cella), floori(p.y / cella))
+	var best := cella
+	for dx in range(-1, 2):
+		for dy in range(-1, 2):
+			var k := Vector2i(c.x + dx, c.y + dy)
+			if not g.has(k):
+				continue
+			for sgm in g[k]:
+				var a: Vector2 = sgm[0]
+				var b: Vector2 = sgm[1]
+				var hw: float = sgm[2]
+				best = minf(best, p.distance_to(Geometry2D.get_closest_point_to_segment(p, a, b)) - hw)
+	return best
+
+
+## Ripiego se mancano i modelli della Asset Factory: sfere a strisce e foglie schiacciate (come prima di M2.1).
+func _melons_old() -> void:
+	var melons := []
+	var leaves := []
+	var y := field_rect.position.y + 0.6
+	while y < field_rect.end.y:
+		var x := field_rect.position.x + rng.randf() * 0.5
+		while x < field_rect.end.x:
+			if rng.randf() < 0.55 and Vector2(x, y).distance_to(Vector2(start_pos.x, start_pos.z)) > 1.2:
+				var s := rng.randf_range(0.8, 1.2)
+				melons.append(Transform3D(Basis.from_euler(Vector3(0, rng.randf() * TAU, 0)).scaled(Vector3(1.3, 0.95, 1.0) * s), Vector3(x, 0.17 * s, y + rng.randf_range(-0.2, 0.2))))
+			for k in 2:
+				leaves.append(Transform3D(Basis.from_euler(Vector3(0, rng.randf() * TAU, 0)).scaled(Vector3(rng.randf_range(0.18, 0.3), 0.04, rng.randf_range(0.14, 0.24))), Vector3(x + rng.randf_range(-0.4, 0.4), 0.03, y + rng.randf_range(-0.3, 0.3))))
+			x += rng.randf_range(0.7, 1.1)
+		y += 1.25
+	var sm := SphereMesh.new()
+	sm.radius = 0.2
+	sm.height = 0.4
+	sm.radial_segments = 14
+	sm.rings = 7
+	_multimesh(sm, Gen.shader_mat(Shaders.MELON), melons, true)
+	var lm := SphereMesh.new()
+	lm.radius = 1.0
+	lm.height = 2.0
+	lm.radial_segments = 6
+	lm.rings = 2
+	_multimesh(lm, Gen.mat(Color(0.18, 0.3, 0.12), 0.7), leaves, false)
 
 
 func _sign(pos: Vector3, text: String) -> void:

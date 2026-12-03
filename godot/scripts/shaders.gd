@@ -8,6 +8,13 @@ uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 uniform sampler2D nrm_tex : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform float half_size = 400.0;
 uniform float slice = 0.0;   // 1 = suolo nuovo (Bella Farnia), 0 = suolo di prima
+uniform sampler2D soil_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;     // farm_soil
+uniform sampler2D soil_nrm : hint_normal, filter_linear_mipmap, repeat_enable;
+uniform sampler2D mud_tex : source_color, filter_linear_mipmap, repeat_enable;      // brown_mud_dry
+uniform sampler2D dry_tex : source_color, filter_linear_mipmap, repeat_enable;      // dry_mud_field_001
+uniform sampler2D gravel_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;   // bicolour_gravel
+uniform vec4 field_box = vec4(0.0);   // campo di cocomeri: x0, z0, x1, z1
+uniform float field_step = 1.8;       // distanza tra i filari
 varying vec3 wp;
 void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 void fragment() {
@@ -50,6 +57,55 @@ void fragment() {
 	}
 	NORMAL_MAP = texture(nrm_tex, wp.xz * 1.3).rgb;
 	NORMAL_MAP_DEPTH = mix(0.8, 0.1, puddle * w.b);
+	if (slice > 0.5) {
+		// Bella Farnia: terra, ghiaia e fango veri (texture CC0 Poly Haven), solchi del campo allineati ai filari.
+		// Una lettura per texture: la ripetizione la rompono le chiazze di rumore già lette sopra (n0, n1).
+		vec2 tuv = wp.xz / 2.3;
+		vec3 tsoil = texture(soil_tex, tuv).rgb;
+		vec3 tn = texture(soil_nrm, tuv).rgb * 2.0 - 1.0;
+		vec3 tmud = texture(mud_tex, wp.xz / 2.9 + 0.17).rgb;
+		vec3 tdry = texture(dry_tex, vec2(wp.x * 0.8 - wp.z * 0.6, wp.x * 0.6 + wp.z * 0.8) / 3.1).rgb;
+		vec3 tgrav = texture(gravel_tex, wp.xz / 1.7).rgb;
+		// campo: aiuole rialzate sui filari (field_box: x0, z0, x1, z1), teli neri strappati sopra, paglia nei solchi
+		float infield = step(field_box.x, wp.x) * step(field_box.y, wp.z) * step(wp.x, field_box.z) * step(wp.z, field_box.w);
+		float fq = (wp.z - field_box.y - 0.6) / field_step;
+		float fs = fract(fq + 0.5) - 0.5;
+		float fd = abs(fs) * field_step;                                // metri dal centro del filare
+		float bed = 1.0 - smoothstep(0.42, 0.8, fd + (n2 - 0.5) * 0.12);
+		float dbed = 6.0 * clamp((fd - 0.42) / 0.38, 0.0, 1.0) * (1.0 - clamp((fd - 0.42) / 0.38, 0.0, 1.0)) / 0.38 * sign(fs);
+		// fuori dal campo di cocomeri: solchi d'aratura larghi, non righine
+		float ph = wp.z * 9.0 + n2 * 1.2 + n1 * 2.0;
+		float ridge = mix(0.5 + 0.5 * sin(ph), bed, infield);
+		float slope = mix(cos(ph) * 0.36, -dbed * 0.09, infield);      // dh/dz
+		vec3 earth = mix(tsoil * vec3(1.25, 1.18, 1.15), tmud * vec3(1.0, 0.95, 0.92), smoothstep(0.45, 0.75, n1 * 0.6 + n0 * 0.4) * 0.6);
+		earth = mix(earth, tdry * 0.95, smoothstep(0.6, 0.85, n0) * 0.45);
+		earth *= mix(0.6, 1.0, ridge);                                  // il fondo del solco è più scuro e umido
+		float tear = texture(noise_tex, wp.xz * vec2(0.35, 1.4)).r;
+		float plastic = infield * (1.0 - smoothstep(0.3, 0.36, fd + (n2 - 0.5) * 0.05)) * (1.0 - smoothstep(0.55, 0.62, tear));
+		float fib = texture(noise_tex, vec2(wp.x * 0.7 + wp.z * 0.3, wp.z * 7.0 - wp.x * 2.0)).r;
+		float straw = infield * smoothstep(0.5, 0.62, fd) * smoothstep(0.45, 0.6, fib * 0.6 + n1 * 0.6);
+		earth = mix(earth, mix(vec3(0.2, 0.16, 0.085), vec3(0.36, 0.29, 0.16), fib) * (0.75 + n2 * 0.4), straw * 0.85);
+		earth = mix(earth, vec3(0.02, 0.021, 0.021) + tsoil * 0.1, plastic);
+		// strada bianca: ghiaia calcarea a contrasto ridotto, polvere battuta, pozze nelle buche (puddle come prima)
+		vec3 gm = vec3(0.15, 0.145, 0.125);
+		vec3 grav = (gm + (tgrav - gm) * 0.55) * vec3(2.1, 2.0, 1.85);
+		grav = mix(grav, tdry * vec3(1.9, 1.8, 1.65), smoothstep(0.4, 0.8, n0) * 0.4);
+		grav *= 0.88 + n1 * 0.2;
+		grav = mix(grav, vec3(0.15, 0.145, 0.13), puddle * 0.6);   // pozze meno nere: erano macchie d'inchiostro
+		grav = mix(grav, mix(earth, grass, 0.5), smoothstep(0.85, 0.5, w.b) * 0.7);       // ciglio di terra ed erba
+		// prato: dove l'erba è rada si vede terra secca vera
+		vec3 gr2 = mix(grass, tdry * vec3(0.8, 0.72, 0.62), smoothstep(0.62, 0.78, n1) * smoothstep(0.5, 0.3, n0) * 0.8);
+		vec3 a2 = (gr2 * w.r + earth * w.g + grav * w.b + mud * w.a) / s;
+		ALBEDO = mix(a2, ALBEDO, pav);
+		float r2 = mix(mix(0.95, 0.35, w.a / s), 0.22, puddle * w.b);
+		r2 = mix(r2, 0.45, plastic * w.g / s);
+		ROUGHNESS = mix(r2, ROUGHNESS, pav);
+		// normale nel mondo: pendenza del solco più i grumi della texture (y della texture GL va verso -z)
+		float k = (w.g + w.b * 0.6 + w.r * 0.4) / s * (1.0 - plastic * 0.8) * (1.0 - puddle * w.b);
+		vec3 nw = normalize(vec3(tn.x * 0.9 * k, 1.0, -tn.y * 0.9 * k - slope * w.g / s));
+		NORMAL = normalize((VIEW_MATRIX * vec4(nw, 0.0)).xyz);
+		NORMAL_MAP_DEPTH = 0.0;
+	}
 }
 """
 
@@ -218,6 +274,26 @@ void fragment() {
 	SPECULAR = mix(0.3, 0.8, win);
 	NORMAL_MAP = texture(nrm_tex, vec2(u, v) * 0.45).rgb;
 	NORMAL_MAP_DEPTH = 0.6 * (1.0 - win * 0.96);   // sul vetro la grana del muro faceva scintille bianche
+}
+"""
+
+## Foglie del campo di cocomeri (pianta_cocomero): poligoni opachi a due facce, normale tirata verso l'alto
+## (una foglia vista da dietro non diventa nera), un filo di luce che passa.
+const FOGLIE_CAMPO := """
+shader_type spatial;
+render_mode cull_disabled;
+uniform sampler2D tex : source_color, filter_linear_mipmap;
+uniform float lum = 1.0;
+varying vec3 nup;
+void vertex() {
+	nup = normalize(mix(NORMAL, vec3(0.0, 1.0, 0.0), 0.7));   // nello spazio del modello: le istanze girano solo attorno a Y
+}
+void fragment() {
+	// stessa normale sulle due facce: Compatibility non la gira per il retro, e girarla a mano anneriva le foglie viste da dietro
+	NORMAL = normalize((VIEW_MATRIX * (MODEL_MATRIX * vec4(nup, 0.0))).xyz);
+	ALBEDO = texture(tex, UV).rgb * lum;
+	ROUGHNESS = 0.85;
+	BACKLIGHT = vec3(0.1, 0.12, 0.06);
 }
 """
 

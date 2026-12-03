@@ -1,0 +1,18 @@
+{
+ "id": "pianta_cocomero",
+ "nome": "Piante di cocomero con tralci a terra (3 varianti)",
+ "categoria": "vegetazione",
+ "descrizione": "Pianta di cocomero sdraiata: tralci che strisciano a terra con foglie lobate opache (poligono a ventaglio di 16 triangoli, niente alpha: costa meno sull'Iris), a cupola. Rigogliosa, media un po' ingiallita, sofferente con foglie gialle e secche che piegano la punta. Due facce.",
+ "pipeline": "costruisci",
+ "generatore": "piante_cocomero",
+ "varianti": true,
+ "max_triangoli": 600,
+ "collisione": "nessuna",
+ "lod": "nessuno",
+ "texture": "atlante 512 px dipinto nella ricetta (4 foglie), PNG",
+ "origine": "procedurale, Blender (tools/blender/pipeline.py, ricetta piante_cocomero)",
+ "licenza": "opera originale del progetto",
+ "autore": "Papyrus (ricetta in tools/blender/pipeline.py)",
+ "seed": 31,
+ "scene": ["bella_farnia"]
+}

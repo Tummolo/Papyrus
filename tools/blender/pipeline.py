@@ -233,6 +233,390 @@ def idrovora():
     box((xw - 0.15 - cl / 2, vm, 0.2), (cl, 1.45, 0.02), "acqua")
 
 
+# ---------------------------------------------------------------- texture dipinte nella ricetta (niente file esterni)
+def _h(*a):
+    """Rumore di valore deterministico in [0, 1)."""
+    x = 0
+    for v in a:
+        x = (x * 1103515245 + int(v) * 2654435761 + 12345) & 0xFFFFFFFF
+    x ^= x >> 13
+    x = (x * 1274126177) & 0xFFFFFFFF
+    return ((x ^ (x >> 16)) & 0xFFFF) / 65536.0
+
+
+def rumore(x, y, per=0):
+    """Rumore di valore bilineare liscio; per > 0 lo rende periodico in x (la buccia gira attorno all'asse)."""
+    xi, yi = math.floor(x), math.floor(y)
+    fx, fy = x - xi, y - yi
+    fx, fy = fx * fx * (3 - 2 * fx), fy * fy * (3 - 2 * fy)
+    w = (lambda i: i % per) if per else (lambda i: i)
+    a, b = _h(w(xi), yi), _h(w(xi + 1), yi)
+    c, d = _h(w(xi), yi + 1), _h(w(xi + 1), yi + 1)
+    return (a + (b - a) * fx) * (1 - fy) + (c + (d - c) * fx) * fy
+
+
+def fbm(x, y, per=0, ott=3):
+    s, a, t = 0.0, 0.5, 0.0
+    for k in range(ott):
+        s += rumore(x, y, per) * a
+        t += a
+        x, y, per, a = x * 2, y * 2, per * 2, a * 0.5
+    return s / t
+
+
+def immagine(nome, w, h, pixel):
+    """pixel(x, y) -> (r, g, b, a) in sRGB 0..1; riga 0 in basso (convenzione di Blender)."""
+    im = bpy.data.images.new(nome, w, h, alpha=True)
+    buf = [0.0] * (w * h * 4)
+    i = 0
+    for y in range(h):
+        for x in range(w):
+            buf[i:i + 4] = pixel(x, y)
+            i += 4
+    im.pixels.foreach_set(buf)
+    im.update()
+    im.pack()
+    return im
+
+
+def mix(a, b, t):
+    return tuple(a[i] + (b[i] - a[i]) * t for i in range(len(a)))
+
+
+def liscio(e0, e1, x):
+    t = max(0.0, min(1.0, (x - e0) / (e1 - e0)))
+    return t * t * (3 - 2 * t)
+
+
+# atlante delle bucce (512 x 512): u = giro attorno all'asse, v = lungo l'asse dentro la fascia.
+# fasce: 0 scura (tipo Sugar Baby), 1 chiara a strisce larghe (tipo Crimson), 2 a strisce strette (allungata),
+# 3 marcia; in cima la polpa del frutto spaccato (u = angolo, v = raggio dal centro alla buccia).
+FASCE = [(0, 128), (128, 256), (256, 384), (384, 448), (448, 512)]
+
+
+def _buccia(x, y):
+    u = x / 512.0
+    for k, (a, b) in enumerate(FASCE):
+        if a <= y < b:
+            t = (y - a) / (b - a)
+            break
+    if k == 4:   # polpa: rosso scuro al centro, rosa verso la buccia, anello bianco, verde; semi neri su un anello
+        r = t
+        n = fbm(u * 24, r * 6, 24)
+        rosso = mix((0.48, 0.07, 0.07), (0.62, 0.16, 0.13), n)
+        c = mix(rosso, (0.78, 0.55, 0.45), liscio(0.62, 0.8, r))
+        c = mix(c, (0.82, 0.83, 0.68), liscio(0.8, 0.86, r))
+        c = mix(c, (0.13, 0.2, 0.08), liscio(0.9, 0.95, r))
+        sx, sy = u * 40, r * 9
+        if 0.3 < r < 0.62 and _h(int(sx), int(sy), 7) > 0.7:
+            fx, fy = sx % 1 - 0.5, (sy % 1 - 0.5) * 2.2
+            if fx * fx + fy * fy < 0.09:
+                c = (0.05, 0.03, 0.02)
+        marcio = liscio(0.58, 0.75, fbm(u * 6, r * 3, 6, 2))   # chiazze scure di polpa andata
+        c = mix(c, (0.16, 0.06, 0.04), marcio * (1 - liscio(0.85, 0.9, r)))
+        return (*c, 1.0)
+    # macchia di terra: la faccia che poggia (u ~ 0,75 nella geometria) è giallina
+    terra = liscio(0.16, 0.05, abs(u - 0.75)) * liscio(0.05, 0.3, t) * liscio(0.95, 0.7, t)
+    wob = (fbm(u * 18, t * 4, 18) - 0.5) * 0.08 + math.sin(t * 7.0 + u * 30) * 0.004
+    n = fbm(u * 40, t * 12, 40)
+    if k == 0:
+        base = mix((0.13, 0.21, 0.09), (0.18, 0.27, 0.12), n)      # scuro ma non nero: nella nebbia diventava un sasso
+        s = 0.5 + 0.5 * math.sin((u + wob) * 2 * math.pi * 16)
+        c = mix(base, (0.08, 0.14, 0.05), liscio(0.6, 0.9, s) * 0.6)
+    elif k == 1:
+        base = mix((0.36, 0.45, 0.22), (0.45, 0.53, 0.28), n)
+        s = 0.5 + 0.5 * math.sin((u + wob * 1.6) * 2 * math.pi * 14)
+        frangia = (fbm(u * 120, t * 30, 120) - 0.5) * 0.35   # bordi seghettati delle strisce
+        c = mix(base, mix((0.1, 0.19, 0.07), (0.13, 0.23, 0.09), n), liscio(0.45, 0.55, s + frangia))
+    elif k == 2:
+        base = mix((0.42, 0.5, 0.28), (0.52, 0.58, 0.34), n)
+        s = 0.5 + 0.5 * math.sin((u + wob) * 2 * math.pi * 22)
+        rete = liscio(0.55, 0.75, fbm(u * 90, t * 25, 90)) * 0.35
+        c = mix(base, (0.12, 0.22, 0.08), max(liscio(0.72, 0.85, s), rete))
+    else:      # marcia: verde spento che vira al giallo e al bruno, muffa biancastra a chiazze
+        base = mix((0.3, 0.32, 0.14), (0.42, 0.36, 0.16), n)
+        s = 0.5 + 0.5 * math.sin((u + wob) * 2 * math.pi * 14)
+        c = mix(base, (0.18, 0.2, 0.08), liscio(0.5, 0.6, s) * 0.5)
+        m = fbm(u * 10, t * 3, 10)
+        c = mix(c, (0.2, 0.13, 0.06), liscio(0.45, 0.62, m))
+        c = mix(c, (0.62, 0.6, 0.5), liscio(0.7, 0.78, fbm(u * 30 + 7, t * 8, 30)) * 0.8)
+    c = mix(c, (0.62, 0.56, 0.3) if k != 3 else (0.35, 0.25, 0.12), terra * 0.85)
+    c = mix(c, (0.3, 0.24, 0.12), liscio(0.94, 1.0, t) * 0.7)   # attacco del picciolo
+    return (*c, 1.0)
+
+
+# atlante delle foglie (512 x 512, 2 x 2 celle): sana scura, sana chiara, ingiallita, secca. Foglia del cocomero:
+# tre lobi profondi, ognuno a sua volta lobato, verde grigio opaco con nervature chiare e macchie argentee.
+FOGLIE = [((0.2, 0.26, 0.13), (0.27, 0.33, 0.17)), ((0.27, 0.33, 0.17), (0.35, 0.4, 0.22)),
+          ((0.38, 0.36, 0.18), (0.45, 0.41, 0.2)), ((0.32, 0.24, 0.13), (0.42, 0.33, 0.18))]
+LOBI = [(0.0, 1.0, 0.5), (1.18, 0.74, 0.44), (-1.18, 0.74, 0.44), (2.2, 0.42, 0.38), (-2.2, 0.42, 0.38)]
+
+
+def _raggio(a):
+    """Contorno della foglia: distanza dal centro all'angolo a (0 = verso la punta)."""
+    R = 0.0
+    for th, L, w in LOBI:
+        e = (a - th + math.pi) % (2 * math.pi) - math.pi
+        if abs(e) < w:   # lobi arrotondati con seni profondi fino quasi alla nervatura
+            x = e / w
+            sub = 1.0 - 0.28 * (0.5 - 0.5 * math.cos(x * math.pi * 3.0)) * abs(x) ** 0.5   # lobi secondari tondi sui fianchi
+            R = max(R, L * 1.35 * math.sqrt(max(0.0, 1.0 - x * x)) ** 0.8 * sub)
+    return max(R, 0.2)
+
+
+def _foglia(x, y):
+    cx, cy = x // 256, y // 256
+    k = cy * 2 + cx
+    px, py = (x % 256) / 128.0 - 1.0, (y % 256) / 128.0 - 1.0     # -1..1; il picciolo arriva in (0, -0,9)
+    dx, dy = px, py + 0.45                                         # centro della foglia
+    a = math.atan2(dx, dy)                                          # 0 = verso la punta
+    d = math.hypot(dx, dy)
+    R = _raggio(a)
+    if k == 3:
+        R *= 0.85 + 0.15 * rumore(a * 3 + 5, 1)                       # secca: bordi mangiati
+    picciolo = abs(px) < 0.035 and -1.0 < py < -0.4
+    fuori = d > R * (0.96 + 0.08 * rumore(a * 12, d * 4)) and not picciolo
+    c0, c1 = FOGLIE[k]
+    if fuori:   # la foglia è un poligono opaco un po' più largo del disegno: fuori dal bordo, il colore del bordo
+        return (c0[0] * 0.6, c0[1] * 0.6, c0[2] * 0.55, 0.0)
+    n = fbm(px * 5 + k * 13, py * 5, 0, 3)
+    c = mix(c0, c1, n)
+    # nervature: sugli assi dei lobi
+    ven = 0.0
+    for th, L, w in LOBI:
+        e = (a - th + math.pi) % (2 * math.pi) - math.pi
+        ven = max(ven, liscio(0.06, 0.0, abs(e) * d))
+    c = mix(c, (0.5, 0.53, 0.38) if k < 2 else (0.6, 0.52, 0.3), ven * 0.45)
+    c = mix(c, (0.44, 0.48, 0.38), liscio(0.6, 0.75, fbm(px * 14 + 3, py * 14, 0, 2)) * 0.25 * (k < 2))   # argentato
+    c = mix(c, (c[0] * 0.6, c[1] * 0.6, c[2] * 0.5), liscio(R * 0.7, R, d) * 0.5)                  # bordo più scuro
+    if k >= 2:   # macchie brune piccole e il bordo bruciato
+        c = mix(c, (0.25, 0.16, 0.08), liscio(0.68, 0.74, fbm(px * 11 + 9, py * 11, 0, 2)) * 0.8)
+        c = mix(c, (0.22, 0.15, 0.08), liscio(R * 0.75, R, d) * 0.7)
+    if picciolo:
+        c = (0.25, 0.3, 0.14)
+    return (*c, 1.0)
+
+
+def mat_dipinto(nome, pix, ruvido, alfa=False):
+    if nome in bpy.data.materials:
+        return bpy.data.materials[nome]
+    m = bpy.data.materials.new(nome)
+    m.use_nodes = True
+    nt = m.node_tree
+    pb = nt.nodes["Principled BSDF"]
+    t = nt.nodes.new("ShaderNodeTexImage")
+    t.image = immagine(nome, 512, 512, pix)
+    nt.links.new(t.outputs["Color"], pb.inputs["Base Color"])
+    pb.inputs["Roughness"].default_value = ruvido
+    m.use_backface_culling = True
+    if alfa:   # alpha a ritaglio: il glTF lo esporta come MASK (nodo Round), Godot come alpha scissor
+        r = nt.nodes.new("ShaderNodeMath")
+        r.operation = "ROUND"
+        nt.links.new(t.outputs["Alpha"], r.inputs[0])
+        nt.links.new(r.outputs[0], pb.inputs["Alpha"])
+        m.use_backface_culling = False
+    return m
+
+
+def mesh_uv(nome, verts, facce, uvs, mat, chiuso=False):
+    """Una variante da vertici, facce (indici) e UV per angolo di faccia (stessa forma di facce)."""
+    me = bpy.data.meshes.new(nome)
+    b = bmesh.new()
+    vv = [b.verts.new(v) for v in verts]
+    lay = b.loops.layers.uv.new("UVMap")
+    for f, fu in zip(facce, uvs):
+        try:
+            g = b.faces.new([vv[i] for i in f])
+        except ValueError:
+            continue
+        for l, uv in zip(g.loops, fu):
+            l[lay].uv = uv
+    bmesh.ops.remove_doubles(b, verts=b.verts, dist=0.0005)
+    if chiuso:
+        bmesh.ops.recalc_face_normals(b, faces=b.faces)
+    b.normal_update()
+    b.to_mesh(me)
+    b.free()
+    me.materials.append(mat)
+    o = bpy.data.objects.new(nome, me)
+    bpy.context.collection.objects.link(o)
+    return o
+
+
+def _frutto(nome, fascia, L, r, schiaccia=1.0, taglio=1.0, seme=0, accascia=0.0):
+    """Cocomero sdraiato: asse lungo X (lungo L, raggio r), 14 spicchi e 8 anelli; base appoggiata e un po' schiacciata.
+    taglio < 1: il frutto finisce a quella frazione dell'asse e lì c'è la polpa (spaccato). accascia: marcio, il fianco alto cede."""
+    rr = random.Random(seme)
+    NS, NA = 14, 8
+    a0, a1 = FASCE[fascia]
+    V, F, U = [], [], []
+    tmax = taglio
+    def punto(t, j):
+        ang = 2 * math.pi * j / NS
+        prof = math.sin(math.pi * t) ** 0.62
+        rad = r * prof * (1 + (rumore(j * 1.7 + seme, t * 3) - 0.5) * 0.08)
+        y, z = math.cos(ang) * rad, math.sin(ang) * rad * schiaccia
+        if accascia and z > 0:
+            z *= 1 - accascia * (0.6 + 0.4 * rumore(j + seme, t * 4))
+        x = (t - 0.5) * L
+        return Vector((x, y, z))
+    def uv(t, j):
+        # z = sin(ang): giù (ang = 3/2 pi) cade a u = 0,75, dove la fascia ha la macchia di terra
+        return (j / NS, (a0 + 1 + (b0 - 2) * t) / 512.0)
+    b0 = a1 - a0
+    righe = [i / NA * tmax for i in range(NA + 1)]
+    for i in range(NA):
+        t0, t1 = righe[i], righe[i + 1]
+        for j in range(NS):
+            p = [punto(t0, j), punto(t0, j + 1), punto(t1, j + 1), punto(t1, j)]
+            q = [uv(t0, j), uv(t0, j + 1), uv(t1, j + 1), uv(t1, j)]
+            if i == 0:        # polo: un triangolo
+                p, q = [p[0], p[2], p[3]], [((j + 0.5) / NS, q[0][1]), q[2], q[3]]
+            elif t1 >= 0.999 and taglio >= 1.0:
+                p, q = [p[0], p[1], p[2]], [q[0], q[1], ((j + 0.5) / NS, q[2][1])]
+            base = len(V)
+            V.extend(p)
+            F.append(list(range(base, base + len(p))))
+            U.append(q)
+    if taglio < 1.0:          # faccia della polpa: centro un po' scavato, anello intermedio
+        pa, pb = FASCE[4]
+        c = Vector(((taglio - 0.5) * L - r * 0.12, 0, 0))
+        for j in range(NS):
+            e0, e1 = punto(taglio, j), punto(taglio, j + 1)
+            m0, m1 = c.lerp(e0, 0.6), c.lerp(e1, 0.6)
+            m0.x -= r * 0.03; m1.x -= r * 0.03
+            vr = lambda f: (pa + 1 + (pb - pa - 2) * f) / 512.0
+            for p, q in (([c, m0, m1], [((j + 0.5) / NS, vr(0)), (j / NS, vr(0.6)), ((j + 1) / NS, vr(0.6))]),
+                         ([m0, e0, e1, m1], [(j / NS, vr(0.6)), (j / NS, vr(0.97)), ((j + 1) / NS, vr(0.97)), ((j + 1) / NS, vr(0.6))])):
+                base = len(V)
+                V.extend(p)
+                F.append(list(range(base, base + len(p))))
+                U.append(q)
+    # in piedi sulla base: la faccia giù a terra, appena schiacciata
+    zmin = min(v.z for v in V)
+    for v in V:
+        v.z = max(v.z, zmin + r * 0.1)
+    return V, F, U
+
+
+def cocomeri():
+    """Cinque cocomeri dell'Agro Pontino: tondo scuro, tondo a strisce larghe, lungo a strisce strette, uno spaccato
+    con la polpa scura e uno marcio che cede. Una sola texture dipinta qui (512 px), budget per variante."""
+    m = mat_dipinto("buccia_cocomero", _buccia, 0.5)
+    out = []
+    for k, (fascia, L, r, sch, tg, acc) in enumerate([(0, 0.27, 0.13, 0.9, 1.0, 0.0), (1, 0.4, 0.17, 0.9, 1.0, 0.0),
+                                                       (2, 0.55, 0.15, 0.88, 1.0, 0.0), (1, 0.38, 0.17, 0.92, 0.58, 0.0),
+                                                       (3, 0.36, 0.16, 0.75, 1.0, 0.45)]):
+        V, F, U = _frutto(f"var{k}", fascia, L, r, sch, tg, 7 + k, acc)
+        o = mesh_uv(f"var{k}", V, F, U, m, chiuso=True)
+        if tg < 1.0:     # lo spaccato giace con la polpa rivolta in su, di traverso
+            o.rotation_euler = (0, math.radians(-62), 0)
+        out.append(o)
+    return out
+
+
+# contorno della foglia per il poligono opaco (angolo, raggio relativo): punte e spalle dei lobi, seni profondi
+def _contorno():
+    ang = []
+    for i, (th, L, w) in enumerate(LOBI):
+        if i == 0:     # punte arrotondate: due vertici vicini invece di uno (una punta sola faceva la foglia a stella)
+            ang += [th - w * 0.65, th - w * 0.2, th + w * 0.2, th + w * 0.65]
+        elif i < 3:
+            ang += [th - w * 0.2, th + w * 0.2, th + math.copysign(w * 0.62, th)]
+        else:
+            ang += [th]
+    ang += [0.62, -0.62, 1.72, -1.72, math.pi]                     # seni tra i lobi e il dietro, dove entra il picciolo
+    pts = []
+    for a in ang:
+        r = _raggio(a) * (1.06 if _raggio(a) > 0.25 else 1.0)
+        pts.append((math.sin(a) * r, -0.45 + math.cos(a) * r))
+    return sorted(pts, key=lambda q: math.atan2(q[1] + 0.45, q[0]))
+
+
+CONTORNO = None
+
+
+def _foglia_quad(V, F, U, base, fwd, su, size, cella, piega, rr):
+    """Una foglia opaca (niente alpha: sull'Iris il ritaglio costava 7 FPS nel campo): poligono lobato a ventaglio
+    dal centro rialzato, più il picciolo. base = attacco del picciolo, fwd = verso la punta (orizzontale)."""
+    global CONTORNO
+    if CONTORNO is None:
+        CONTORNO = _contorno()
+    lato = fwd.cross(Vector((0, 0, 1))).normalized()
+    alza = math.radians(su)
+    asse = (fwd * math.cos(alza) + Vector((0, 0, 1)) * math.sin(alza)).normalized()
+    nrm = lato.cross(asse).normalized()
+    cu, cv = (cella % 2) * 0.5, (cella // 2) * 0.5
+    def P(lx, ly, alto=0.0):
+        cad = max(0.0, ly - 0.2) ** 2 * 0.35 * (piega > 0.3)          # la foglia secca piega in giù la punta
+        return base + lato * lx * size + asse * (ly + 0.9) * size + nrm * (alto - cad) * size
+    def T(lx, ly):
+        return (cu + (lx + 1) * 0.25, cv + (ly + 1) * 0.25)
+    c = P(0, -0.45, piega)
+    for i in range(len(CONTORNO)):
+        (x0, y0), (x1, y1) = CONTORNO[i], CONTORNO[(i + 1) % len(CONTORNO)]
+        b0 = len(V)
+        V.extend([c, P(x0, y0), P(x1, y1)])
+        F.append([b0, b0 + 1, b0 + 2])
+        U.append([T(0, -0.45), T(x0, y0), T(x1, y1)])
+    b0 = len(V)   # picciolo
+    V.extend([P(-0.04, -0.9), P(0.04, -0.9), P(0.04, -0.6), P(-0.04, -0.6)])
+    F.append([b0, b0 + 1, b0 + 2, b0 + 3])
+    U.append([T(-0.02, -0.9), T(0.02, -0.9), T(0.02, -0.6), T(-0.02, -0.6)])
+
+
+def _pianta(seme, tralci, lungo, passo, celle, piega, size):
+    rr = random.Random(seme)
+    V, F, U = [], [], []
+    a0 = rr.uniform(0, math.tau)
+    for t in range(tralci):
+        ang = a0 + math.tau * t / tralci + rr.uniform(-0.35, 0.35)
+        L = lungo * rr.uniform(0.6, 1.0)
+        p = Vector((0, 0, 0.03))
+        d = Vector((math.cos(ang), math.sin(ang), 0))
+        curva = rr.uniform(-0.5, 0.5)
+        s = 0.0
+        lato = 1
+        while s < L:
+            st = passo * rr.uniform(0.8, 1.2)
+            d = Matrix.Rotation(curva * st + rr.uniform(-0.25, 0.25) * st, 3, "Z") @ d
+            q = p + d * st
+            q.z = 0.01 + 0.03 * rumore(s * 3 + t, seme)
+            # tralcio: nastro largo 1,4 cm appoggiato a terra, colore del picciolo in mezzo alla cella sana
+            n = d.cross(Vector((0, 0, 1))).normalized() * 0.007
+            b0 = len(V)
+            V.extend([p - n, p + n, q + n, q - n])
+            F.append([b0, b0 + 1, b0 + 2, b0 + 3])
+            U.append([(0.248, 0.03), (0.252, 0.03), (0.252, 0.1), (0.248, 0.1)])
+            # foglia al nodo, alternata, rivolta in fuori e verso l'alto
+            fd = (Matrix.Rotation(lato * rr.uniform(0.5, 1.1), 3, "Z") @ d)
+            sz = size * rr.uniform(0.75, 1.15) * (1.0 - 0.35 * s / L)
+            _foglia_quad(V, F, U, q.copy(), fd, rr.uniform(25, 60), sz, rr.choice(celle), piega * rr.uniform(0.6, 1.3), rr)
+            if rr.random() < 0.15:   # a volte due foglie allo stesso nodo
+                fd2 = Matrix.Rotation(-lato * rr.uniform(0.6, 1.2), 3, "Z") @ d
+                _foglia_quad(V, F, U, q.copy(), fd2, rr.uniform(20, 50), sz * 0.85, rr.choice(celle), piega, rr)
+            lato = -lato
+            p = q
+            s += st
+    for k in range(4):   # foglie al colletto, più alte
+        fd = Vector((math.cos(a0 + k * 1.57), math.sin(a0 + k * 1.57), 0))
+        _foglia_quad(V, F, U, Vector((0, 0, 0.02)), fd, rr.uniform(45, 70), size * 1.15, celle[0], piega, rr)
+    return V, F, U
+
+
+def piante_cocomero():
+    """Piante di cocomero sdraiate nel solco: tralci che strisciano a terra con foglie lobate opache a ventaglio (texture dipinta qui).
+    Tre varianti: rigogliosa, media un po' ingiallita, sofferente (gialla e secca, foglie accartocciate)."""
+    m = mat_dipinto("foglie_cocomero", _foglia, 0.85)
+    m.use_backface_culling = False
+    out = []
+    for k, (tr, lg, ps, ce, pg, sz) in enumerate([(5, 1.4, 0.3, [0, 1, 0, 1, 2], 0.22, 0.3), (5, 1.2, 0.27, [1, 0, 2, 1], 0.25, 0.27),
+                                                   (4, 1.0, 0.27, [2, 3, 3, 2, 1], 0.45, 0.23)]):
+        V, F, U = _pianta(31 + k, tr, lg, ps, ce, pg, sz)
+        out.append(mesh_uv(f"var{k}", V, F, U, m))
+    return out
+
+
 def crea_oggetti():
     obs = []
     for mat, (b, _) in BM.items():
@@ -427,8 +811,42 @@ def varianti(out, prev, ident, budget):
 def costruisci(ricetta, out, prev, ident, budget):
     bpy.ops.object.select_all(action="SELECT")
     bpy.ops.object.delete()
+    if os.environ.get("PAPYRUS_VARIANTI") == "1":
+        costruisci_varianti(globals()[ricetta](), out, prev, ident, int(budget))
+        return
     globals()[ricetta]()
     rifinisci(crea_oggetti(), out, prev, ident, int(budget))
+
+
+def costruisci_varianti(obs, out, prev, ident, budget):
+    """Ricette a varianti (cocomeri, piante): ogni oggetto restituito diventa varK, base a terra e centrato nell'origine,
+    nessuna collisione; un materiale con texture dipinta nella ricetta (PNG con alfa). Il gioco le sparge con MultiMesh."""
+    for k, o in enumerate(obs):
+        attiva(o)
+        bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+        lo = Vector([min(v.co[i] for v in o.data.vertices) for i in range(3)])
+        hi = Vector([max(v.co[i] for v in o.data.vertices) for i in range(3)])
+        o.data.transform(Matrix.Translation(Vector((-(lo.x + hi.x) / 2, -(lo.y + hi.y) / 2, -lo.z))))
+        t0 = triangoli([o])
+        if t0 > budget:
+            raise RuntimeError(f"var{k}: {t0} triangoli oltre il budget {budget}")
+        o.name = o.data.name = f"var{k}"
+        attiva(o)
+        bpy.ops.object.shade_smooth_by_angle(angle=math.radians(50))
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in obs:
+        o.select_set(True)
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", use_selection=True, export_normals=True, export_texcoords=True,
+                              export_materials="EXPORT", export_image_format="AUTO", export_yup=True, export_apply=True)
+    x = 0.0
+    for o in obs:   # anteprima: in fila
+        w = o.dimensions.x
+        o.location.x = x + w / 2
+        x += w + 0.15
+    anteprima(obs, prev)
+    tt = [triangoli([o]) for o in obs]
+    print("FATTO", ident, sum(tt), "triangoli in", len(obs), "varianti, max", max(tt), "lod 0 0 collisioni 0")
 
 
 a = sys.argv[sys.argv.index("--") + 1:]

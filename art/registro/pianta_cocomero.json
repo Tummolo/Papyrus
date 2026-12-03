@@ -1,0 +1,34 @@
+{
+ "autore": "Papyrus (ricetta in tools/blender/pipeline.py)",
+ "avvisi": [],
+ "categoria": "vegetazione",
+ "collisioni": "nessuna",
+ "costo_eur": 0,
+ "data": "2026-12-03",
+ "descrizione": "Pianta di cocomero sdraiata: tralci che strisciano a terra con foglie lobate opache (poligono a ventaglio di 16 triangoli, niente alpha: costa meno sull'Iris), a cupola. Rigogliosa, media un po' ingiallita, sofferente con foglie gialle e secche che piegano la punta. Due facce.",
+ "dimensioni_m": [
+  2.636,
+  0.563,
+  2.91
+ ],
+ "errori": [],
+ "file": "godot/assets/props/pianta_cocomero.glb",
+ "id": "pianta_cocomero",
+ "licenza": "opera originale del progetto",
+ "lod": "nessuno (stima 0 0 triangoli)",
+ "materiali": [
+  "foglie_cocomero"
+ ],
+ "modello_generativo": null,
+ "nome": "Piante di cocomero con tralci a terra (3 varianti)",
+ "origine": "procedurale, Blender (tools/blender/pipeline.py, ricetta piante_cocomero)",
+ "poligoni": 1510,
+ "prompt": null,
+ "scene": [
+  "bella_farnia"
+ ],
+ "seed": 31,
+ "stato": "VALIDATO",
+ "texture": "atlante 512 px dipinto nella ricetta (4 foglie), PNG",
+ "versione": 4
+}

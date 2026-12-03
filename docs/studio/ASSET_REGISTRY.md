@@ -21,6 +21,8 @@ Generato da `tools/asset_factory/fabbrica.py report` il 2026-12-03. Le schede co
 | cc0_Barrel_02 | modello | — |  | CC0 1.0 (Poly Haven, https://polyhaven.com/license) | 1 | SCARICATO | 0 € |
 | cc0_aerial_grass_rock | texture | — |  | CC0 1.0 (Poly Haven, https://polyhaven.com/license) | 1 | SCARICATO | 0 € |
 | cc0_aerial_mud_1 | texture | — |  | CC0 1.0 (Poly Haven, https://polyhaven.com/license) | 1 | SCARICATO | 0 € |
+| cc0_bark_bluegum | texture | — |  | CC0 1.0 (Poly Haven, https://polyhaven.com/license) | 1 | SCARICATO | 0 € |
+| cc0_bark_brown_02 | texture | — |  | CC0 1.0 (Poly Haven, https://polyhaven.com/license) | 1 | SCARICATO | 0 € |
 | cc0_beige_wall_001 | texture | — |  | CC0 1.0 (Poly Haven, https://polyhaven.com/license) | 1 | SCARICATO | 0 € |
 | cc0_bicolour_gravel | texture | — |  | CC0 1.0 (Poly Haven, https://polyhaven.com/license) | 1 | SCARICATO | 0 € |
 | cc0_brown_mud_dry | texture | — |  | CC0 1.0 (Poly Haven, https://polyhaven.com/license) | 1 | SCARICATO | 0 € |
@@ -28,11 +30,16 @@ Generato da `tools/asset_factory/fabbrica.py report` il 2026-12-03. Le schede co
 | cc0_concrete_layers | texture | — |  | CC0 1.0 (Poly Haven, https://polyhaven.com/license) | 1 | SCARICATO | 0 € |
 | cc0_dandelion_01 | modello | — |  | CC0 1.0 (Poly Haven, https://polyhaven.com/license) | 1 | SCARICATO | 0 € |
 | cc0_dead_tree_trunk | modello | — |  | CC0 1.0 (Poly Haven, https://polyhaven.com/license) | 1 | SCARICATO | 0 € |
+| cc0_distressed_painted_planks | texture | — |  | CC0 1.0 (Poly Haven, https://polyhaven.com/license) | 1 | SCARICATO | 0 € |
+| cc0_dry_mud_field_001 | texture | — |  | CC0 1.0 (Poly Haven, https://polyhaven.com/license) | 1 | SCARICATO | 0 € |
+| cc0_farm_soil | texture | — |  | CC0 1.0 (Poly Haven, https://polyhaven.com/license) | 1 | SCARICATO | 0 € |
 | cc0_grass_medium_01 | modello | — |  | CC0 1.0 (Poly Haven, https://polyhaven.com/license) | 1 | SCARICATO | 0 € |
 | cc0_grass_medium_02 | modello | — |  | CC0 1.0 (Poly Haven, https://polyhaven.com/license) | 1 | SCARICATO | 0 € |
 | cc0_hanging_picture_frame_01 | modello | — |  | CC0 1.0 (Poly Haven, https://polyhaven.com/license) | 1 | SCARICATO | 0 € |
+| cc0_leafy_grass | texture | — |  | CC0 1.0 (Poly Haven, https://polyhaven.com/license) | 1 | SCARICATO | 0 € |
 | cc0_nettle_plant | modello | — |  | CC0 1.0 (Poly Haven, https://polyhaven.com/license) | 1 | SCARICATO | 0 € |
 | cc0_old_tyre | modello | — |  | CC0 1.0 (Poly Haven, https://polyhaven.com/license) | 1 | SCARICATO | 0 € |
+| cc0_old_wood_floor | texture | — |  | CC0 1.0 (Poly Haven, https://polyhaven.com/license) | 1 | SCARICATO | 0 € |
 | cc0_painted_wooden_cabinet | modello | — |  | CC0 1.0 (Poly Haven, https://polyhaven.com/license) | 1 | SCARICATO | 0 € |
 | cc0_painted_wooden_chair_01 | modello | — |  | CC0 1.0 (Poly Haven, https://polyhaven.com/license) | 1 | SCARICATO | 0 € |
 | cc0_painted_wooden_table | modello | — |  | CC0 1.0 (Poly Haven, https://polyhaven.com/license) | 1 | SCARICATO | 0 € |
@@ -54,9 +61,11 @@ Generato da `tools/asset_factory/fabbrica.py report` il 2026-12-03. Le schede co
 | cc0_wicker_basket_01 | modello | — |  | CC0 1.0 (Poly Haven, https://polyhaven.com/license) | 1 | SCARICATO | 0 € |
 | cc0_wine_barrel_01 | modello | — |  | CC0 1.0 (Poly Haven, https://polyhaven.com/license) | 1 | SCARICATO | 0 € |
 | cc0_wine_bottles_01 | modello | — |  | CC0 1.0 (Poly Haven, https://polyhaven.com/license) | 1 | SCARICATO | 0 € |
+| cc0_wood_shutter | texture | — |  | CC0 1.0 (Poly Haven, https://polyhaven.com/license) | 1 | SCARICATO | 0 € |
 | cecchino | chela | 4976 | 0.161 × 0.315 × 0.83 | opera originale del progetto | 1 | VALIDATO (40 triangoli degeneri) | 0 € |
 | ceppo | vegetazione | 775 | 1.429 × 0.568 × 1.591 | CC0 1.0 (Poly Haven) | 3 | VALIDATO | 0 € |
 | cesto_vimini | arredo | 1164 | 0.383 × 0.119 × 0.293 | CC0 1.0 (Poly Haven) | 3 | VALIDATO | 0 € |
+| cocomero | vegetazione | 1036 | 0.55 × 0.29 × 0.344 | opera originale del progetto | 4 | VALIDATO | 0 € |
 | contadino | mostri | 3500 | 0.415 × 1.007 × 0.467 | CC0 (MPFB/MakeHuman) + opera originale | 1 | VALIDATO | 0 € |
 | cornice | arredo | 291 | 0.592 × 0.839 × 0.014 | CC0 1.0 (Poly Haven) | 3 | VALIDATO | 0 € |
 | corridore | mostri | 3499 | 0.322 × 0.879 × 0.37 | CC0 (MPFB/MakeHuman) + opera originale | 1 | VALIDATO | 0 € |
@@ -77,6 +86,7 @@ Generato da `tools/asset_factory/fabbrica.py report` il 2026-12-03. Le schede co
 | muretto | modulare | 640 | 2.02 × 1.366 × 0.26 | opera originale del progetto | 6 | VALIDATO | 0 € |
 | ortica | vegetazione | 2908 | 0.105 × 0.216 × 0.096 | CC0 1.0 (Poly Haven) | 4 | VALIDATO | 0 € |
 | pentola_smaltata | arredo | 581 | 0.262 × 0.18 × 0.183 | CC0 1.0 (Poly Haven) | 3 | VALIDATO | 0 € |
+| pianta_cocomero | vegetazione | 1510 | 2.636 × 0.563 × 2.91 | opera originale del progetto | 4 | VALIDATO | 0 € |
 | pilastro | modulare | 268 | 0.46 × 1.765 × 0.525 | opera originale del progetto | 6 | VALIDATO | 0 € |
 | pneumatico | attrezzo | 776 | 0.603 × 0.609 × 0.167 | CC0 1.0 (Poly Haven) | 3 | VALIDATO | 0 € |
 | propodo | chela | 13991 | 0.17 × 0.227 × 0.575 | opera originale del progetto | 1 | VALIDATO | 0 € |

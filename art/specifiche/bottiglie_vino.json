@@ -1,0 +1,19 @@
+{
+ "id": "bottiglie_vino",
+ "nome": "Bottiglie di vino (CC0)",
+ "categoria": "arredo",
+ "descrizione": "bottiglie di vino: Poly Haven wine_bottles_01, portato dalla pipeline 2.0.",
+ "pipeline": "importa",
+ "sorgente": "art/source/cc0/wine_bottles_01/wine_bottles_01_1k.gltf",
+ "max_triangoli": 1500,
+ "collisione": "nessuna",
+ "lod": "automatico di Godot",
+ "texture": "PBR 1k del modello (CC0)",
+ "origine": "https://polyhaven.com/a/wine_bottles_01",
+ "licenza": "CC0 1.0 (Poly Haven)",
+ "autore": "Poly Haven",
+ "seed": null,
+ "scene": [
+  "bella_farnia"
+ ]
+}

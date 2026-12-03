@@ -1,0 +1,23 @@
+{
+ "autore": "Dimitrios Savva",
+ "categoria": "texture",
+ "costo_eur": 0,
+ "data": "2026-12-03",
+ "descrizione": "Asset CC0 scaricato da Poly Haven",
+ "file": [
+  "art/source/cc0/texture/bicolour_gravel/colore.jpg",
+  "art/source/cc0/texture/bicolour_gravel/normale.jpg",
+  "art/source/cc0/texture/bicolour_gravel/rugosita.jpg",
+  "art/source/cc0/texture/bicolour_gravel/occlusione.jpg"
+ ],
+ "id": "cc0_bicolour_gravel",
+ "kb": 4548.6,
+ "licenza": "CC0 1.0 (Poly Haven, https://polyhaven.com/license)",
+ "modello_generativo": null,
+ "nome": "Bicolour Gravel",
+ "origine": "https://polyhaven.com/a/bicolour_gravel",
+ "prompt": null,
+ "seed": null,
+ "stato": "SCARICATO",
+ "versione": 1
+}

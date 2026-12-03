@@ -1,0 +1,24 @@
+{
+ "autore": "Rob Tuytel, Rico Cilliers",
+ "categoria": "modello",
+ "costo_eur": 0,
+ "data": "2026-12-03",
+ "descrizione": "Asset CC0 scaricato da Poly Haven",
+ "file": [
+  "art/source/cc0/dandelion_01/dandelion_01_1k.gltf",
+  "art/source/cc0/dandelion_01/dandelion_01.bin",
+  "art/source/cc0/dandelion_01/textures/dandelion_01_nor_gl_1k.jpg",
+  "art/source/cc0/dandelion_01/textures/dandelion_01_diff_1k.jpg",
+  "art/source/cc0/dandelion_01/textures/dandelion_01_arm_1k.jpg"
+ ],
+ "id": "cc0_dandelion_01",
+ "kb": 3027.3,
+ "licenza": "CC0 1.0 (Poly Haven, https://polyhaven.com/license)",
+ "modello_generativo": null,
+ "nome": "Dandelion 01",
+ "origine": "https://polyhaven.com/a/dandelion_01",
+ "prompt": null,
+ "seed": null,
+ "stato": "SCARICATO",
+ "versione": 1
+}

@@ -1,0 +1,19 @@
+{
+ "id": "lume_petrolio",
+ "nome": "Lume a petrolio (CC0)",
+ "categoria": "arredo",
+ "descrizione": "lume a petrolio: Poly Haven vintage_oil_lamp, portato dalla pipeline 2.0.",
+ "pipeline": "importa",
+ "sorgente": "art/source/cc0/vintage_oil_lamp/vintage_oil_lamp_1k.gltf",
+ "max_triangoli": 1500,
+ "collisione": "nessuna",
+ "lod": "automatico di Godot",
+ "texture": "PBR 1k del modello (CC0)",
+ "origine": "https://polyhaven.com/a/vintage_oil_lamp",
+ "licenza": "CC0 1.0 (Poly Haven)",
+ "autore": "Poly Haven",
+ "seed": null,
+ "scene": [
+  "bella_farnia"
+ ]
+}

@@ -1,0 +1,34 @@
+{
+ "autore": "Poly Haven",
+ "avvisi": [],
+ "categoria": "attrezzo",
+ "collisioni": "nessuna",
+ "costo_eur": 0,
+ "data": "2026-12-03",
+ "descrizione": "vanga arrugginita: Poly Haven rusted_spade_01, portato dalla pipeline 2.0.",
+ "dimensioni_m": [
+  0.169,
+  1.101,
+  0.046
+ ],
+ "errori": [],
+ "file": "godot/assets/props/vanga.glb",
+ "id": "vanga",
+ "licenza": "CC0 1.0 (Poly Haven)",
+ "lod": "automatico di Godot (stima 194 77 triangoli)",
+ "materiali": [
+  "rusted_spade_01"
+ ],
+ "modello_generativo": null,
+ "nome": "Vanga arrugginita (CC0)",
+ "origine": "https://polyhaven.com/a/rusted_spade_01",
+ "poligoni": 388,
+ "prompt": null,
+ "scene": [
+  "bella_farnia"
+ ],
+ "seed": null,
+ "stato": "VALIDATO",
+ "texture": "PBR 1k del modello (CC0)",
+ "versione": 1
+}

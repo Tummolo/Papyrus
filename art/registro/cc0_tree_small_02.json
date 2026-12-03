@@ -1,0 +1,30 @@
+{
+ "autore": "Rico Cilliers",
+ "categoria": "modello",
+ "costo_eur": 0,
+ "data": "2026-12-03",
+ "descrizione": "Asset CC0 scaricato da Poly Haven",
+ "file": [
+  "art/source/cc0/tree_small_02/tree_small_02_1k.gltf",
+  "art/source/cc0/tree_small_02/textures/tree_small_02_branch_nor_gl_1k.jpg",
+  "art/source/cc0/tree_small_02/textures/tree_small_02_branch_diff_1k.jpg",
+  "art/source/cc0/tree_small_02/textures/tree_small_02_branch_arm_1k.jpg",
+  "art/source/cc0/tree_small_02/textures/tree_small_02_leaves_nor_gl_1k.jpg",
+  "art/source/cc0/tree_small_02/textures/tree_small_02_leaves_diff_1k.jpg",
+  "art/source/cc0/tree_small_02/textures/tree_small_02_leaves_arm_1k.jpg",
+  "art/source/cc0/tree_small_02/textures/tree_small_02_nor_gl_1k.jpg",
+  "art/source/cc0/tree_small_02/textures/tree_small_02_diff_1k.jpg",
+  "art/source/cc0/tree_small_02/textures/tree_small_02_arm_1k.jpg",
+  "art/source/cc0/tree_small_02/tree_small_02.bin"
+ ],
+ "id": "cc0_tree_small_02",
+ "kb": 98607.6,
+ "licenza": "CC0 1.0 (Poly Haven, https://polyhaven.com/license)",
+ "modello_generativo": null,
+ "nome": "Tree Small 02",
+ "origine": "https://polyhaven.com/a/tree_small_02",
+ "prompt": null,
+ "seed": null,
+ "stato": "SCARICATO",
+ "versione": 1
+}

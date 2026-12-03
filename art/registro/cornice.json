@@ -1,0 +1,36 @@
+{
+ "autore": "Poly Haven",
+ "avvisi": [],
+ "categoria": "arredo",
+ "collisioni": "nessuna",
+ "costo_eur": 0,
+ "data": "2026-12-03",
+ "descrizione": "cornice appesa: Poly Haven hanging_picture_frame_01, portato dalla pipeline 2.0.",
+ "dimensioni_m": [
+  0.592,
+  0.839,
+  0.014
+ ],
+ "errori": [],
+ "file": "godot/assets/props/cornice.glb",
+ "id": "cornice",
+ "licenza": "CC0 1.0 (Poly Haven)",
+ "lod": "automatico di Godot (stima 145 58 triangoli)",
+ "materiali": [
+  "hanging_picture_frame_01_glass",
+  "hanging_picture_frame_01_artwork",
+  "hanging_picture_frame_01"
+ ],
+ "modello_generativo": null,
+ "nome": "Cornice appesa (CC0)",
+ "origine": "https://polyhaven.com/a/hanging_picture_frame_01",
+ "poligoni": 291,
+ "prompt": null,
+ "scene": [
+  "bella_farnia"
+ ],
+ "seed": null,
+ "stato": "VALIDATO",
+ "texture": "PBR 1k del modello (CC0)",
+ "versione": 1
+}

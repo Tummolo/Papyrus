@@ -1,0 +1,23 @@
+{
+ "_nota": "Direzione artistica in forma di prompt (ART_BIBLE.md). servizi.py la antepone a ogni richiesta a Meshy e ComfyUI. Mai nomi di giochi o marchi nei prompt.",
+ "comune": "Agro Pontino, Italian countryside reclaimed from marshes in the 1930s, foggy pearl-grey dawn, lived-in and abruptly abandoned, realistic, physically based materials, weathered, dust and mud near the ground",
+ "negativo": "text, letters, logo, watermark, signature, cartoon, stylized, toon, low detail, plastic look, oversaturated, neon colors, bright green grass, clean new surfaces",
+ "palette": "olive, straw, raw earth, lime-washed plaster, travertine, rust; the only accents are warm orange (oil lamp, radio, candle) and the unnatural green of the lake",
+ "materiali": {
+  "muro": "lime-washed plaster over brick, cracked, damp stains rising from the ground",
+  "tetto": "Roman clay tiles (coppi), moss in the joints",
+  "legno": "grey sun-bleached wood, splintered",
+  "ferro": "rusted iron, flaking paint",
+  "pietra": "tuff and travertine, chipped edges"
+ },
+ "tipi": {
+  "attrezzo": {"meshy": "old farm tool from a 1930s-1950s Italian farm (podere), realistic scale, game asset", "budget_triangoli": 3000},
+  "arredo": {"meshy": "rustic Italian farmhouse furniture from the 1940s-1960s, painted wood, worn edges, game asset", "budget_triangoli": 5000},
+  "vegetazione": {"meshy": "Mediterranean plant from coastal Lazio (reeds, wild fennel, nettle, oleander, eucalyptus), realistic, alpha-friendly leaves", "budget_triangoli": 2500},
+  "narrativo": {"meshy": "unsettling everyday object out of place, realistic, game asset", "budget_triangoli": 9000}
+ },
+ "comfyui": {
+  "concept": "concept art, matte painting, cinematic composition, low sun behind fog, one warm light source, dark foreground, figure readable against the fog",
+  "riferimento": "documentary photograph, 35mm, overcast, natural colors"
+ }
+}

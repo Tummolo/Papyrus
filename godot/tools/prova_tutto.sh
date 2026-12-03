@@ -5,6 +5,8 @@
 #   godot/tools/prova_tutto.sh                 tutte le prove
 #   godot/tools/prova_tutto.sh morte pausa     solo quelle indicate
 #   MODO=finestra godot/tools/prova_tutto.sh   finestrella 960x540 sempre in primo piano invece dello schermo intero
+#   GRUPPO=campione RISOLUZIONE=1920x1080 MODO=finestra godot/tools/prova_tutto.sh osserva_bella_farnia   scena campione (M2.1)
+#   DRIVER=opengl3_angle ...                   Compatibility via ANGLE (OpenGL su Metal) invece di OpenGL nativo; RISOLUZIONE=1920x1080
 #
 # Risultati in prove_risultati/<data-ora>/: un .log per prova, le foto e riepilogo.txt.
 set -u
@@ -25,7 +27,7 @@ OUT="$DIR/prove_risultati/$(date +%Y%m%d-%H%M%S)"
 mkdir -p "$OUT"
 # schermo intero (predefinito): si prova il gioco come lo vede il giocatore
 if [[ "${MODO:-schermo_intero}" == "finestra" ]]; then
-  SCHERMO=(--resolution 960x540); EXTRA=(--ontop)
+  SCHERMO=(--resolution "${RISOLUZIONE:-960x540}"); EXTRA=(--ontop)
 else
   SCHERMO=(--fullscreen); EXTRA=()
 fi
@@ -45,7 +47,9 @@ durata() {   # tempo massimo per prova (secondi)
 ok=0; ko=0
 echo "Prove in $OUT"
 # condizioni della macchina: gli FPS si confrontano solo a parità di alimentazione e carico
-{ date; git -C "$DIR" rev-parse --short HEAD 2>/dev/null; uptime; command -v pmset >/dev/null && pmset -g batt | head -1; } >"$OUT/condizioni.txt" 2>/dev/null
+[[ -n "${DRIVER:-}" ]] && SCHERMO+=(--rendering-driver "$DRIVER")
+[[ -n "${GRUPPO:-}" ]] && EXTRA+=(--gruppo="$GRUPPO")   # GRUPPO=campione: solo le viste della scena campione
+{ date; git -C "$DIR" rev-parse --short HEAD 2>/dev/null; echo "driver ${DRIVER:-opengl3} risoluzione ${RISOLUZIONE:-960x540}"; uptime; command -v pmset >/dev/null && pmset -g batt | head -1; } >"$OUT/condizioni.txt" 2>/dev/null
 for p in "${PROVE[@]}"; do
   log="$OUT/$p.log"
   printf "%-22s " "$p"

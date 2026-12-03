@@ -1,0 +1,24 @@
+{
+ "autore": "Rico Cilliers",
+ "categoria": "modello",
+ "costo_eur": 0,
+ "data": "2026-12-03",
+ "descrizione": "Asset CC0 scaricato da Poly Haven",
+ "file": [
+  "art/source/cc0/shrub_01/shrub_01_1k.gltf",
+  "art/source/cc0/shrub_01/textures/shrub_01_nor_gl_1k.jpg",
+  "art/source/cc0/shrub_01/shrub_01.bin",
+  "art/source/cc0/shrub_01/textures/shrub_01_arm_1k.jpg",
+  "art/source/cc0/shrub_01/textures/shrub_01_diff_1k.jpg"
+ ],
+ "id": "cc0_shrub_01",
+ "kb": 6716.3,
+ "licenza": "CC0 1.0 (Poly Haven, https://polyhaven.com/license)",
+ "modello_generativo": null,
+ "nome": "Shrub 01",
+ "origine": "https://polyhaven.com/a/shrub_01",
+ "prompt": null,
+ "seed": null,
+ "stato": "SCARICATO",
+ "versione": 1
+}

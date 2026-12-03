@@ -1,0 +1,24 @@
+{
+ "autore": "Rob Tuytel",
+ "categoria": "modello",
+ "costo_eur": 0,
+ "data": "2026-12-03",
+ "descrizione": "Asset CC0 scaricato da Poly Haven",
+ "file": [
+  "art/source/cc0/dead_tree_trunk/dead_tree_trunk_1k.gltf",
+  "art/source/cc0/dead_tree_trunk/textures/dead_tree_trunk_arm_1k.jpg",
+  "art/source/cc0/dead_tree_trunk/textures/dead_tree_trunk_nor_gl_1k.jpg",
+  "art/source/cc0/dead_tree_trunk/textures/dead_tree_trunk_diff_1k.jpg",
+  "art/source/cc0/dead_tree_trunk/dead_tree_trunk.bin"
+ ],
+ "id": "cc0_dead_tree_trunk",
+ "kb": 4675.3,
+ "licenza": "CC0 1.0 (Poly Haven, https://polyhaven.com/license)",
+ "modello_generativo": null,
+ "nome": "Dead Tree Trunk",
+ "origine": "https://polyhaven.com/a/dead_tree_trunk",
+ "prompt": null,
+ "seed": null,
+ "stato": "SCARICATO",
+ "versione": 1
+}

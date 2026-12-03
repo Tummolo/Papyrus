@@ -1,0 +1,24 @@
+{
+ "autore": "Kirill Sannikov",
+ "categoria": "modello",
+ "costo_eur": 0,
+ "data": "2026-12-03",
+ "descrizione": "Asset CC0 scaricato da Poly Haven",
+ "file": [
+  "art/source/cc0/painted_wooden_cabinet/painted_wooden_cabinet_1k.gltf",
+  "art/source/cc0/painted_wooden_cabinet/textures/painted_wooden_cabinet_diff_1k.jpg",
+  "art/source/cc0/painted_wooden_cabinet/textures/painted_wooden_cabinet_arm_1k.jpg",
+  "art/source/cc0/painted_wooden_cabinet/textures/painted_wooden_cabinet_nor_gl_1k.jpg",
+  "art/source/cc0/painted_wooden_cabinet/painted_wooden_cabinet.bin"
+ ],
+ "id": "cc0_painted_wooden_cabinet",
+ "kb": 1818.1,
+ "licenza": "CC0 1.0 (Poly Haven, https://polyhaven.com/license)",
+ "modello_generativo": null,
+ "nome": "Painted Wooden Cabinet",
+ "origine": "https://polyhaven.com/a/painted_wooden_cabinet",
+ "prompt": null,
+ "seed": null,
+ "stato": "SCARICATO",
+ "versione": 1
+}

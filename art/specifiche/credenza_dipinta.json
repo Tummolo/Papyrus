@@ -1,0 +1,19 @@
+{
+ "id": "credenza_dipinta",
+ "nome": "Credenza (CC0)",
+ "categoria": "arredo",
+ "descrizione": "credenza: Poly Haven painted_wooden_cabinet, portato dalla pipeline 2.0.",
+ "pipeline": "importa",
+ "sorgente": "art/source/cc0/painted_wooden_cabinet/painted_wooden_cabinet_1k.gltf",
+ "max_triangoli": 2000,
+ "collisione": "nel modello",
+ "lod": "automatico di Godot",
+ "texture": "PBR 1k del modello (CC0)",
+ "origine": "https://polyhaven.com/a/painted_wooden_cabinet",
+ "licenza": "CC0 1.0 (Poly Haven)",
+ "autore": "Poly Haven",
+ "seed": null,
+ "scene": [
+  "bella_farnia"
+ ]
+}

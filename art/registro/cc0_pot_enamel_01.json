@@ -1,0 +1,24 @@
+{
+ "autore": "Kuutti Siitonen",
+ "categoria": "modello",
+ "costo_eur": 0,
+ "data": "2026-12-03",
+ "descrizione": "Asset CC0 scaricato da Poly Haven",
+ "file": [
+  "art/source/cc0/pot_enamel_01/pot_enamel_01_1k.gltf",
+  "art/source/cc0/pot_enamel_01/textures/pot_enamel_01_arm_1k.jpg",
+  "art/source/cc0/pot_enamel_01/textures/pot_enamel_01_diff_1k.jpg",
+  "art/source/cc0/pot_enamel_01/textures/pot_enamel_01_nor_gl_1k.jpg",
+  "art/source/cc0/pot_enamel_01/pot_enamel_01.bin"
+ ],
+ "id": "cc0_pot_enamel_01",
+ "kb": 1703.8,
+ "licenza": "CC0 1.0 (Poly Haven, https://polyhaven.com/license)",
+ "modello_generativo": null,
+ "nome": "Pot Enamel 01",
+ "origine": "https://polyhaven.com/a/pot_enamel_01",
+ "prompt": null,
+ "seed": null,
+ "stato": "SCARICATO",
+ "versione": 1
+}

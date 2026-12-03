@@ -1,0 +1,19 @@
+{
+ "id": "cornice",
+ "nome": "Cornice appesa (CC0)",
+ "categoria": "arredo",
+ "descrizione": "cornice appesa: Poly Haven hanging_picture_frame_01, portato dalla pipeline 2.0.",
+ "pipeline": "importa",
+ "sorgente": "art/source/cc0/hanging_picture_frame_01/hanging_picture_frame_01_1k.gltf",
+ "max_triangoli": 300,
+ "collisione": "nessuna",
+ "lod": "automatico di Godot",
+ "texture": "PBR 1k del modello (CC0)",
+ "origine": "https://polyhaven.com/a/hanging_picture_frame_01",
+ "licenza": "CC0 1.0 (Poly Haven)",
+ "autore": "Poly Haven",
+ "seed": null,
+ "scene": [
+  "bella_farnia"
+ ]
+}

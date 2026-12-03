@@ -1,0 +1,34 @@
+{
+ "autore": "Poly Haven",
+ "avvisi": [],
+ "categoria": "vegetazione",
+ "collisioni": "nel modello",
+ "costo_eur": 0,
+ "data": "2026-12-03",
+ "descrizione": "sasso: Poly Haven stone_01, portato dalla pipeline 2.0.",
+ "dimensioni_m": [
+  0.147,
+  0.071,
+  0.089
+ ],
+ "errori": [],
+ "file": "godot/assets/props/sasso.glb",
+ "id": "sasso",
+ "licenza": "CC0 1.0 (Poly Haven)",
+ "lod": "automatico di Godot (stima 193 77 triangoli)",
+ "materiali": [
+  "stone_01"
+ ],
+ "modello_generativo": null,
+ "nome": "Sasso (CC0)",
+ "origine": "https://polyhaven.com/a/stone_01",
+ "poligoni": 388,
+ "prompt": null,
+ "scene": [
+  "bella_farnia"
+ ],
+ "seed": null,
+ "stato": "VALIDATO",
+ "texture": "PBR 1k del modello (CC0)",
+ "versione": 1
+}

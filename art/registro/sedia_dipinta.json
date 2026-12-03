@@ -1,0 +1,34 @@
+{
+ "autore": "Poly Haven",
+ "avvisi": [],
+ "categoria": "arredo",
+ "collisioni": "nel modello",
+ "costo_eur": 0,
+ "data": "2026-12-03",
+ "descrizione": "sedia di legno dipinto: Poly Haven painted_wooden_chair_01, portato dalla pipeline 2.0.",
+ "dimensioni_m": [
+  0.432,
+  0.956,
+  0.54
+ ],
+ "errori": [],
+ "file": "godot/assets/props/sedia_dipinta.glb",
+ "id": "sedia_dipinta",
+ "licenza": "CC0 1.0 (Poly Haven)",
+ "lod": "automatico di Godot (stima 362 144 triangoli)",
+ "materiali": [
+  "painted_wooden_chair_01"
+ ],
+ "modello_generativo": null,
+ "nome": "Sedia di legno dipinto (CC0)",
+ "origine": "https://polyhaven.com/a/painted_wooden_chair_01",
+ "poligoni": 724,
+ "prompt": null,
+ "scene": [
+  "bella_farnia"
+ ],
+ "seed": null,
+ "stato": "VALIDATO",
+ "texture": "PBR 1k del modello (CC0)",
+ "versione": 1
+}

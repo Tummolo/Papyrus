@@ -1,0 +1,24 @@
+{
+ "autore": "James Ray Cock",
+ "categoria": "modello",
+ "costo_eur": 0,
+ "data": "2026-12-03",
+ "descrizione": "Asset CC0 scaricato da Poly Haven",
+ "file": [
+  "art/source/cc0/wine_barrel_01/wine_barrel_01_1k.gltf",
+  "art/source/cc0/wine_barrel_01/wine_barrel_01.bin",
+  "art/source/cc0/wine_barrel_01/textures/wine_barrel_01_diff_1k.jpg",
+  "art/source/cc0/wine_barrel_01/textures/wine_barrel_01_arm_1k.jpg",
+  "art/source/cc0/wine_barrel_01/textures/wine_barrel_01_nor_gl_1k.jpg"
+ ],
+ "id": "cc0_wine_barrel_01",
+ "kb": 903.0,
+ "licenza": "CC0 1.0 (Poly Haven, https://polyhaven.com/license)",
+ "modello_generativo": null,
+ "nome": "Wine Barrel 01",
+ "origine": "https://polyhaven.com/a/wine_barrel_01",
+ "prompt": null,
+ "seed": null,
+ "stato": "SCARICATO",
+ "versione": 1
+}

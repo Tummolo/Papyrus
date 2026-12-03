@@ -259,7 +259,7 @@ def rifinisci(obs, out, prev, ident, budget, altezza=None):
             bpy.ops.uv.smart_project(angle_limit=math.radians(66))
             bpy.ops.object.mode_set(mode="OBJECT")
     coll = [o for o in bpy.data.objects if o.name.endswith(("-colonly", "-convcolonly"))]
-    if not coll:                                    # collisione: involucro convesso semplificato
+    if not coll and os.environ.get("PAPYRUS_SENZA_COLLISIONE") != "1":   # collisione: involucro convesso semplificato
         tmp = bmesh.new()
         for o in obs:
             for v in o.data.vertices:
@@ -342,7 +342,43 @@ def importa(src, out, prev, ident, budget, altezza=None):
     else:
         raise RuntimeError("formato non gestito: " + est)
     log("importati", len(bpy.data.objects), "oggetti da", os.path.basename(src))
+    if os.environ.get("PAPYRUS_VARIANTI") == "1":
+        varianti(out, prev, ident, int(budget))
+        return
     rifinisci(list(bpy.data.objects), out, prev, ident, int(budget), float(altezza) if altezza else None)
+
+
+def varianti(out, prev, ident, budget):
+    """Pacchetti di Poly Haven con più varianti affiancate (erbe, fiori): ogni mesh diventa una variante centrata
+    nell'origine con la base a terra, ridotta al budget ciascuna, nodi var0..varN. Il gioco le sparge con MultiMesh
+    (Props.parti(id)[k]); nessuna collisione: è vegetazione da attraversare."""
+    obs = [o for o in bpy.data.objects if o.type == "MESH"]
+    for k, o in enumerate(sorted(obs, key=lambda o: o.name)):
+        o.parent = None
+        attiva(o)
+        bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+        lo = Vector([min(v.co[i] for v in o.data.vertices) for i in range(3)])
+        hi = Vector([max(v.co[i] for v in o.data.vertices) for i in range(3)])
+        o.data.transform(Matrix.Translation(Vector((-(lo.x + hi.x) / 2, -(lo.y + hi.y) / 2, -lo.z))))
+        t0 = triangoli([o])
+        if t0 > budget:
+            md = o.modifiers.new("riduci", "DECIMATE")
+            md.ratio = budget / t0 * 0.97
+            bpy.ops.object.modifier_apply(modifier="riduci")
+        o.name = f"var{k}"
+        o.data.name = f"var{k}"
+    for o in [o for o in bpy.data.objects if o.type != "MESH"]:
+        bpy.data.objects.remove(o)
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in obs:
+        o.select_set(True)
+    bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", use_selection=True, export_normals=True, export_texcoords=True,
+                              export_materials="EXPORT", export_image_format="AUTO", export_yup=True, export_apply=True)
+    # anteprima: le varianti in fila, solo per guardarle
+    for k, o in enumerate(obs):
+        o.location.x = (k - len(obs) / 2) * 0.6
+    anteprima(obs, prev)
+    print("FATTO", ident, sum(triangoli([o]) for o in obs), "triangoli in", len(obs), "varianti, max", max(triangoli([o]) for o in obs), "lod 0 0 collisioni 0")
 
 
 def costruisci(ricetta, out, prev, ident, budget):

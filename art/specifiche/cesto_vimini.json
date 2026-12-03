@@ -1,0 +1,19 @@
+{
+ "id": "cesto_vimini",
+ "nome": "Cesto di vimini (CC0)",
+ "categoria": "arredo",
+ "descrizione": "cesto di vimini: Poly Haven wicker_basket_01, portato dalla pipeline 2.0.",
+ "pipeline": "importa",
+ "sorgente": "art/source/cc0/wicker_basket_01/wicker_basket_01_1k.gltf",
+ "max_triangoli": 1200,
+ "collisione": "nessuna",
+ "lod": "automatico di Godot",
+ "texture": "PBR 1k del modello (CC0)",
+ "origine": "https://polyhaven.com/a/wicker_basket_01",
+ "licenza": "CC0 1.0 (Poly Haven)",
+ "autore": "Poly Haven",
+ "seed": null,
+ "scene": [
+  "bella_farnia"
+ ]
+}

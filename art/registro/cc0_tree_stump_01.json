@@ -1,0 +1,24 @@
+{
+ "autore": "Rob Tuytel",
+ "categoria": "modello",
+ "costo_eur": 0,
+ "data": "2026-12-03",
+ "descrizione": "Asset CC0 scaricato da Poly Haven",
+ "file": [
+  "art/source/cc0/tree_stump_01/tree_stump_01_1k.gltf",
+  "art/source/cc0/tree_stump_01/tree_stump_01.bin",
+  "art/source/cc0/tree_stump_01/textures/tree_stump_01_diff_1k.jpg",
+  "art/source/cc0/tree_stump_01/textures/tree_stump_01_nor_gl_1k.jpg",
+  "art/source/cc0/tree_stump_01/textures/tree_stump_01_arm_1k.jpg"
+ ],
+ "id": "cc0_tree_stump_01",
+ "kb": 3847.3,
+ "licenza": "CC0 1.0 (Poly Haven, https://polyhaven.com/license)",
+ "modello_generativo": null,
+ "nome": "Tree Stump 01",
+ "origine": "https://polyhaven.com/a/tree_stump_01",
+ "prompt": null,
+ "seed": null,
+ "stato": "SCARICATO",
+ "versione": 1
+}

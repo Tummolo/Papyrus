@@ -103,6 +103,8 @@ def controlla(f, sp):
     if m["senza_uv"] and not m["colori_vertici"]:
         err.append("niente UV e niente colori nei vertici")
     mt = sp.get("max_triangoli")
+    if mt and sp.get("varianti"):   # il budget è per variante
+        mt *= max(1, len(m["mesh"]))
     if mt and m["triangoli"] > mt:
         err.append(f"{m['triangoli']} triangoli su {mt} ammessi")
     att = sp.get("dimensioni_m")
@@ -122,8 +124,9 @@ def percorso(i):
     return next((x for x in c if os.path.exists(x)), None)
 
 
-def blender(*a, script=RICETTE):
-    r = subprocess.run(["blender", "-b", "--factory-startup", "--python", script, "--", *a], capture_output=True, text=True, timeout=900)
+def blender(*a, script=RICETTE, env=None):
+    r = subprocess.run(["blender", "-b", "--factory-startup", "--python", script, "--", *a], capture_output=True, text=True, timeout=900,
+                       env={**os.environ, **(env or {})})
     out = r.stdout + r.stderr
     if "FATTO" not in r.stdout or "Traceback" in out:
         coda = [x for x in out.splitlines() if x.strip()][-12:]
@@ -147,7 +150,8 @@ def genera(ids):
             if sp.get("pipeline") == "costruisci":      # Asset Factory 2.0: PBR CC0, collisioni, LOD (tools/blender/pipeline.py)
                 fatto = blender("costruisci", sp["generatore"], dst, pv, i, str(sp["max_triangoli"]), script=PIPELINE)
             elif sp.get("pipeline") == "importa":       # modello esterno (CC0 o, con budget, Meshy) da art/source/
-                fatto = blender("importa", P(sp["sorgente"]), dst, pv, i, str(sp["max_triangoli"]), *([str(sp["altezza_m"])] if sp.get("altezza_m") else []), script=PIPELINE)
+                fatto = blender("importa", P(sp["sorgente"]), dst, pv, i, str(sp["max_triangoli"]), *([str(sp["altezza_m"])] if sp.get("altezza_m") else []), script=PIPELINE,
+                               env={**({"PAPYRUS_SENZA_COLLISIONE": "1"} if sp.get("collisione") == "nessuna" else {}), **({"PAPYRUS_VARIANTI": "1"} if sp.get("varianti") else {})})
             else:
                 fatto = blender(sp["generatore"], dst, pv)
             print(*fatto)

@@ -1,0 +1,34 @@
+{
+ "autore": "Poly Haven",
+ "avvisi": [],
+ "categoria": "arredo",
+ "collisioni": "nessuna",
+ "costo_eur": 0,
+ "data": "2026-12-03",
+ "descrizione": "pentola smaltata: Poly Haven pot_enamel_01, portato dalla pipeline 2.0.",
+ "dimensioni_m": [
+  0.262,
+  0.18,
+  0.183
+ ],
+ "errori": [],
+ "file": "godot/assets/props/pentola_smaltata.glb",
+ "id": "pentola_smaltata",
+ "licenza": "CC0 1.0 (Poly Haven)",
+ "lod": "automatico di Godot (stima 289 115 triangoli)",
+ "materiali": [
+  "pot_enamel_01"
+ ],
+ "modello_generativo": null,
+ "nome": "Pentola smaltata (CC0)",
+ "origine": "https://polyhaven.com/a/pot_enamel_01",
+ "poligoni": 581,
+ "prompt": null,
+ "scene": [
+  "bella_farnia"
+ ],
+ "seed": null,
+ "stato": "VALIDATO",
+ "texture": "PBR 1k del modello (CC0)",
+ "versione": 1
+}

@@ -1,0 +1,24 @@
+{
+ "autore": "Rob Tuytel, Rico Cilliers",
+ "categoria": "modello",
+ "costo_eur": 0,
+ "data": "2026-12-03",
+ "descrizione": "Asset CC0 scaricato da Poly Haven",
+ "file": [
+  "art/source/cc0/nettle_plant/nettle_plant_1k.gltf",
+  "art/source/cc0/nettle_plant/textures/nettle_plant_arm_1k.jpg",
+  "art/source/cc0/nettle_plant/textures/nettle_plant_nor_gl_1k.jpg",
+  "art/source/cc0/nettle_plant/textures/nettle_plant_diff_1k.jpg",
+  "art/source/cc0/nettle_plant/nettle_plant.bin"
+ ],
+ "id": "cc0_nettle_plant",
+ "kb": 2419.5,
+ "licenza": "CC0 1.0 (Poly Haven, https://polyhaven.com/license)",
+ "modello_generativo": null,
+ "nome": "Nettle Plant",
+ "origine": "https://polyhaven.com/a/nettle_plant",
+ "prompt": null,
+ "seed": null,
+ "stato": "SCARICATO",
+ "versione": 1
+}

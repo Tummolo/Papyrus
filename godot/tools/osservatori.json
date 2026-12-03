@@ -163,6 +163,106 @@
      2,
      0
     ]
+   },
+   {
+    "id": "c_strada",
+    "ancora": "strada:0.25",
+    "verso": "strada:0.35",
+    "gruppo": "campione"
+   },
+   {
+    "id": "c_campo",
+    "ancora": "start",
+    "verso": "lake",
+    "gruppo": "campione"
+   },
+   {
+    "id": "c_campo_vicino",
+    "ancora": "start",
+    "verso": "start",
+    "verso_scarto": [
+     3.5,
+     0.1,
+     3.5
+    ],
+    "gruppo": "campione"
+   },
+   {
+    "id": "c_casa",
+    "ancora": "strada_lotto:0",
+    "verso": "lotto:0",
+    "verso_scarto": [
+     0,
+     1.4,
+     0
+    ],
+    "gruppo": "campione"
+   },
+   {
+    "id": "c_rimessa",
+    "ancora": "indizio:rimessa",
+    "scarto": [
+     0,
+     9
+    ],
+    "verso": "indizio:rimessa",
+    "verso_scarto": [
+     0,
+     1.6,
+     0
+    ],
+    "gruppo": "campione"
+   },
+   {
+    "id": "c_rimessa_dentro",
+    "ancora": "indizio:rimessa",
+    "scarto": [
+     0.2,
+     2.2
+    ],
+    "verso": "indizio:rimessa",
+    "verso_scarto": [
+     0.3,
+     1.4,
+     -1.9
+    ],
+    "gruppo": "campione"
+   },
+   {
+    "id": "c_edicola",
+    "ancora": "luogo:edicola_bonifica",
+    "scarto": [
+     3,
+     5
+    ],
+    "verso": "luogo:edicola_bonifica",
+    "gruppo": "campione"
+   },
+   {
+    "id": "c_edicola_vicino",
+    "ancora": "luogo:edicola_bonifica",
+    "scarto": [
+     0.4,
+     2.6
+    ],
+    "verso": "luogo:edicola_bonifica",
+    "verso_scarto": [
+     0,
+     1.5,
+     0
+    ],
+    "gruppo": "campione"
+   },
+   {
+    "id": "c_interno",
+    "ancora": "stanza:0",
+    "verso": "stanza:0",
+    "verso_scarto": [
+     3,
+     1.3,
+     2
+    ],
+    "gruppo": "campione"
    }
   ],
   "colle_piuccio": [

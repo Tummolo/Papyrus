@@ -1,0 +1,19 @@
+{
+ "id": "ceppo",
+ "nome": "Ceppo d'albero tagliato (CC0)",
+ "categoria": "vegetazione",
+ "descrizione": "ceppo d'albero tagliato: Poly Haven tree_stump_01, portato dalla pipeline 2.0.",
+ "pipeline": "importa",
+ "sorgente": "art/source/cc0/tree_stump_01/tree_stump_01_1k.gltf",
+ "max_triangoli": 800,
+ "collisione": "nel modello",
+ "lod": "automatico di Godot",
+ "texture": "PBR 1k del modello (CC0)",
+ "origine": "https://polyhaven.com/a/tree_stump_01",
+ "licenza": "CC0 1.0 (Poly Haven)",
+ "autore": "Poly Haven",
+ "seed": null,
+ "scene": [
+  "bella_farnia"
+ ]
+}

@@ -1,0 +1,45 @@
+{
+ "autore": "Poly Haven",
+ "avvisi": [],
+ "categoria": "arredo",
+ "collisioni": "nessuna",
+ "costo_eur": 0,
+ "data": "2026-12-03",
+ "descrizione": "bottiglie di vino: Poly Haven wine_bottles_01, portato dalla pipeline 2.0.",
+ "dimensioni_m": [
+  0.679,
+  0.332,
+  0.082
+ ],
+ "errori": [],
+ "file": "godot/assets/props/bottiglie_vino.glb",
+ "id": "bottiglie_vino",
+ "licenza": "CC0 1.0 (Poly Haven)",
+ "lod": "automatico di Godot (stima 724 288 triangoli)",
+ "materiali": [
+  "wine_bottles_01_glass_orange",
+  "wine_bottles_01_seal_cork",
+  "wine_bottles_01_wine_red",
+  "wine_bottles_01_ftero_vinea_02",
+  "wine_bottles_01_glass_yellow",
+  "wine_bottles_01_wine_clear",
+  "wine_bottles_01_clearwater",
+  "wine_bottles_01_glass_clear",
+  "wine_bottles_01_wine_light_red",
+  "wine_bottles_01_intertwine",
+  "wine_bottles_01_glass_green",
+  "wine_bottles_01_ftero_vinea_01"
+ ],
+ "modello_generativo": null,
+ "nome": "Bottiglie di vino (CC0)",
+ "origine": "https://polyhaven.com/a/wine_bottles_01",
+ "poligoni": 1452,
+ "prompt": null,
+ "scene": [
+  "bella_farnia"
+ ],
+ "seed": null,
+ "stato": "VALIDATO",
+ "texture": "PBR 1k del modello (CC0)",
+ "versione": 1
+}

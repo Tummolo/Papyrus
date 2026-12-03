@@ -1,0 +1,24 @@
+{
+ "autore": "Kirill Sannikov",
+ "categoria": "modello",
+ "costo_eur": 0,
+ "data": "2026-12-03",
+ "descrizione": "Asset CC0 scaricato da Poly Haven",
+ "file": [
+  "art/source/cc0/painted_wooden_table/painted_wooden_table_1k.gltf",
+  "art/source/cc0/painted_wooden_table/textures/painted_wooden_table_nor_gl_1k.jpg",
+  "art/source/cc0/painted_wooden_table/textures/painted_wooden_table_diff_1k.jpg",
+  "art/source/cc0/painted_wooden_table/painted_wooden_table.bin",
+  "art/source/cc0/painted_wooden_table/textures/painted_wooden_table_arm_1k.jpg"
+ ],
+ "id": "cc0_painted_wooden_table",
+ "kb": 1737.8,
+ "licenza": "CC0 1.0 (Poly Haven, https://polyhaven.com/license)",
+ "modello_generativo": null,
+ "nome": "Painted Wooden Table",
+ "origine": "https://polyhaven.com/a/painted_wooden_table",
+ "prompt": null,
+ "seed": null,
+ "stato": "SCARICATO",
+ "versione": 1
+}

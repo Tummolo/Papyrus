@@ -1,0 +1,19 @@
+{
+ "id": "annaffiatoio",
+ "nome": "Annaffiatoio di metallo (CC0)",
+ "categoria": "attrezzo",
+ "descrizione": "annaffiatoio di metallo: Poly Haven watering_can_metal_01, portato dalla pipeline 2.0.",
+ "pipeline": "importa",
+ "sorgente": "art/source/cc0/watering_can_metal_01/watering_can_metal_01_1k.gltf",
+ "max_triangoli": 800,
+ "collisione": "nessuna",
+ "lod": "automatico di Godot",
+ "texture": "PBR 1k del modello (CC0)",
+ "origine": "https://polyhaven.com/a/watering_can_metal_01",
+ "licenza": "CC0 1.0 (Poly Haven)",
+ "autore": "Poly Haven",
+ "seed": null,
+ "scene": [
+  "bella_farnia"
+ ]
+}

@@ -1737,6 +1737,12 @@ func t_suoni() -> void:
 func t_osserva(zid: String) -> void:
 	var conf: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tools/osservatori.json"))
 	var views: Array = conf["zone"].get(zid, [])
+	# --gruppo=campione: solo le viste di quel gruppo (la scena campione di M2.1); senza: solo quelle senza gruppo
+	var gruppo := ""
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--gruppo="):
+			gruppo = a.substr(9)
+	views = views.filter(func(v): return String(v.get("gruppo", "")) == gruppo)
 	if not _check(not views.is_empty(), "ci sono punti di osservazione per %s" % zid):
 		return
 	var q := int(conf["qualita"])

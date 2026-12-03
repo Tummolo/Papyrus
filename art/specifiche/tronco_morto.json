@@ -1,0 +1,19 @@
+{
+ "id": "tronco_morto",
+ "nome": "Tronco caduto (CC0)",
+ "categoria": "vegetazione",
+ "descrizione": "tronco caduto: Poly Haven dead_tree_trunk, portato dalla pipeline 2.0.",
+ "pipeline": "importa",
+ "sorgente": "art/source/cc0/dead_tree_trunk/dead_tree_trunk_1k.gltf",
+ "max_triangoli": 2000,
+ "collisione": "nel modello",
+ "lod": "automatico di Godot",
+ "texture": "PBR 1k del modello (CC0)",
+ "origine": "https://polyhaven.com/a/dead_tree_trunk",
+ "licenza": "CC0 1.0 (Poly Haven)",
+ "autore": "Poly Haven",
+ "seed": null,
+ "scene": [
+  "bella_farnia"
+ ]
+}

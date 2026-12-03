@@ -1,0 +1,23 @@
+{
+ "autore": "Rob Tuytel",
+ "categoria": "texture",
+ "costo_eur": 0,
+ "data": "2026-12-03",
+ "descrizione": "Asset CC0 scaricato da Poly Haven",
+ "file": [
+  "art/source/cc0/texture/aerial_grass_rock/colore.jpg",
+  "art/source/cc0/texture/aerial_grass_rock/normale.jpg",
+  "art/source/cc0/texture/aerial_grass_rock/rugosita.jpg",
+  "art/source/cc0/texture/aerial_grass_rock/occlusione.jpg"
+ ],
+ "id": "cc0_aerial_grass_rock",
+ "kb": 2383.2,
+ "licenza": "CC0 1.0 (Poly Haven, https://polyhaven.com/license)",
+ "modello_generativo": null,
+ "nome": "Aerial Grass Rock",
+ "origine": "https://polyhaven.com/a/aerial_grass_rock",
+ "prompt": null,
+ "seed": null,
+ "stato": "SCARICATO",
+ "versione": 1
+}

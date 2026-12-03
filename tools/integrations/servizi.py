@@ -2,6 +2,7 @@
 """Client dei servizi esterni di Papyrus, con il budget come cancello.
   meshy prova                  smoke test senza chiave: l'API risponde 401 senza consumare (Meshy non ha una chiave di prova pubblica)
   meshy testo "PROMPT"         anteprima text-to-3D (crediti veri: serve MESHY_API_KEY e budget in COST_TRACKER)
+  meshy anteprima_prompt "SOGGETTO" [tipo]   mostra il prompt con la direzione artistica (stile.json), senza chiamare nulla
   meshy stato ID               stato di un lavoro; con --scarica DEST scarica il GLB quando è pronto
   elevenlabs prova             smoke test senza chiave: l'API risponde e rifiuta (401) senza consumare nulla
   elevenlabs effetto "TESTO" SECONDI DEST.mp3   effetto sonoro (crediti veri: serve ELEVENLABS_API_KEY e budget)
@@ -64,9 +65,20 @@ def meshy_prova():
     return 0 if st == 401 else 1
 
 
-def meshy_testo(prompt):
+STILE = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "stile.json")))
+
+
+def prompt_meshy(soggetto, tipo="attrezzo"):
+    """Prompt con la direzione artistica davanti (stile.json): lo stesso per ogni asset, così restano coerenti."""
+    t = STILE["tipi"].get(tipo, STILE["tipi"]["attrezzo"])
+    return f"{soggetto}. {t['meshy']}. {STILE['comune']}. Palette: {STILE['palette']}.", STILE["negativo"], t["budget_triangoli"]
+
+
+def meshy_testo(prompt, tipo="attrezzo"):
     chiave = cancello("meshy", "MESHY_API_KEY")
-    st, r = http("POST", MESHY, {"prompt": prompt, "should_texture": False}, {"Authorization": f"Bearer {chiave}"})
+    testo, neg, budget = prompt_meshy(prompt, tipo)
+    st, r = http("POST", MESHY, {"prompt": testo[:600], "negative_prompt": neg, "should_texture": False, "target_polycount": budget},
+                 {"Authorization": f"Bearer {chiave}"})
     print(st, r)
 
 
@@ -114,7 +126,8 @@ def comfy_prova():
 
 def comfy_immagine(prompt, dest):
     flusso = json.load(open(os.path.join(os.path.dirname(__file__), "comfyui_concept.json")))
-    flusso["6"]["inputs"]["text"] = prompt
+    flusso["6"]["inputs"]["text"] = f"{prompt}. {STILE['comune']}. {STILE['comfyui']['concept']}. Palette: {STILE['palette']}"
+    flusso["7"]["inputs"]["text"] = STILE["negativo"]
     st, r = http("POST", f"{COMFY}/prompt", {"prompt": flusso}, timeout=30)
     pid = r.get("prompt_id")
     if not pid:
@@ -149,7 +162,8 @@ if __name__ == "__main__":
     if not a:
         sys.exit(__doc__)
     s, c, r = a[0], (a[1] if len(a) > 1 else ""), a[2:]
-    f = {("meshy", "prova"): lambda: meshy_prova(), ("meshy", "testo"): lambda: meshy_testo(r[0]),
+    f = {("meshy", "prova"): lambda: meshy_prova(), ("meshy", "testo"): lambda: meshy_testo(r[0], r[1] if len(r) > 1 else "attrezzo"),
+         ("meshy", "anteprima_prompt"): lambda: print(*prompt_meshy(r[0], r[1] if len(r) > 1 else "attrezzo"), sep="\n"),
          ("meshy", "stato"): lambda: meshy_stato(r[0], r[2] if len(r) > 2 and r[1] == "--scarica" else None),
          ("elevenlabs", "prova"): lambda: eleven_prova(), ("elevenlabs", "effetto"): lambda: eleven_effetto(*r[:3]),
          ("comfyui", "prova"): lambda: comfy_prova(), ("comfyui", "immagine"): lambda: comfy_immagine(*r[:2]),

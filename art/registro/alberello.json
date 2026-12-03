@@ -1,0 +1,38 @@
+{
+ "autore": "Poly Haven",
+ "avvisi": [],
+ "categoria": "vegetazione",
+ "collisioni": "nel modello",
+ "costo_eur": 0,
+ "data": "2026-12-03",
+ "descrizione": "alberello isolato: Poly Haven tree_small_02, portato dalla pipeline 2.0.",
+ "dimensioni_m": [
+  2.875,
+  4.5,
+  4.27
+ ],
+ "errori": [
+  "42886 triangoli su 6000 ammessi"
+ ],
+ "file": "godot/assets/props/alberello.glb",
+ "id": "alberello",
+ "licenza": "CC0 1.0 (Poly Haven)",
+ "lod": "automatico di Godot (stima 42876 42876 triangoli)",
+ "materiali": [
+  "tree_small_02_branches",
+  "tree_small_02_leaves",
+  "tree_small_02_trunk"
+ ],
+ "modello_generativo": null,
+ "nome": "Alberello isolato (CC0)",
+ "origine": "https://polyhaven.com/a/tree_small_02",
+ "poligoni": 42886,
+ "prompt": null,
+ "scene": [
+  "bella_farnia"
+ ],
+ "seed": null,
+ "stato": "ERRORE",
+ "texture": "PBR 1k del modello (CC0)",
+ "versione": 1
+}

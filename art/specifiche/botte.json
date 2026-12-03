@@ -1,0 +1,19 @@
+{
+ "id": "botte",
+ "nome": "Botte di legno (CC0)",
+ "categoria": "attrezzo",
+ "descrizione": "botte di legno: Poly Haven wine_barrel_01, portato dalla pipeline 2.0.",
+ "pipeline": "importa",
+ "sorgente": "art/source/cc0/wine_barrel_01/wine_barrel_01_1k.gltf",
+ "max_triangoli": 1000,
+ "collisione": "nel modello",
+ "lod": "automatico di Godot",
+ "texture": "PBR 1k del modello (CC0)",
+ "origine": "https://polyhaven.com/a/wine_barrel_01",
+ "licenza": "CC0 1.0 (Poly Haven)",
+ "autore": "Poly Haven",
+ "seed": null,
+ "scene": [
+  "bella_farnia"
+ ]
+}

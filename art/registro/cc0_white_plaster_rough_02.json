@@ -1,0 +1,23 @@
+{
+ "autore": "Rob Tuytel",
+ "categoria": "texture",
+ "costo_eur": 0,
+ "data": "2026-12-03",
+ "descrizione": "Asset CC0 scaricato da Poly Haven",
+ "file": [
+  "art/source/cc0/texture/white_plaster_rough_02/colore.jpg",
+  "art/source/cc0/texture/white_plaster_rough_02/normale.jpg",
+  "art/source/cc0/texture/white_plaster_rough_02/rugosita.jpg",
+  "art/source/cc0/texture/white_plaster_rough_02/occlusione.jpg"
+ ],
+ "id": "cc0_white_plaster_rough_02",
+ "kb": 1939.7,
+ "licenza": "CC0 1.0 (Poly Haven, https://polyhaven.com/license)",
+ "modello_generativo": null,
+ "nome": "White Plaster Rough 02",
+ "origine": "https://polyhaven.com/a/white_plaster_rough_02",
+ "prompt": null,
+ "seed": null,
+ "stato": "SCARICATO",
+ "versione": 1
+}

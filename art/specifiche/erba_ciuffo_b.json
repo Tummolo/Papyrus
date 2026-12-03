@@ -1,0 +1,20 @@
+{
+ "id": "erba_ciuffo_b",
+ "nome": "Ciuffo d'erba bassa (CC0)",
+ "categoria": "vegetazione",
+ "descrizione": "ciuffo d'erba bassa: Poly Haven grass_medium_02, portato dalla pipeline 2.0.",
+ "pipeline": "importa",
+ "sorgente": "art/source/cc0/grass_medium_02/grass_medium_02_1k.gltf",
+ "max_triangoli": 250,
+ "collisione": "nessuna",
+ "lod": "automatico di Godot",
+ "texture": "PBR 1k del modello (CC0)",
+ "origine": "https://polyhaven.com/a/grass_medium_02",
+ "licenza": "CC0 1.0 (Poly Haven)",
+ "autore": "Poly Haven",
+ "seed": null,
+ "scene": [
+  "bella_farnia"
+ ],
+ "varianti": true
+}

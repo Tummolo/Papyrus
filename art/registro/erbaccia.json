@@ -1,0 +1,35 @@
+{
+ "autore": "Poly Haven",
+ "avvisi": [],
+ "categoria": "vegetazione",
+ "collisioni": "nessuna",
+ "costo_eur": 0,
+ "data": "2026-12-03",
+ "descrizione": "erbaccia dei bordi strada: Poly Haven weed_plant_02, portato dalla pipeline 2.0.",
+ "dimensioni_m": [
+  0.22,
+  0.072,
+  0.291
+ ],
+ "errori": [],
+ "file": "godot/assets/props/erbaccia.glb",
+ "id": "erbaccia",
+ "licenza": "CC0 1.0 (Poly Haven)",
+ "lod": "automatico di Godot (stima 0 0 triangoli)",
+ "materiali": [
+  "weed_plant_02",
+  "weed_plant_02.001"
+ ],
+ "modello_generativo": null,
+ "nome": "Erbaccia dei bordi strada (CC0)",
+ "origine": "https://polyhaven.com/a/weed_plant_02",
+ "poligoni": 1937,
+ "prompt": null,
+ "scene": [
+  "bella_farnia"
+ ],
+ "seed": null,
+ "stato": "VALIDATO",
+ "texture": "PBR 1k del modello (CC0)",
+ "versione": 2
+}

@@ -1,0 +1,20 @@
+{
+ "id": "ortica",
+ "nome": "Ortica lungo i muri (CC0)",
+ "categoria": "vegetazione",
+ "descrizione": "ortica lungo i muri: Poly Haven nettle_plant, portato dalla pipeline 2.0.",
+ "pipeline": "importa",
+ "sorgente": "art/source/cc0/nettle_plant/nettle_plant_1k.gltf",
+ "max_triangoli": 500,
+ "collisione": "nessuna",
+ "lod": "automatico di Godot",
+ "texture": "PBR 1k del modello (CC0)",
+ "origine": "https://polyhaven.com/a/nettle_plant",
+ "licenza": "CC0 1.0 (Poly Haven)",
+ "autore": "Poly Haven",
+ "seed": null,
+ "scene": [
+  "bella_farnia"
+ ],
+ "varianti": true
+}

@@ -1,0 +1,27 @@
+{
+ "autore": "James Ray Cock",
+ "categoria": "modello",
+ "costo_eur": 0,
+ "data": "2026-12-03",
+ "descrizione": "Asset CC0 scaricato da Poly Haven",
+ "file": [
+  "art/source/cc0/hanging_picture_frame_01/hanging_picture_frame_01_1k.gltf",
+  "art/source/cc0/hanging_picture_frame_01/textures/hanging_picture_frame_01_artwork_roughness_1k.jpg",
+  "art/source/cc0/hanging_picture_frame_01/hanging_picture_frame_01.bin",
+  "art/source/cc0/hanging_picture_frame_01/textures/hanging_picture_frame_01_artwork_diff_1k.jpg",
+  "art/source/cc0/hanging_picture_frame_01/textures/hanging_picture_frame_01_artwork_nor_gl_1k.jpg",
+  "art/source/cc0/hanging_picture_frame_01/textures/hanging_picture_frame_01_arm_1k.jpg",
+  "art/source/cc0/hanging_picture_frame_01/textures/hanging_picture_frame_01_nor_gl_1k.jpg",
+  "art/source/cc0/hanging_picture_frame_01/textures/hanging_picture_frame_01_diff_1k.jpg"
+ ],
+ "id": "cc0_hanging_picture_frame_01",
+ "kb": 388.2,
+ "licenza": "CC0 1.0 (Poly Haven, https://polyhaven.com/license)",
+ "modello_generativo": null,
+ "nome": "Hanging Picture Frame 01",
+ "origine": "https://polyhaven.com/a/hanging_picture_frame_01",
+ "prompt": null,
+ "seed": null,
+ "stato": "SCARICATO",
+ "versione": 1
+}

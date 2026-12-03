@@ -1,0 +1,33 @@
+{
+ "autore": "Rico Cilliers, Jurita Burger",
+ "categoria": "modello",
+ "costo_eur": 0,
+ "data": "2026-12-03",
+ "descrizione": "Asset CC0 scaricato da Poly Haven",
+ "file": [
+  "art/source/cc0/wine_bottles_01/wine_bottles_01_1k.gltf",
+  "art/source/cc0/wine_bottles_01/textures/wine_bottles_01_label_ftero_vinea_02_arm_1k.jpg",
+  "art/source/cc0/wine_bottles_01/textures/wine_bottles_01_label_ftero_vinea_01_diff_1k.jpg",
+  "art/source/cc0/wine_bottles_01/textures/wine_bottles_01_label_intertwine_01_arm_1k.jpg",
+  "art/source/cc0/wine_bottles_01/textures/wine_bottles_01_label_clearwater_crystals_01_diff_1k.jpg",
+  "art/source/cc0/wine_bottles_01/textures/wine_bottles_01_label_ftero_vinea_01_arm_1k.jpg",
+  "art/source/cc0/wine_bottles_01/textures/wine_bottles_01_label_clearwater_crystals_01_arm_1k.jpg",
+  "art/source/cc0/wine_bottles_01/textures/wine_bottles_01_label_ftero_vinea_02_diff_1k.jpg",
+  "art/source/cc0/wine_bottles_01/textures/wine_bottles_01_paper_nor_gl_1k.jpg",
+  "art/source/cc0/wine_bottles_01/wine_bottles_01.bin",
+  "art/source/cc0/wine_bottles_01/textures/wine_bottles_01_label_intertwine_01_diff_1k.jpg",
+  "art/source/cc0/wine_bottles_01/textures/wine_bottles_01_diff_1k.jpg",
+  "art/source/cc0/wine_bottles_01/textures/wine_bottles_01_nor_gl_1k.jpg",
+  "art/source/cc0/wine_bottles_01/textures/wine_bottles_01_arm_1k.jpg"
+ ],
+ "id": "cc0_wine_bottles_01",
+ "kb": 3817.7,
+ "licenza": "CC0 1.0 (Poly Haven, https://polyhaven.com/license)",
+ "modello_generativo": null,
+ "nome": "Wine Bottles 01",
+ "origine": "https://polyhaven.com/a/wine_bottles_01",
+ "prompt": null,
+ "seed": null,
+ "stato": "SCARICATO",
+ "versione": 1
+}

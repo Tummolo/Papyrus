@@ -1,0 +1,19 @@
+{
+ "id": "arbusto_b",
+ "nome": "Arbusto (CC0)",
+ "categoria": "vegetazione",
+ "descrizione": "arbusto: Poly Haven shrub_02, portato dalla pipeline 2.0.",
+ "pipeline": "importa",
+ "sorgente": "art/source/cc0/shrub_02/shrub_02_1k.gltf",
+ "max_triangoli": 1500,
+ "collisione": "nel modello",
+ "lod": "automatico di Godot",
+ "texture": "PBR 1k del modello (CC0)",
+ "origine": "https://polyhaven.com/a/shrub_02",
+ "licenza": "CC0 1.0 (Poly Haven)",
+ "autore": "Poly Haven",
+ "seed": null,
+ "scene": [
+  "bella_farnia"
+ ]
+}

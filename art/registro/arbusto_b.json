@@ -1,0 +1,34 @@
+{
+ "autore": "Poly Haven",
+ "avvisi": [],
+ "categoria": "vegetazione",
+ "collisioni": "nel modello",
+ "costo_eur": 0,
+ "data": "2026-12-03",
+ "descrizione": "arbusto: Poly Haven shrub_02, portato dalla pipeline 2.0.",
+ "dimensioni_m": [
+  6.027,
+  1.689,
+  2.284
+ ],
+ "errori": [],
+ "file": "godot/assets/props/arbusto_b.glb",
+ "id": "arbusto_b",
+ "licenza": "CC0 1.0 (Poly Haven)",
+ "lod": "automatico di Godot (stima 723 538 triangoli)",
+ "materiali": [
+  "shrub_02"
+ ],
+ "modello_generativo": null,
+ "nome": "Arbusto (CC0)",
+ "origine": "https://polyhaven.com/a/shrub_02",
+ "poligoni": 1450,
+ "prompt": null,
+ "scene": [
+  "bella_farnia"
+ ],
+ "seed": null,
+ "stato": "VALIDATO",
+ "texture": "PBR 1k del modello (CC0)",
+ "versione": 1
+}

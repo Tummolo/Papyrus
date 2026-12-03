@@ -1,0 +1,28 @@
+{
+ "autore": "Monsta3D",
+ "categoria": "modello",
+ "costo_eur": 0,
+ "data": "2026-12-03",
+ "descrizione": "Asset CC0 scaricato da Poly Haven",
+ "file": [
+  "art/source/cc0/vintage_oil_lamp/vintage_oil_lamp_1k.gltf",
+  "art/source/cc0/vintage_oil_lamp/textures/vintage_oil_lamp_glass_diff_1k.jpg",
+  "art/source/cc0/vintage_oil_lamp/textures/vintage_oil_lamp_nor_gl_1k.jpg",
+  "art/source/cc0/vintage_oil_lamp/textures/vintage_oil_lamp_flame_diff_1k.jpg",
+  "art/source/cc0/vintage_oil_lamp/textures/vintage_oil_lamp_diff_1k.jpg",
+  "art/source/cc0/vintage_oil_lamp/vintage_oil_lamp.bin",
+  "art/source/cc0/vintage_oil_lamp/textures/vintage_oil_lamp_glass_nor_gl_1k.jpg",
+  "art/source/cc0/vintage_oil_lamp/textures/vintage_oil_lamp_arm_1k.jpg",
+  "art/source/cc0/vintage_oil_lamp/textures/vintage_oil_lamp_glass_arm_1k.jpg"
+ ],
+ "id": "cc0_vintage_oil_lamp",
+ "kb": 2021.5,
+ "licenza": "CC0 1.0 (Poly Haven, https://polyhaven.com/license)",
+ "modello_generativo": null,
+ "nome": "Vintage Oil Lamp",
+ "origine": "https://polyhaven.com/a/vintage_oil_lamp",
+ "prompt": null,
+ "seed": null,
+ "stato": "SCARICATO",
+ "versione": 1
+}

@@ -40,7 +40,7 @@ done
 # 2. riferimenti res:// e portabilità (maiuscole, percorsi assoluti, nomi vietati su Windows)
 if python3 "$C/tools/validation/controlla_windows.py" > "$TMP/portabilita.txt" 2>&1; then ok "portabilità: $(tail -1 "$TMP/portabilita.txt")"; else no "portabilità: $(tail -1 "$TMP/portabilita.txt")"; cat "$TMP/portabilita.txt" >> "$R"; fi
 if grep -rIl --exclude-dir=.git -e "/Users/" -e "C:\\\\Users\\\\" "$C/godot" > "$TMP/assoluti.txt" 2>/dev/null; then no "percorsi assoluti nel gioco: $(tr '\n' ' ' < "$TMP/assoluti.txt")"; else ok "nessun percorso assoluto in godot/"; fi
-if grep -rIlE "(sk-ant-|msy_[A-Za-z0-9]{20,}|xi-api-key: [A-Za-z0-9]{10,}|ghp_[A-Za-z0-9]{20,})" "$C" --exclude-dir=.git > "$TMP/chiavi.txt" 2>/dev/null; then no "possibili chiavi nel repository: $(tr '\n' ' ' < "$TMP/chiavi.txt")"; else ok "nessuna chiave API nel repository"; fi
+if grep -rIlE "(sk-ant-|msy_[A-Za-z0-9]{20,}|xi-api-key: [A-Za-z0-9]{10,}|ghp_[A-Za-z0-9]{20,})" "$C" --exclude-dir=.git --exclude=verifica_installazione.sh > "$TMP/chiavi.txt" 2>/dev/null; then no "possibili chiavi nel repository: $(tr '\n' ' ' < "$TMP/chiavi.txt")"; else ok "nessuna chiave API nel repository"; fi
 
 # 3. script di avvio: trova (o scarica) Godot senza aprire il gioco
 export PAPYRUS_SOLO_PROVA=1

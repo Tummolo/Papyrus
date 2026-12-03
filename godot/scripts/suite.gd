@@ -741,6 +741,69 @@ func t_lotti() -> void:
 	await _shot("muretto")
 
 
+## Il morso degli zombie (M5-01): a contatto ferisce, attraverso un muro o un muretto dei lotti no.
+func t_morso() -> void:
+	m.start_zone("bella_farnia", false)
+	await _wait(1.5)
+	var muro: CollisionShape3D = null
+	for cs in m.world.muri_bassi.get_children():
+		if (cs.shape as BoxShape3D).size.x > 1.9:
+			muro = cs
+			break
+	var n: Vector3 = muro.global_basis.z
+	n.y = 0.0
+	n = n.normalized()
+	var base := Vector3(muro.global_position.x, 0, muro.global_position.z)
+	# davanti al muretto, verso la strada: lo spazio libero per le prime due prove
+	var libero := base + n * 3.0
+	var casi := [
+		["senza ostacoli", libero, libero + n * 1.0, false, true],
+		["muro in mezzo", libero, libero + n * 1.0, true, false],
+		["muretto dei lotti in mezzo", base + n * 0.6, base - n * 0.6, false, false],
+	]
+	var k := 0
+	for c in casi:
+		for q in m.zombies:
+			(q["body"] as Node3D).global_position.y = -60.0
+			q["dead"] = true
+		var pp: Vector3 = c[1]
+		var zp: Vector3 = c[2]
+		var muro_vero: StaticBody3D = null
+		if c[3]:
+			muro_vero = StaticBody3D.new()
+			muro_vero.collision_layer = m.L_WORLD
+			var cs := CollisionShape3D.new()
+			var bx := BoxShape3D.new()
+			bx.size = Vector3(6.0, 3.0, 0.2)
+			cs.shape = bx
+			muro_vero.add_child(cs)
+			m.add_child(muro_vero)
+			muro_vero.global_transform = Transform3D(muro.global_basis.orthonormalized(), (pp + zp) * 0.5 + Vector3(0, 1.5, 0))
+		_teleport(pp)
+		var z: Dictionary = m._make_zombie("contadino", zp, 960 + k)
+		k += 1
+		z["state"] = "chase"
+		await _wait(0.2)
+		m.hp = 100.0
+		var zb: Node3D = z["body"]
+		var fermo := func():
+			# lo zombie resta al suo posto: non scavalca, non gira attorno
+			zb.global_position = Vector3(zp.x, zb.global_position.y, zp.z)
+			(zb as CharacterBody3D).velocity = Vector3.ZERO
+			_teleport(pp)
+		var morso := await _until(func(): return m.hp < 100.0, 5.0, fermo)
+		var d: float = zb.global_position.distance_to(m.player.global_position)
+		if c[4]:
+			_check(morso, "%s: lo zombie a %.2f m morde (vita %.0f)" % [c[0], d, m.hp])
+		else:
+			_check(not morso, "%s: lo zombie a %.2f m non morde in 5 s (vita %.0f)" % [c[0], d, m.hp])
+		_info("%s: distanza %.2f m, portata %.2f m" % [c[0], d, float(Creatures.TYPES["contadino"]["reach"])])
+		m._damage(z, 9999.0, false)
+		if muro_vero != null:
+			muro_vero.queue_free()
+		await _wait(0.5)
+
+
 ## Le tre qualità: FPS medi e minimi a Sabaudia (la zona più pesante).
 func t_qualita() -> void:
 	m.start_zone("sabaudia", false)

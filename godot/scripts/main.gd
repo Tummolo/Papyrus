@@ -2125,7 +2125,7 @@ func _update_play(dt: float) -> void:
 			if z["atk_t"] < 0.7:
 				if z["atk_t"] > 0.35 and not z.get("bit", true):
 					z["bit"] = true
-					if dist < float(t["reach"]) + 0.35:
+					if dist < float(t["reach"]) + 0.35 and _morso_libero(body):
 						_hurt(float(t["dmg"]) * (0.6 if z.get("weak_t", 0.0) > 0.0 else 1.0))
 			else:
 				var dir := to_p.normalized()
@@ -2342,7 +2342,7 @@ func _boss_special(z: Dictionary, to_p: Vector3, dist: float, dt: float) -> bool
 					# carica a testa bassa: corregge un po' la mira all'inizio, poi va dritto
 					if z["special_t"] > 0.95:
 						body.velocity = body.velocity.lerp(to_p.normalized() * 10.0, minf(1.0, dt * 3.0))
-					if dist < 2.4 and not z["chg_hit"]:
+					if dist < 2.4 and not z["chg_hit"] and _morso_libero(body):
 						z["chg_hit"] = true
 						_hurt(22.0)
 						player.velocity += to_p.normalized() * 9.0
@@ -2438,6 +2438,14 @@ func _boss_special(z: Dictionary, to_p: Vector3, dist: float, dt: float) -> bool
 func _sees(body: Node3D) -> bool:
 	var hit := _ray(body.global_position + Vector3(0, 1.6, 0), cam.global_position, L_WORLD)
 	return hit.is_empty()
+
+
+## Il morso e la carica non passano muri, porte chiuse (L_WORLD) e muretti dei lotti (16, che altrimenti
+## fermano solo chi cammina). Raggio fra i petti a 1 m da terra, sotto il colmo dei muretti (1,3 m);
+## si lancia solo nel fotogramma del colpo.
+func _morso_libero(body: Node3D) -> bool:
+	var h := Vector3(0, 1.0, 0)
+	return _ray(body.global_position + h, player.global_position + h, L_WORLD | 16).is_empty()
 
 
 func _start_horde() -> void:

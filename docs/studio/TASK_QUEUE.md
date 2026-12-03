@@ -20,7 +20,7 @@ Stati: TODO, IN_PROGRESS, TESTING, REVIEW, DONE, BLOCKED. DONE solo se verificat
 |---|---|---|---|
 | BUG-01 | `boss_sabaudia` intermittente | IN_PROGRESS | Causa separata tra bot e gioco con la diagnosi dei danni e la variante `boss_sabaudia_solo` |
 | M3-01 | Punti deboli: pustola di Maze e cuore di Lino come la testa (storia.md BOSS-01/03) | DONE | `_weak_hit` in main.gd; prova `punti_deboli` OK, e fallisce con la mutazione |
-| M3-02 | `boss.py`: le anse della campana e la catena di Lino sono cerchi senza facce; la catena ora si disegna in `creatures.gd` | TODO | Maglie nel GLB, pezza rimossa |
+| M3-02 | Anse della campana e catena di Lino | DONE | Anelli veri nel GLB (boss.py), pezza di 12 tori tolta; foto in galleria (3/12) |
 | M5-01 | Morso attraverso muri, porte e muretti | DONE | `_morso_libero` (game-programmer, ciclo 1); prova `morso` fallisce prima e passa dopo |
 | M7-01 | Primo disegno di una zona: circa 10 s su Iris (compilazione degli shader); Bella Farnia +1,5 s con la slice | IN_PROGRESS | Tempi divisi per passo, poi sotto i 4 s o schermata di caricamento che avanza |
 | M7-02 | Costi misurati a strada_25 (Media): ombre del sole 8,5 ms, SSAO 2,7, lampade 2,7, erba 4 | TODO | Soglie decise per Bassa/Media/Alta |
@@ -31,3 +31,4 @@ Stati: TODO, IN_PROGRESS, TESTING, REVIEW, DONE, BLOCKED. DONE solo se verificat
 | M2-04 | Slice 2.0: interno arredato, lago verde leggibile, papiri, fogli, ombre morbide, orizzonte | IN_PROGRESS | Ciclo 1 (`docs/studio/ciclo/2026-12-03/`) |
 | ART-01 | «cassette» è il nuovo sostegno dei fogli in tutte le zone, l'edicola ovunque compaia | REVIEW | L'autore approva con la slice |
 | TD-08 | Gli agenti di `.claude/agents/` vanno verificati in una sessione nuova (oggi girano come agenti generici vincolati al ruolo) | TODO | Un agente di sola lettura parte col suo nome |
+| ART-02 | Bosco del Circeo: i menhir dei fuochi sono scatole nude illuminate di arancio (ART_BIBLE 6), visto nel video `bosco_circeo_notte.mp4` | TODO | Dopo l'approvazione dello stile (DEC-01): fuori dalla slice |

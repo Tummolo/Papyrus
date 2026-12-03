@@ -68,6 +68,10 @@ uniform vec3 tip_col : source_color = vec3(0.38, 0.42, 0.22);
 uniform float amp = 0.12;
 uniform vec2 hole_c = vec2(9999.0);
 uniform float hole_r = 0.0;
+uniform float slice = 0.0;   // 1 = erba di Bella Farnia (oliva e paglia, lame sottili), 0 = erba di prima
+uniform vec3 olive_col : source_color = vec3(0.33, 0.33, 0.15);
+uniform vec3 straw_col : source_color = vec3(0.56, 0.48, 0.28);
+varying float patch;
 float h11(float n) { return fract(sin(n) * 43758.5453); }
 float h21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 void vertex() {
@@ -83,6 +87,8 @@ void vertex() {
 	float rot = h21(pos * 1.7) * 6.283;
 	float hh = clamp(VERTEX.y / 0.45, 0.0, 1.0);
 	vec3 v = VERTEX * s;
+	v.y *= mix(1.0, 0.5 + h21(pos * 2.3) * 1.1, slice);   // ciuffi bassi e alti, non un tappeto alla stessa quota
+	patch = smoothstep(0.35, 0.75, h21(floor(pos / 2.5)) * 0.6 + h21(floor(pos / 0.9)) * 0.4);   // chiazze di paglia
 	v.xz = mat2(vec2(cos(rot), sin(rot)), vec2(-sin(rot), cos(rot))) * v.xz;
 	v.x += sin(TIME * 1.7 + pos.x * 0.9 + pos.y * 0.7) * amp * hh * hh * s;
 	v.z += cos(TIME * 1.3 + pos.x * 0.6 + pos.y * 1.1) * amp * 0.6 * hh * hh * s;
@@ -91,15 +97,21 @@ void vertex() {
 	COLOR = vec4(vec3(0.8 + h21(pos * 5.3) * 0.4), 1.0);
 }
 void fragment() {
-	float N = 7.0;
+	float N = mix(7.0, 11.0, slice);
 	float id = floor(UV.x * N);
-	float cx = fract(UV.x * N) - 0.5 + (h11(id + 0.37) - 0.5) * 0.3;
-	float bh = 0.45 + h11(id * 7.13) * 0.55;
 	float y = 1.0 - UV.y;
+	float bh = mix(0.45 + h11(id * 7.13) * 0.55, 0.3 + h11(id * 7.13) * 0.7, slice);
+	// a Bella Farnia la lama piega da un lato e resta stretta fino in cima: niente coni
+	float lean = (h11(id * 1.91) - 0.5) * 0.9 * slice * y * y / bh;
+	float cx = fract(UV.x * N) - 0.5 + (h11(id + 0.37) - 0.5) * 0.3 - lean;
 	if (y > bh) { discard; }
-	float wdt = 0.42 * (1.0 - y / bh);
+	float t = 1.0 - y / bh;
+	float wdt = mix(0.42 * t, 0.32 * sqrt(t), slice);
 	if (abs(cx) > wdt) { discard; }
-	ALBEDO = mix(base_col, tip_col * (0.75 + h11(id * 3.1) * 0.5), y / bh) * COLOR.rgb;
+	vec3 col = mix(base_col, tip_col * (0.75 + h11(id * 3.1) * 0.5), y / bh);
+	float straw = clamp(patch * 0.8 + step(0.7, h11(id * 5.7 + COLOR.r * 31.0)) * 0.5, 0.0, 1.0);
+	vec3 bf = mix(vec3(0.1, 0.09, 0.04), mix(olive_col, straw_col, straw) * (0.8 + h11(id * 3.1) * 0.4), smoothstep(0.0, 0.55, y / bh));
+	ALBEDO = mix(col, bf, slice) * COLOR.rgb;
 	ROUGHNESS = 0.9;
 	BACKLIGHT = vec3(0.15, 0.18, 0.08);
 }

@@ -1,0 +1,23 @@
+{
+ "autore": "Guillaume Monsergent",
+ "categoria": "texture",
+ "costo_eur": 0,
+ "data": "2026-12-03",
+ "descrizione": "Asset CC0 scaricato da Poly Haven",
+ "file": [
+  "art/source/cc0/texture/old_wood_floor/colore.jpg",
+  "art/source/cc0/texture/old_wood_floor/normale.jpg",
+  "art/source/cc0/texture/old_wood_floor/rugosita.jpg",
+  "art/source/cc0/texture/old_wood_floor/occlusione.jpg"
+ ],
+ "id": "cc0_old_wood_floor",
+ "kb": 2421.9,
+ "licenza": "CC0 1.0 (Poly Haven, https://polyhaven.com/license)",
+ "modello_generativo": null,
+ "nome": "Old Wood Floor",
+ "origine": "https://polyhaven.com/a/old_wood_floor",
+ "prompt": null,
+ "seed": null,
+ "stato": "SCARICATO",
+ "versione": 1
+}

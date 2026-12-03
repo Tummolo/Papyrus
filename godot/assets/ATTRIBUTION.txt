@@ -83,3 +83,11 @@ tools/blender/props.py con Blender. Nessun materiale di terzi. Schede in art/reg
 - white_plaster_rough_02 (texture): CC0 1.0 (Poly Haven, https://polyhaven.com/license), autori Rob Tuytel, https://polyhaven.com/a/white_plaster_rough_02
 - beige_wall_001 (texture): CC0 1.0 (Poly Haven, https://polyhaven.com/license), autori Dimitrios Savva, Rico Cilliers, https://polyhaven.com/a/beige_wall_001
 - aerial_grass_rock (texture): CC0 1.0 (Poly Haven, https://polyhaven.com/license), autori Rob Tuytel, https://polyhaven.com/a/aerial_grass_rock
+- bark_bluegum (texture): CC0 1.0 (Poly Haven, https://polyhaven.com/license), autori Dimitrios Savva, https://polyhaven.com/a/bark_bluegum
+- bark_brown_02 (texture): CC0 1.0 (Poly Haven, https://polyhaven.com/license), autori Rob Tuytel, https://polyhaven.com/a/bark_brown_02
+- wood_shutter (texture): CC0 1.0 (Poly Haven, https://polyhaven.com/license), autori Dimitrios Savva, https://polyhaven.com/a/wood_shutter
+- distressed_painted_planks (texture): CC0 1.0 (Poly Haven, https://polyhaven.com/license), autori Rob Tuytel, https://polyhaven.com/a/distressed_painted_planks
+- farm_soil (texture): CC0 1.0 (Poly Haven, https://polyhaven.com/license), autori Amal Kumar, https://polyhaven.com/a/farm_soil
+- dry_mud_field_001 (texture): CC0 1.0 (Poly Haven, https://polyhaven.com/license), autori Rob Tuytel, Rico Cilliers, https://polyhaven.com/a/dry_mud_field_001
+- leafy_grass (texture): CC0 1.0 (Poly Haven, https://polyhaven.com/license), autori Charlotte Baglioni, https://polyhaven.com/a/leafy_grass
+- old_wood_floor (texture): CC0 1.0 (Poly Haven, https://polyhaven.com/license), autori Guillaume Monsergent, https://polyhaven.com/a/old_wood_floor

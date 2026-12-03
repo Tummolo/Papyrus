@@ -1,0 +1,23 @@
+{
+ "autore": "Amal Kumar",
+ "categoria": "texture",
+ "costo_eur": 0,
+ "data": "2026-12-03",
+ "descrizione": "Asset CC0 scaricato da Poly Haven",
+ "file": [
+  "art/source/cc0/texture/farm_soil/colore.jpg",
+  "art/source/cc0/texture/farm_soil/normale.jpg",
+  "art/source/cc0/texture/farm_soil/rugosita.jpg",
+  "art/source/cc0/texture/farm_soil/occlusione.jpg"
+ ],
+ "id": "cc0_farm_soil",
+ "kb": 3503.2,
+ "licenza": "CC0 1.0 (Poly Haven, https://polyhaven.com/license)",
+ "modello_generativo": null,
+ "nome": "Farm Soil",
+ "origine": "https://polyhaven.com/a/farm_soil",
+ "prompt": null,
+ "seed": null,
+ "stato": "SCARICATO",
+ "versione": 1
+}

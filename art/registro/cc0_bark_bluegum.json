@@ -1,0 +1,23 @@
+{
+ "autore": "Dimitrios Savva",
+ "categoria": "texture",
+ "costo_eur": 0,
+ "data": "2026-12-03",
+ "descrizione": "Asset CC0 scaricato da Poly Haven",
+ "file": [
+  "art/source/cc0/texture/bark_bluegum/colore.jpg",
+  "art/source/cc0/texture/bark_bluegum/normale.jpg",
+  "art/source/cc0/texture/bark_bluegum/rugosita.jpg",
+  "art/source/cc0/texture/bark_bluegum/occlusione.jpg"
+ ],
+ "id": "cc0_bark_bluegum",
+ "kb": 2871.3,
+ "licenza": "CC0 1.0 (Poly Haven, https://polyhaven.com/license)",
+ "modello_generativo": null,
+ "nome": "Bark Blue gum",
+ "origine": "https://polyhaven.com/a/bark_bluegum",
+ "prompt": null,
+ "seed": null,
+ "stato": "SCARICATO",
+ "versione": 1
+}

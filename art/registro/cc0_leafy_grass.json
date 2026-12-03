@@ -1,0 +1,23 @@
+{
+ "autore": "Charlotte Baglioni",
+ "categoria": "texture",
+ "costo_eur": 0,
+ "data": "2026-12-03",
+ "descrizione": "Asset CC0 scaricato da Poly Haven",
+ "file": [
+  "art/source/cc0/texture/leafy_grass/colore.jpg",
+  "art/source/cc0/texture/leafy_grass/normale.jpg",
+  "art/source/cc0/texture/leafy_grass/rugosita.jpg",
+  "art/source/cc0/texture/leafy_grass/occlusione.jpg"
+ ],
+ "id": "cc0_leafy_grass",
+ "kb": 4130.0,
+ "licenza": "CC0 1.0 (Poly Haven, https://polyhaven.com/license)",
+ "modello_generativo": null,
+ "nome": "Leafy Grass",
+ "origine": "https://polyhaven.com/a/leafy_grass",
+ "prompt": null,
+ "seed": null,
+ "stato": "SCARICATO",
+ "versione": 1
+}

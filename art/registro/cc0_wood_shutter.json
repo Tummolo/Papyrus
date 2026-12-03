@@ -1,0 +1,23 @@
+{
+ "autore": "Dimitrios Savva",
+ "categoria": "texture",
+ "costo_eur": 0,
+ "data": "2026-12-03",
+ "descrizione": "Asset CC0 scaricato da Poly Haven",
+ "file": [
+  "art/source/cc0/texture/wood_shutter/colore.jpg",
+  "art/source/cc0/texture/wood_shutter/normale.jpg",
+  "art/source/cc0/texture/wood_shutter/rugosita.jpg",
+  "art/source/cc0/texture/wood_shutter/occlusione.jpg"
+ ],
+ "id": "cc0_wood_shutter",
+ "kb": 2045.0,
+ "licenza": "CC0 1.0 (Poly Haven, https://polyhaven.com/license)",
+ "modello_generativo": null,
+ "nome": "Wood Shutter",
+ "origine": "https://polyhaven.com/a/wood_shutter",
+ "prompt": null,
+ "seed": null,
+ "stato": "SCARICATO",
+ "versione": 1
+}

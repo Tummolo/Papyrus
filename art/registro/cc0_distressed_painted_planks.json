@@ -1,0 +1,23 @@
+{
+ "autore": "Rob Tuytel",
+ "categoria": "texture",
+ "costo_eur": 0,
+ "data": "2026-12-03",
+ "descrizione": "Asset CC0 scaricato da Poly Haven",
+ "file": [
+  "art/source/cc0/texture/distressed_painted_planks/colore.jpg",
+  "art/source/cc0/texture/distressed_painted_planks/normale.jpg",
+  "art/source/cc0/texture/distressed_painted_planks/rugosita.jpg",
+  "art/source/cc0/texture/distressed_painted_planks/occlusione.jpg"
+ ],
+ "id": "cc0_distressed_painted_planks",
+ "kb": 1300.4,
+ "licenza": "CC0 1.0 (Poly Haven, https://polyhaven.com/license)",
+ "modello_generativo": null,
+ "nome": "Distressed Painted Planks",
+ "origine": "https://polyhaven.com/a/distressed_painted_planks",
+ "prompt": null,
+ "seed": null,
+ "stato": "SCARICATO",
+ "versione": 1
+}

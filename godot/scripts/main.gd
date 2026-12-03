@@ -1118,22 +1118,36 @@ func start_zone(id: String, from_cut: bool, data = null) -> void:
 	save_game(false)
 
 
-## Sole velato a Bella Farnia: ombre meno nere (ART_BIBLE, regola 2). Le altre zone aspettano l'approvazione.
+## Sole velato a Bella Farnia: ombre chiare (ART_BIBLE, regola 2). Le altre zone aspettano l'approvazione.
+## 0,86 lasciava la strada in ombra al 60-63% della luminanza al sole: 0,62 la porta all'81-85% e l'ombra si legge ancora.
 func _ombra_fuori() -> float:
-	return 0.86 if zone == "bella_farnia" else 1.0
+	return 0.62 if zone == "bella_farnia" else 1.0
 
 
 ## Luce di zona: notte al Conad, sottobosco scuro e nebbia verdastra al Circeo, alba grigia altrove.
 func _zone_light(id: String) -> void:
 	var night := id == "conad_notte"
 	var wood := id == "circeo"
+	var bf := id == "bella_farnia"
 	sun.shadow_opacity = _ombra_fuori()
-	env.fog_sun_scatter = 0.18 if id == "bella_farnia" else 0.0   # la nebbia si scalda verso il sole velato
+	sun.shadow_blur = 5.0 if bf else 2.5   # bordi morbidi sotto la nebbia; le due cascate restano (una sola dava ombre a blocchi)
+	env.fog_sun_scatter = 0.18 if bf else 0.0   # la nebbia si scalda verso il sole velato
 	sun.light_color = Color(0.86, 0.86, 0.9)   # il Circeo e l'epilogo lo cambiano: qui torna sempre quello di base
 	sun.light_energy = 0.06 if night else (0.35 if wood else 0.55)
 	env.ambient_light_energy = 0.12 if night else (0.38 if wood else 0.55)
 	env.fog_density = 0.03 if night else (0.034 if wood else 0.028)
 	env.fog_light_color = Color(0.1, 0.11, 0.14) if night else (Color(0.42, 0.48, 0.4) if wood else Color(0.56, 0.58, 0.56))
+	# nebbia in altezza (supportata in Compatibility: docs 4.7, «Overview of renderers», riga «Fog (Depth and Height)»):
+	# a Bella Farnia un velo basso sotto i 40 cm che ingoia il piede dell'erba e delle cose
+	env.fog_height = 0.4
+	env.fog_height_density = 0.45 if bf else 0.0
+	# le righe scure all'orizzonte (a 30-50 m, y≈284 e 290 nelle foto 960x540) sono l'SSAO sul suolo radente:
+	# in Compatibility la dissolvenza in distanza (environment_set_ssao_quality) non le toglie, raggio/orizzonte/dettaglio
+	# le spostano, l'intensità 0,6 le dimezza soltanto. A Bella Farnia, tutta pianura e nebbia, si toglie (vedi Atmo.apply_quality)
+	env.set_meta("senza_ssao", bf)
+	Atmo.apply_quality(env, quality)
+	if world and world.grass_mat:
+		world.grass_mat.set_shader_parameter("slice", 1.0 if bf else 0.0)   # erba oliva e paglia, lame sottili
 
 
 ## Le lampade piccole oltre la nebbia non si calcolano. Quelle grandi (lago, fuochi, neon) schiariscono da lontano: restano.

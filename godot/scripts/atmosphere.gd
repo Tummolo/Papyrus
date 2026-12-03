@@ -41,7 +41,7 @@ static func apply_quality(env: Environment, q: int) -> void:
 	# bagliore sugli accenti (chela, bolle, fuoco, lago): più forte salendo di qualità
 	env.glow_intensity = [0.45, 0.55, 0.85][q]
 	env.glow_bloom = [0.0, 0.04, 0.09][q]
-	env.ssao_enabled = q >= 1
+	env.ssao_enabled = q >= 1 and not env.get_meta("senza_ssao", false)   # a Bella Farnia faceva righe all'orizzonte
 	env.ssao_radius = 1.2
 	env.ssao_intensity = 1.6
 	# nebbia volumetrica e SSR non esistono nel renderer Compatibility: non si accendono (docs Godot 4.7, «Overview of renderers»)

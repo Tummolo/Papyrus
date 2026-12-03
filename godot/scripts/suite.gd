@@ -681,7 +681,7 @@ func t_regressioni() -> void:
 	# partita nuova dopo Sabaudia: niente resti
 	m._skip_prologue()
 	await _wait(1.0)
-	_check(not m.cards_out and m.supercharge == 0.0 and m.store.results.is_empty() and m.sun.light_color.is_equal_approx(Color(0.86, 0.86, 0.9)) and m.sun.shadow_opacity > 0.8 and not m.in_casa and m.sfx.grilli_lvl < 0.5, "la partita nuova non eredita carte, supercarica, sfide e luce")
+	_check(not m.cards_out and m.supercharge == 0.0 and m.store.results.is_empty() and m.sun.light_color.is_equal_approx(Color(0.86, 0.86, 0.9)) and is_equal_approx(m.sun.shadow_opacity, m._ombra_fuori()) and not m.in_casa and m.sfx.grilli_lvl < 0.5, "la partita nuova non eredita carte, supercarica, sfide e luce")
 	# Lino battuto, poi si esce e si ricarica: l'epilogo arriva lo stesso e un clic subito non lo salta
 	m.start_zone("sabaudia", false)
 	await _wait(1.0)

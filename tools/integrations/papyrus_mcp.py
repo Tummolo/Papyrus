@@ -23,7 +23,7 @@ def esegui(cmd, timeout=900, env=None):
 def nomi(v, campo):
     v = v if isinstance(v, list) else ([v] if v else [])
     for x in v:
-        if not isinstance(x, str) or not NOME.match(x):
+        if not isinstance(x, str) or not NOME.fullmatch(x):
             raise ValueError(f"{campo}: nome non valido {x!r} (ammessi a-z, 0-9, _)")
     return v
 
@@ -43,7 +43,7 @@ def t_godot_controlla(a):
     fs = fs if isinstance(fs, list) else [fs]
     out = []
     for f in fs:
-        if not re.match(r"^scripts/[a-z0-9_]+\.gd$", f):
+        if not isinstance(f, str) or not re.fullmatch(r"scripts/[a-z0-9_]+\.gd", f):
             raise ValueError("script: percorso ammesso scripts/<nome>.gd")
         c, o = esegui([GODOT, "--headless", "--path", "godot", "--check-only", "--script", f], 120)
         err = [x for x in o.splitlines() if "ERROR" in x]
@@ -76,7 +76,7 @@ def t_cc0(a):
         ids = a.get("id", [])
         ids = ids if isinstance(ids, list) else [ids]
         for x in ids:
-            if not re.match(r"^[A-Za-z0-9_]{1,60}$", x):
+            if not isinstance(x, str) or not re.fullmatch(r"[A-Za-z0-9_]{1,60}", x):
                 raise ValueError("id Poly Haven non valido")
         args = ["scarica", *ids]
     elif az == "elenco":
@@ -89,7 +89,7 @@ def t_cc0(a):
 def t_confronta(a):
     pr, do = a.get("prima", ""), a.get("dopo", "")
     for x in (pr, do):
-        if not re.match(r"^[0-9]{8}-[0-9]{6}$", x):
+        if not re.fullmatch(r"[0-9]{8}-[0-9]{6}", x):
             raise ValueError("prima/dopo: nomi di cartelle di prove_risultati (AAAAMMGG-hhmmss)")
     out = os.path.join("prove_risultati", f"confronto_{pr}_{do}")
     return esegui(["python3", "tools/playtesting/confronta.py", f"prove_risultati/{pr}", f"prove_risultati/{do}", out], 300)[1]

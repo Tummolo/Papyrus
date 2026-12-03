@@ -38,22 +38,30 @@ def http(metodo, url, corpo=None, intest=None, binario=False, timeout=60):
         return e.code, {"errore": t}
 
 
-def limite(servizio):
-    """Limite autorizzato dalla tabella del COST_TRACKER (0 se non c'è o non è un numero)."""
+def budget(servizio):
+    """(limite, usato) dalla tabella di docs/studio/COST_TRACKER.md; 0 se mancano o non sono numeri."""
     for riga in open(os.path.join(RADICE, "docs", "studio", "COST_TRACKER.md")):
         c = [x.strip() for x in riga.strip().strip("|").split("|")]
         if c and c[0].lower() == servizio:
-            n = re.findall(r"[\d.,]+", c[1]) if len(c) > 1 else []
-            return float(n[0].replace(",", ".")) if n else 0.0
-    return 0.0
+            num = lambda t: float((re.findall(r"[\d.,]+", t) or ["0"])[0].replace(",", "."))
+            return (num(c[1]) if len(c) > 1 else 0.0), (num(c[2]) if len(c) > 2 else 0.0)
+    return 0.0, 0.0
+
+
+def limite(servizio):
+    return budget(servizio)[0]
 
 
 def cancello(servizio, var):
     chiave = os.environ.get(var)
     if not chiave:
         sys.exit(f"{servizio}: manca {var} nell'ambiente (non va mai scritta nel repository)")
-    if limite(servizio) <= 0:
+    lim, usato = budget(servizio)
+    if lim <= 0:
         sys.exit(f"{servizio}: budget 0 in docs/studio/COST_TRACKER.md. Serve l'autorizzazione dell'autore (DEC-05).")
+    if usato >= lim:
+        sys.exit(f"{servizio}: budget esaurito ({usato:g} usati su {lim:g}). Aggiornare COST_TRACKER solo con l'autorizzazione dell'autore.")
+    # nota: il file è modificabile da chiunque abbia accesso al repository; le modifiche al limite si vedono in git (revisione)
     return chiave
 
 

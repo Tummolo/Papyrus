@@ -6,7 +6,7 @@
   elenco                        ciò che è già scaricato, con licenza e controllo md5
 Ogni file scaricato viene confrontato con l'md5 dichiarato dall'API. Autorizzazione dell'autore: 3/12/2026 (DEC-04).
 Solo libreria standard. Lo user-agent è generico: nessun dato personale lascia la macchina."""
-import argparse, datetime, hashlib, json, os, ssl, sys, urllib.request
+import argparse, datetime, hashlib, json, os, re, ssl, sys, urllib.request
 
 RADICE = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 API = "https://api.polyhaven.com"
@@ -32,6 +32,8 @@ def salva(url, dst, md5):
     h = hashlib.md5(b).hexdigest()
     if md5 and h != md5:
         raise RuntimeError(f"md5 diverso per {url}: {h} invece di {md5}")
+    if not md5:
+        print(f"AVVISO: l'API non dichiara l'md5 di {url}: file non verificato", file=sys.stderr)
     os.makedirs(os.path.dirname(dst), exist_ok=True)
     open(dst, "wb").write(b)
     return len(b)
@@ -60,6 +62,8 @@ def scheda(i, tipo, file, peso, info):
 
 
 def scarica(i, ris):
+    if not re.fullmatch(r"[A-Za-z0-9_]{1,60}", i):
+        sys.exit(f"id Poly Haven non valido: {i!r}")
     info = get(f"{API}/info/{i}")
     files = get(f"{API}/files/{i}")
     presi, peso = [], 0
@@ -79,7 +83,7 @@ def scarica(i, ris):
         presi.append(dst)
         for rel, v in g.get("include", {}).items():
             d2 = os.path.normpath(os.path.join(MOD, i, rel))
-            if not d2.startswith(os.path.join(MOD, i)):
+            if os.path.commonpath([d2, os.path.join(MOD, i)]) != os.path.join(MOD, i):
                 raise RuntimeError("percorso fuori cartella: " + rel)
             peso += salva(v["url"], d2, v.get("md5"))
             presi.append(d2)

@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://f5twd172nyl5"
-path="res://.godot/imported/idrovora_colore_10.jpg-86d1a1afacca103563ec76db2355996c.ctex"
+uid="uid://cwivljighejsy"
+path="res://.godot/imported/idrovora_colore_3.jpg-279ca2a5f59c96a727446b9d01d6d4fa.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "183c7d8ffe1d40df0e47a305af05698d"
+"md5": "22040ede29c0aa8488d5aa209dcb43a4"
 }
 
 [deps]
 
-source_file="res://assets/props/idrovora_colore_10.jpg"
-dest_files=["res://.godot/imported/idrovora_colore_10.jpg-86d1a1afacca103563ec76db2355996c.ctex"]
+source_file="res://assets/props/idrovora_colore_3.jpg"
+dest_files=["res://.godot/imported/idrovora_colore_3.jpg-279ca2a5f59c96a727446b9d01d6d4fa.ctex"]
 
 [params]
 

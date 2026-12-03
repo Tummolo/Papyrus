@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ogf2acfjldo7"
-path="res://.godot/imported/idrovora_rugosita_11.png-0c2903dcd13ea22e3902ac5e3829660f.ctex"
+uid="uid://cou8qlyv6ei2p"
+path="res://.godot/imported/idrovora_normale_7.jpg-a62bf79838f237f0dbd7712b8ae92844.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "bd1b2973f1fcf183de0337f9e80bebd6"
+"md5": "e3d4a42dfa42a942441956e281b7db4f"
 }
 
 [deps]
 
-source_file="res://assets/props/idrovora_rugosita_11.png"
-dest_files=["res://.godot/imported/idrovora_rugosita_11.png-0c2903dcd13ea22e3902ac5e3829660f.ctex"]
+source_file="res://assets/props/idrovora_normale_7.jpg"
+dest_files=["res://.godot/imported/idrovora_normale_7.jpg-a62bf79838f237f0dbd7712b8ae92844.ctex"]
 
 [params]
 

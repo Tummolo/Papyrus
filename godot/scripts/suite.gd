@@ -1722,7 +1722,9 @@ func t_punti_deboli() -> void:
 ## Esporta in WAV i suoni generati dal gioco, per ascoltarli fuori (cartella delle prove).
 func t_suoni() -> void:
 	var n := 0
-	for k in ["shotgun", "pump", "flame_start", "flame", "sniper", "bolt", "casing", "urlo", "bolla", "grilli", "step_wood"]:
+	var chiavi: Array = m.sfx.streams.keys()   # tutti i suoni del gioco, per la galleria d'ascolto
+	chiavi.sort()
+	for k in chiavi:
 		var st = m.sfx.streams.get(k)
 		if st is AudioStreamWAV and shot_dir != "":
 			(st as AudioStreamWAV).save_to_wav("%s/suono_%s.wav" % [shot_dir, k])
@@ -1745,8 +1747,12 @@ func t_osserva(zid: String) -> void:
 	m.apply_quality()
 	var t_load := Time.get_ticks_usec()
 	m.start_zone(zid, false)
+	var t_cpu := (Time.get_ticks_usec() - t_load) / 1000.0
 	await _render_frames(3)
 	var load_ms := (Time.get_ticks_usec() - t_load) / 1000.0
+	_info("caricamento %.0f ms: mondo %.0f, attori %.0f, luoghi %.0f, resto di start_zone %.0f, primi 3 fotogrammi (shader) %.0f" % [load_ms,
+		float(m.tempi_carico.get("mondo", 0.0)), float(m.tempi_carico.get("attori", 0.0)), float(m.tempi_carico.get("luoghi", 0.0)),
+		t_cpu - float(m.tempi_carico.get("mondo", 0.0)) - float(m.tempi_carico.get("attori", 0.0)) - float(m.tempi_carico.get("luoghi", 0.0)), load_ms - t_cpu])
 	await _wait(2.0)
 	for z in m.zombies:
 		(z["body"] as Node3D).visible = false

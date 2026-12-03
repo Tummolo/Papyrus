@@ -626,13 +626,19 @@ func _build_under_detail(rng: RandomNumberGenerator) -> void:
 
 # ================================================================== zone
 
+var tempi_carico := {}   # ms per fase dell'ultimo start_zone (M7-01): letti da t_osserva
+
+
 func load_zone(id: String, data) -> void:
+	var t0 := Time.get_ticks_usec()
+	tempi_carico = {}
 	_clear_actors()
 	if world:
 		world.queue_free()
 	world = World.new()
 	add_child(world)
 	world.build(id)
+	tempi_carico["mondo"] = (Time.get_ticks_usec() - t0) / 1000.0
 	zone = id
 	finale = 0
 	taken = []
@@ -1058,7 +1064,9 @@ func start_zone(id: String, from_cut: bool, data = null) -> void:
 		claw_unlocked = []
 		for u in data.get("claw", {}).get("unlocked", [1]):
 			claw_unlocked.append(int(u))
+	var t_att := Time.get_ticks_usec()
 	_spawn_actors(data)
+	tempi_carico["attori"] = (Time.get_ticks_usec() - t_att) / 1000.0
 	has_claw = true
 	claw_in = 1.0
 	right_on = false
@@ -1097,10 +1105,12 @@ func start_zone(id: String, from_cut: bool, data = null) -> void:
 	var sub := {"bella_farnia": "La campagna è piena di morti che camminano", "conad": "Interludio I · La spesa", "colle_piuccio": "Le vie dello zodiaco, deserte", "conad_notte": "Interludio II · Il mazzo", "circeo": "Dentro il Parco. Qualcosa ulula tra i lecci", "sabaudia": "La città di fondazione, sommersa dalla nebbia"}
 	forest_t = 5.0 if id == "circeo" else randf_range(15.0, 30.0)
 	forest_first = false
+	var t_luo := Time.get_ticks_usec()
 	store.setup(id)
 	esplora.setup(id)
 	for l in find_children("*", "OmniLight3D", true, false):
 		_lampada_lontana(l)
+	tempi_carico["luoghi"] = (Time.get_ticks_usec() - t_luo) / 1000.0
 	ui.area(String(World.ZONES[id]["name"]), String(sub[id]))
 	if from_cut:
 		ui.toast("Ora sei Papyrus. I morti si sono alzati.")
